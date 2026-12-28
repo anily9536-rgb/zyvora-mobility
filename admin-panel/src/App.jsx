@@ -650,6 +650,39 @@ export default function App() {
       cancelled = true;
     };
   }, [session, active]);
+    // Commission Management - Load Settings
+  useEffect(() => {
+    if (!session || active !== "commission") return;
+
+    let cancelled = false;
+
+    async function loadCommissionSettings() {
+      setCommissionLoading(true);
+      setCommissionError("");
+
+      const { data, error } = await supabase
+        .from("ride_commission_settings")
+        .select("ride_type, commission_percent")
+        .order("ride_type");
+
+      if (cancelled) return;
+
+      if (error) {
+        setCommissionError(error.message);
+        setCommissionSettings([]);
+      } else {
+        setCommissionSettings(data || []);
+      }
+
+      setCommissionLoading(false);
+    }
+
+    loadCommissionSettings();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
   // Fare Management - Load Fare Settings
   useEffect(() => {
     if (!session || active !== "fares") return;
