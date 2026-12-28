@@ -11,6 +11,7 @@ const menuItems = [
   { id: "rides", label: "All Rides", icon: "↗" },
   { id: "payments", label: "Payments", icon: "₹" },
   { id: "support", label: "Support", icon: "?" },
+    { id: "withdrawals", label: "Captain Withdrawals", icon: "₹" },
   { id: "settings", label: "Settings", icon: "⚙" }
 ];
 
@@ -102,7 +103,14 @@ export default function App() {
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
   const [selectedPayment, setSelectedPayment] = useState(null);
-  
+    // Captain Withdrawal Management
+  const [captainWithdrawals, setCaptainWithdrawals] = useState([]);
+  const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
+  const [withdrawalsError, setWithdrawalsError] = useState("");
+  const [withdrawalRefresh, setWithdrawalRefresh] = useState(0);
+  const [withdrawalTransferRefs, setWithdrawalTransferRefs] = useState({});
+  const [withdrawalAdminNotes, setWithdrawalAdminNotes] = useState({});
+  const [updatingWithdrawal, setUpdatingWithdrawal] = useState(null);
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
@@ -617,7 +625,86 @@ export default function App() {
     };
   }, [session, active]);
 
+  // Captain Withdrawal Management - Load Requests
+  useEffect(() => {
+    if (!session || active !== "withdrawals") return;
 
+    let cancelled = false;
+
+    async function loadCaptainWithdrawals() {
+      setWithdrawalsLoading(true);
+      setWithdrawalsError("");
+
+      const { data, error } = await supabase
+        .from("captain_withdrawals")
+        .select(`
+          id,
+          captain_id,
+          amount,
+          payout_method,
+          payout_address,
+          status,
+          admin_note,
+          transfer_reference,
+          requested_at,
+          reviewed_at
+        `)
+        .order("requested_at", { ascending: false })
+        .limit(500);
+
+      if (cancelled) return;
+
+      if (error) {
+        setWithdrawalsError(error.message);
+        setCaptainWithdrawals([]);
+        setWithdrawalsLoading(false);
+        return;
+      }
+
+      const captainIds = [
+        ...new Set((data || []).map((item) => item.captain_id))
+      ];
+
+      let profileMap = new Map();
+
+      if (captainIds.length > 0) {
+        const { data: profiles, error: profileError } =
+          await supabase
+            .from("profiles")
+            .select("id, full_name, phone, email")
+            .in("id", captainIds);
+
+        if (cancelled) return;
+
+        if (profileError) {
+          setWithdrawalsError(profileError.message);
+          setCaptainWithdrawals([]);
+          setWithdrawalsLoading(false);
+          return;
+        }
+
+        profileMap = new Map(
+          (profiles || []).map((profile) => [profile.id, profile])
+        );
+      }
+
+      const enriched = (data || []).map((item) => ({
+        ...item,
+        captain: profileMap.get(item.captain_id) || null
+      }));
+
+      if (!cancelled) {
+        setCaptainWithdrawals(enriched);
+        setWithdrawalsLoading(false);
+      }
+    }
+
+    loadCaptainWithdrawals();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active, withdrawalRefresh]);
   // Support Management - Load Tickets
   useEffect(() => {
     if (!session || active !== "support") return;
@@ -953,7 +1040,57 @@ export default function App() {
     setCaptainDocuments([]);
     setDashboardStats(initialStats);
   }
+  async function reviewCaptainWithdrawal(withdrawalId, decision) {
+    if (updatingWithdrawal) return;
 
+    const transferReference =
+      (withdrawalTransferRefs[withdrawalId] || "").trim();
+
+    const adminNote =
+      (withdrawalAdminNotes[withdrawalId] || "").trim();
+
+    if (decision === "paid" && !transferReference) {
+      window.alert("Enter the UPI transfer reference / UTR first.");
+      return;
+    }
+
+    const confirmation = window.confirm(
+      decision === "paid"
+        ? "Confirm that the UPI payment has already been transferred?"
+        : "Are you sure you want to reject this withdrawal request?"
+    );
+
+    if (!confirmation) return;
+
+    try {
+      setUpdatingWithdrawal(withdrawalId);
+
+      const { error } = await supabase.rpc(
+        "admin_review_captain_withdrawal",
+        {
+          p_withdrawal_id: withdrawalId,
+          p_decision: decision,
+          p_transfer_reference:
+            decision === "paid" ? transferReference : null,
+          p_admin_note: adminNote || null
+        }
+      );
+
+      if (error) throw error;
+
+      window.alert(
+        decision === "paid"
+          ? "Withdrawal marked as paid successfully."
+          : "Withdrawal rejected successfully."
+      );
+
+      setWithdrawalRefresh((value) => value + 1);
+    } catch (error) {
+      window.alert("Withdrawal update failed: " + error.message);
+    } finally {
+      setUpdatingWithdrawal(null);
+    }
+  }
   const filteredCustomers = customers.filter((customer) => {
     const search = customerSearch.trim().toLowerCase();
 
