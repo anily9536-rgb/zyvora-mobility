@@ -2024,6 +2024,67 @@ export default function App() {
                   </span>
                 </p>
 
+  {/* Admin Reply Section */}
+  <div style={{
+    marginTop: 20,
+    padding: 16,
+    border: "1px solid #e2e8f0",
+    borderRadius: 12,
+    background: "#f8fafc"
+  }}>
+    <h3>Reply History</h3>
+
+    {repliesLoading ? (
+      <p>Loading replies...</p>
+    ) : supportReplies.length === 0 ? (
+      <p>No replies yet.</p>
+    ) : (
+      supportReplies.map((reply) => (
+        <div key={reply.id} style={{
+          background: "#fff",
+          padding: 12,
+          borderRadius: 8,
+          marginBottom: 10,
+          border: "1px solid #e2e8f0"
+        }}>
+          <strong>ZYVORA Admin</strong>
+          <p style={{ whiteSpace: "pre-wrap" }}>
+            {reply.message}
+          </p>
+          <small>{dateTime(reply.created_at)}</small>
+        </div>
+      ))
+    )}
+
+    <h3>Send Reply to Customer</h3>
+
+    <textarea
+      value={replyMessage}
+      onChange={(e) => setReplyMessage(e.target.value)}
+      placeholder="Type your reply here..."
+      rows={4}
+      style={{
+        width: "100%",
+        padding: 12,
+        borderRadius: 8,
+        border: "1px solid #cbd5e1",
+        boxSizing: "border-box"
+      }}
+    />
+
+    {replyError && (
+      <p style={{ color: "#dc2626" }}>{replyError}</p>
+    )}
+
+    <button
+      className="primary-button"
+      disabled={sendingReply || !replyMessage.trim()}
+      onClick={sendSupportReply}
+    >
+      {sendingReply ? "Sending..." : "Send Reply"}
+    </button>
+  </div>
+
                 <div style={{
                   display: "flex",
                   flexWrap: "wrap",
