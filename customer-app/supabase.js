@@ -3,8 +3,8 @@ import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 
-const SUPABASE_URL = "APNA_PROJECT_URL_YAHAN_DALO";
-const SUPABASE_ANON_KEY = "APNI_PUBLISHABLE_KEY_YAHAN_DALO";
+const SUPABASE_URL = "https://pqxbczglvgyxwepilijp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_px-rNa9kRfqPl0ktS3pYTg_7auZXdVM";
 
 const ExpoSecureStoreAdapter = {
   getItem: (key) => SecureStore.getItemAsync(key),
