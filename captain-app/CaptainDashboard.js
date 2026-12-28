@@ -16,6 +16,8 @@ export default function CaptainDashboard({ session, onLogout }) {
 
 const [captainReviews, setCaptainReviews] = useState([]);
   const [captainEarnings, setCaptainEarnings] = useState(null);
+    const [captainWallet, setCaptainWallet] = useState(null);
+  const [walletLoading, setWalletLoading] = useState(false);
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -49,6 +51,18 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setCaptainEarnings(
         Array.isArray(earningsData) ? earningsData[0] || null : earningsData
       );
+            setWalletLoading(true);
+
+      const { data: walletData, error: walletError } =
+        await supabase.rpc("captain_get_my_wallet");
+
+      if (walletError) throw walletError;
+
+      setCaptainWallet(
+        Array.isArray(walletData) ? walletData[0] || null : walletData
+      );
+
+      setWalletLoading(false);
       if (captain.verification_status !== "approved") {
         setCurrentRide(null);
         setRides([]);
