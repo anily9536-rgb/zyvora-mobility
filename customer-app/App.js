@@ -777,7 +777,8 @@ async function sendSupportTicket() {
       );
 
       setPickup("");
-      setDestination("");
+setPickupCoordinates(null);
+setDestination("");
       await loadRides(true);
     } catch (error) {
       Alert.alert("Booking Error", error.message || "Ride request nahi hui.");
