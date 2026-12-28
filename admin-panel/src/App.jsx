@@ -2171,7 +2171,7 @@ export default function App() {
           </section>
         )}
 
-        {!["overview", "customers", "captains", "rides", "payments"].includes(active) && (
+        !["overview", "customers", "captains", "rides", "payments", "support"].includes(active)
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
