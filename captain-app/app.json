@@ -1,0 +1,29 @@
+
+{
+  "expo": {
+    "name": "ZYVORA Captain",
+    "slug": "zyvora-captain",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "zyvora-captain",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.zyvora.captain",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.zyvora.captain"
+    },
+    "plugins": [
+      "expo-location",
+      "expo-notifications",
+      "expo-secure-store"
+    ]
+  }
+}
