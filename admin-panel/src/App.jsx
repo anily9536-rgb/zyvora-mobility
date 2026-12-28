@@ -917,6 +917,27 @@ export default function App() {
     return matchesSearch && matchesStatus;
   });
 
+  // Support Tickets Search and Status Filter
+  const filteredSupportTickets = supportTickets.filter((ticket) => {
+    const search = supportSearch.trim().toLowerCase();
+
+    const matchesSearch =
+      !search ||
+      String(ticket.id || "").toLowerCase().includes(search) ||
+      String(ticket.ride_id || "").toLowerCase().includes(search) ||
+      (ticket.subject || "").toLowerCase().includes(search) ||
+      (ticket.message || "").toLowerCase().includes(search) ||
+      (ticket.user?.full_name || "").toLowerCase().includes(search) ||
+      (ticket.user?.email || "").toLowerCase().includes(search) ||
+      (ticket.user?.phone || "").toLowerCase().includes(search);
+
+    const matchesStatus =
+      supportStatusFilter === "all" ||
+      ticket.status === supportStatusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
   // Payments Search and Status Filter
   const filteredPayments = payments.filter((payment) => {
     const search = paymentSearch.trim().toLowerCase();
