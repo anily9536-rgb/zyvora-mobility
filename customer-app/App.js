@@ -370,7 +370,48 @@ async function sendSupportTicket() {
       if (error) throw error;
     }
   }
+  // Update Customer Account Profile
+  async function updateCustomerProfile() {
+    if (profileSaving) return;
 
+    const updatedName = profileName.trim();
+    const updatedPhone = profilePhone.trim();
+
+    if (!updatedName) {
+      Alert.alert("Required", "Apna naam bharo.");
+      return;
+    }
+
+    if (!/^[0-9]{10}$/.test(updatedPhone)) {
+      Alert.alert("Invalid Phone", "10 digit mobile number bharo.");
+      return;
+    }
+
+    if (!session?.user?.id) {
+      Alert.alert("Login Required", "Please login again.");
+      return;
+    }
+
+    setProfileSaving(true);
+
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: updatedName,
+          phone: updatedPhone,
+        })
+        .eq("id", session.user.id);
+
+      if (error) throw error;
+
+      Alert.alert("Success", "Your profile has been updated.");
+    } catch (error) {
+      Alert.alert("Profile Error", error.message || "Profile update nahi hua.");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
   async function bookRide() {
     if (busy) return;
 
