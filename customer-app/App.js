@@ -46,6 +46,15 @@ export default function App() {
   const [selectedRide, setSelectedRide] = useState("Bike");
   const [rides, setRides] = useState([]);
 
+  // Customer Support
+  const [supportTickets, setSupportTickets] = useState([]);
+  const [supportReplies, setSupportReplies] = useState({});
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [supportLoading, setSupportLoading] = useState(false);
+  const [supportSending, setSupportSending] = useState(false);
+  const [supportError, setSupportError] = useState("");
+
   useEffect(() => {
     let mounted = true;
 
