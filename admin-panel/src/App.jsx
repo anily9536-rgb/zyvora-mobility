@@ -747,6 +747,7 @@ export default function App() {
     };
   }, [session, active]);
 
+
   async function sendCaptainNotification() {
     const title = notificationTitle.trim();
     const message = notificationMessage.trim();
@@ -778,22 +779,46 @@ export default function App() {
       notification_type: notificationType
     }));
 
-    const { error } = await supabase
+    const { error: insertError } = await supabase
       .from("captain_notifications")
       .insert(rows);
 
-    if (error) {
-      setNotificationError(error.message);
-    } else {
+    if (insertError) {
+      setNotificationError(insertError.message);
+      setNotificationSending(false);
+      return;
+    }
+
+    const { data: pushData, error: pushError } =
+      await supabase.functions.invoke("send-captain-push", {
+        body: {
+          captain_ids: recipients.map((captain) => captain.id),
+          title,
+          message,
+          notification_type: notificationType
+        }
+      });
+
+    if (pushError) {
+      setNotificationError(
+        "In-app notification saved, but push failed: " +
+        pushError.message
+      );
+    } else if (pushData?.success) {
       setNotificationSuccess(
-        `Notification sent to ${recipients.length} captain(s).`
+        `Notification saved. Push accepted: ${pushData.sent || 0} of ${pushData.attempted || 0} captain(s).`
       );
       setNotificationTitle("");
       setNotificationMessage("");
+    } else {
+      setNotificationError(
+        "Notification saved, but push response was unsuccessful."
+      );
     }
 
     setNotificationSending(false);
   }
+
 
   // Support Management - Load Tickets
   useEffect(() => {
