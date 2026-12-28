@@ -1,14 +1,35 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
-  StatusBar, StyleSheet, Alert, ActivityIndicator
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Alert,
+  ActivityIndicator,
+  Platform
 } from "react-native";
 
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
+import * as Notifications from "expo-notifications";
+import Constants from "expo-constants";
+
 import { supabase } from "./supabase";
 import CaptainDashboard from "./CaptainDashboard";
+
+// Show remote notifications while the app is open.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true
+  })
+});
 
 const documentList = [
   { key: "aadhaarFront", type: "aadhaar_front", title: "Aadhaar Front" },
@@ -25,6 +46,80 @@ const documentList = [
 const BUCKET = "zyvora-captain-documents";
 const DRAFT_DIR = FileSystem.documentDirectory + "zyvora-captain-draft/";
 const DRAFT_FILE = DRAFT_DIR + "registration.json";
+
+// Register this Captain's device for remote push notifications.
+async function registerCaptainPushToken(captainId) {
+  try {
+    if (!captainId) return;
+
+    // Create Android notification channel.
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("zyvora-captain", {
+        name: "ZYVORA Captain Notifications",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        sound: "default"
+      });
+    }
+
+    // EAS project ID must be configured before token registration.
+    const projectId =
+      Constants.easConfig?.projectId ||
+      Constants.expoConfig?.extra?.eas?.projectId;
+
+    if (!projectId) {
+      console.log("EAS Project ID is not configured yet.");
+      return;
+    }
+
+    // Check notification permission.
+    const permission = await Notifications.getPermissionsAsync();
+    let status = permission.status;
+
+    if (status !== "granted") {
+      const requested = await Notifications.requestPermissionsAsync();
+      status = requested.status;
+    }
+
+    if (status !== "granted") {
+      console.log("Push notification permission not granted.");
+      return;
+    }
+
+    // Get Expo push token.
+    const tokenResult = await Notifications.getExpoPushTokenAsync({
+      projectId
+    });
+
+    const expoPushToken = tokenResult.data;
+
+    if (!expoPushToken) {
+      throw new Error("Expo push token was not received.");
+    }
+
+    // Save token securely against the logged-in Captain.
+    const { error } = await supabase
+      .from("captain_push_tokens")
+      .upsert(
+        {
+          captain_id: captainId,
+          expo_push_token: expoPushToken,
+          device_platform: Platform.OS,
+          is_active: true,
+          updated_at: new Date().toISOString()
+        },
+        {
+          onConflict: "expo_push_token"
+        }
+      );
+
+    if (error) throw error;
+
+    console.log("Captain push token registered successfully.");
+  } catch (error) {
+    console.log("Push registration error:", error.message);
+  }
+}
 
 export default function App() {
   const [mode, setMode] = useState("register");
@@ -112,6 +207,15 @@ export default function App() {
     };
   }, []);
 
+  // Register device when a Captain session becomes available.
+  useEffect(() => {
+    const captainId = session?.user?.id;
+
+    if (!captainId) return;
+
+    registerCaptainPushToken(captainId);
+  }, [session?.user?.id]);
+
   // Automatically save registration details and selected photos.
   useEffect(() => {
     if (!draftLoaded || !draftEnabled || mode === "dashboard") return;
@@ -141,8 +245,16 @@ export default function App() {
 
     return () => clearTimeout(timer);
   }, [
-    draftLoaded, draftEnabled, mode, name, phone, email,
-    vehicleType, vehicleNumber, licenseNumber, documents
+    draftLoaded,
+    draftEnabled,
+    mode,
+    name,
+    phone,
+    email,
+    vehicleType,
+    vehicleNumber,
+    licenseNumber,
+    documents
   ]);
 
   const saveDraftNow = async () => {
@@ -153,8 +265,13 @@ export default function App() {
     await FileSystem.writeAsStringAsync(
       DRAFT_FILE,
       JSON.stringify({
-        name, phone, email, vehicleType,
-        vehicleNumber, licenseNumber, documents
+        name,
+        phone,
+        email,
+        vehicleType,
+        vehicleNumber,
+        licenseNumber,
+        documents
       })
     );
   };
@@ -166,8 +283,11 @@ export default function App() {
 
     const mime = asset.mimeType || "image/jpeg";
     const extension =
-      mime === "image/png" ? "png" :
-      mime === "image/webp" ? "webp" : "jpg";
+      mime === "image/png"
+        ? "png"
+        : mime === "image/webp"
+        ? "webp"
+        : "jpg";
 
     const destination =
       DRAFT_DIR + item.key + "-" + Date.now() + "." + extension;
@@ -193,7 +313,10 @@ export default function App() {
           await ImagePicker.requestCameraPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert("Permission Required", "Camera permission is required.");
+          Alert.alert(
+            "Permission Required",
+            "Camera permission is required."
+          );
           return;
         }
 
@@ -208,7 +331,10 @@ export default function App() {
           await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert("Permission Required", "Gallery permission is required.");
+          Alert.alert(
+            "Permission Required",
+            "Gallery permission is required."
+          );
           return;
         }
 
@@ -236,10 +362,16 @@ export default function App() {
 
   const validateForm = () => {
     if (
-      !name.trim() || !phone.trim() || !email.trim() ||
-      !password || !vehicleNumber.trim() || !licenseNumber.trim()
+      !name.trim() ||
+      !phone.trim() ||
+      !email.trim() ||
+      !password ||
+      !vehicleNumber.trim() ||
+      !licenseNumber.trim()
     ) {
-      throw new Error("Please complete all personal and vehicle details.");
+      throw new Error(
+        "Please complete all personal and vehicle details."
+      );
     }
 
     if (!/^[0-9]{10}$/.test(phone.trim())) {
@@ -254,7 +386,9 @@ export default function App() {
       throw new Error("Enter a valid email address.");
     }
 
-    const missing = documentList.filter((item) => !documents[item.key]);
+    const missing = documentList.filter(
+      (item) => !documents[item.key]
+    );
 
     if (missing.length) {
       throw new Error(
@@ -311,25 +445,41 @@ export default function App() {
       const fileInfo = await FileSystem.getInfoAsync(asset.uri);
 
       if (!fileInfo.exists) {
-        throw new Error(item.title + " photo is missing. Select it again.");
+        throw new Error(
+          item.title + " photo is missing. Select it again."
+        );
       }
 
       const mimeType = asset.mimeType || "image/jpeg";
 
-      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
-        throw new Error(item.title + " must be a JPG, PNG or WebP image.");
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(mimeType)
+      ) {
+        throw new Error(
+          item.title + " must be a JPG, PNG or WebP image."
+        );
       }
 
       const response = await fetch(asset.uri);
       const fileBlob = await response.blob();
 
       const extension =
-        mimeType === "image/png" ? "png" :
-        mimeType === "image/webp" ? "webp" : "jpg";
+        mimeType === "image/png"
+          ? "png"
+          : mimeType === "image/webp"
+          ? "webp"
+          : "jpg";
 
       const path =
-        user.id + "/" + item.type + "-" + Date.now() + "-" +
-        Math.random().toString(36).slice(2, 8) + "." + extension;
+        user.id +
+        "/" +
+        item.type +
+        "-" +
+        Date.now() +
+        "-" +
+        Math.random().toString(36).slice(2, 8) +
+        "." +
+        extension;
 
       const { error: uploadError } = await supabase.storage
         .from(BUCKET)
@@ -339,7 +489,9 @@ export default function App() {
         });
 
       if (uploadError) {
-        throw new Error(item.title + " upload failed: " + uploadError.message);
+        throw new Error(
+          item.title + " upload failed: " + uploadError.message
+        );
       }
 
       const { error: insertError } = await supabase
@@ -353,7 +505,9 @@ export default function App() {
 
       if (insertError) {
         await supabase.storage.from(BUCKET).remove([path]);
-        throw new Error(item.title + " record failed: " + insertError.message);
+        throw new Error(
+          item.title + " record failed: " + insertError.message
+        );
       }
     }
 
@@ -368,16 +522,22 @@ export default function App() {
       (finalDocs || []).map((doc) => doc.document_type)
     );
 
-    const missing = documentList.filter((item) => !finalTypes.has(item.type));
+    const missing = documentList.filter(
+      (item) => !finalTypes.has(item.type)
+    );
 
     if (missing.length) {
-      throw new Error("Some documents are still missing. Please continue again.");
+      throw new Error(
+        "Some documents are still missing. Please continue again."
+      );
     }
 
     setDraftEnabled(false);
 
     try {
-      await FileSystem.deleteAsync(DRAFT_DIR, { idempotent: true });
+      await FileSystem.deleteAsync(DRAFT_DIR, {
+        idempotent: true
+      });
     } catch (error) {
       console.log("Draft cleanup:", error.message);
     }
@@ -406,7 +566,9 @@ export default function App() {
         email: email.trim().toLowerCase(),
         password,
         options: {
-          data: { full_name: name.trim() }
+          data: {
+            full_name: name.trim()
+          }
         }
       });
 
@@ -436,25 +598,29 @@ export default function App() {
 
     try {
       if (!email.trim() || !password) {
-        throw new Error("Enter your registered email and password.");
+        throw new Error(
+          "Enter your registered email and password."
+        );
       }
 
       setBusy(true);
 
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password
-      });
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password
+        });
 
       if (error) throw error;
 
       setSession(data.session);
 
-      const { data: captain, error: captainError } = await supabase
-        .from("captain_profiles")
-        .select("id")
-        .eq("id", data.user.id)
-        .maybeSingle();
+      const { data: captain, error: captainError } =
+        await supabase
+          .from("captain_profiles")
+          .select("id")
+          .eq("id", data.user.id)
+          .maybeSingle();
 
       if (captainError) throw captainError;
 
@@ -492,13 +658,17 @@ export default function App() {
 
   return (
     <View style={styles.container}>
-      <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
+      <StatusBar
+        backgroundColor="#102C3D"
+        barStyle="light-content"
+      />
 
       <View style={styles.header}>
         <View>
           <Text style={styles.logo}>ZYVORA</Text>
           <Text style={styles.subtitle}>CAPTAIN PARTNER</Text>
         </View>
+
         <Text style={styles.badge}>CAPTAIN</Text>
       </View>
 
@@ -507,7 +677,9 @@ export default function App() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.heading}>
-          {mode === "register" ? "Become a Captain" : "Captain Login"}
+          {mode === "register"
+            ? "Become a Captain"
+            : "Captain Login"}
         </Text>
 
         <Text style={styles.description}>
@@ -586,7 +758,9 @@ export default function App() {
               ))}
             </View>
 
-            <Text style={styles.label}>Vehicle Registration Number *</Text>
+            <Text style={styles.label}>
+              Vehicle Registration Number *
+            </Text>
             <TextInput
               style={styles.input}
               placeholder="Example: GJ01AB1234"
@@ -595,7 +769,9 @@ export default function App() {
               onChangeText={setVehicleNumber}
             />
 
-            <Text style={styles.label}>Driving Licence Number *</Text>
+            <Text style={styles.label}>
+              Driving Licence Number *
+            </Text>
             <TextInput
               style={styles.input}
               placeholder="Enter licence number"
@@ -604,10 +780,15 @@ export default function App() {
               onChangeText={setLicenseNumber}
             />
 
-            <Text style={styles.section}>03. Upload 9 Required Photos</Text>
+            <Text style={styles.section}>
+              03. Upload 9 Required Photos
+            </Text>
 
             {documentList.map((item, index) => (
-              <View style={styles.documentCard} key={item.key}>
+              <View
+                style={styles.documentCard}
+                key={item.key}
+              >
                 <Text style={styles.documentTitle}>
                   {index + 1}. {item.title}
                 </Text>
@@ -626,14 +807,18 @@ export default function App() {
                   <Text style={styles.uploadText}>
                     {documents[item.key]
                       ? "CHANGE PHOTO"
-                      : item.camera ? "OPEN FRONT CAMERA" : "SELECT PHOTO"}
+                      : item.camera
+                      ? "OPEN FRONT CAMERA"
+                      : "SELECT PHOTO"}
                   </Text>
                 </TouchableOpacity>
               </View>
             ))}
 
             <View style={styles.privacyBox}>
-              <Text style={styles.privacyTitle}>Private Document Storage</Text>
+              <Text style={styles.privacyTitle}>
+                Private Document Storage
+              </Text>
               <Text style={styles.privacyText}>
                 Documents are submitted for Admin verification.
                 Do not use real identity documents until the app and
@@ -644,8 +829,15 @@ export default function App() {
         )}
 
         <TouchableOpacity
-          style={[styles.submitButton, busy && styles.disabledButton]}
-          onPress={mode === "register" ? register : loginAndContinue}
+          style={[
+            styles.submitButton,
+            busy && styles.disabledButton
+          ]}
+          onPress={
+            mode === "register"
+              ? register
+              : loginAndContinue
+          }
           disabled={busy || !draftLoaded}
         >
           {busy ? (
@@ -663,8 +855,13 @@ export default function App() {
           style={styles.modeButton}
           disabled={busy}
           onPress={() => {
-            const next = mode === "register" ? "login" : "register";
-            if (next === "register") setDraftEnabled(true);
+            const next =
+              mode === "register" ? "login" : "register";
+
+            if (next === "register") {
+              setDraftEnabled(true);
+            }
+
             setMode(next);
           }}
         >
@@ -684,7 +881,10 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F3F6FA" },
+  container: {
+    flex: 1,
+    backgroundColor: "#F3F6FA"
+  },
   header: {
     backgroundColor: "#102C3D",
     paddingHorizontal: 21,
@@ -700,7 +900,11 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 3
   },
-  subtitle: { color: "#9DDCD4", fontSize: 11, marginTop: 5 },
+  subtitle: {
+    color: "#9DDCD4",
+    fontSize: 11,
+    marginTop: 5
+  },
   badge: {
     backgroundColor: "#DDF6F0",
     color: "#087F73",
@@ -708,7 +912,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     fontWeight: "900"
   },
-  content: { padding: 19, paddingBottom: 45 },
+  content: {
+    padding: 19,
+    paddingBottom: 45
+  },
   heading: {
     color: "#172B3B",
     fontSize: 25,
@@ -743,7 +950,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#172B3B"
   },
-  vehicleRow: { flexDirection: "row", gap: 10, marginTop: 10 },
+  vehicleRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 10
+  },
   vehicleButton: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -753,9 +964,18 @@ const styles = StyleSheet.create({
     padding: 14,
     alignItems: "center"
   },
-  vehicleSelected: { backgroundColor: "#DDF6F0", borderColor: "#12A58F" },
-  vehicleText: { color: "#526170", fontWeight: "800" },
-  selectedText: { color: "#087F73", fontWeight: "900" },
+  vehicleSelected: {
+    backgroundColor: "#DDF6F0",
+    borderColor: "#12A58F"
+  },
+  vehicleText: {
+    color: "#526170",
+    fontWeight: "800"
+  },
+  selectedText: {
+    color: "#087F73",
+    fontWeight: "900"
+  },
   documentCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
@@ -764,8 +984,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8ED"
   },
-  documentTitle: { color: "#26394A", fontSize: 14, fontWeight: "800" },
-  status: { color: "#82909E", fontSize: 12, marginTop: 7 },
+  documentTitle: {
+    color: "#26394A",
+    fontSize: 14,
+    fontWeight: "800"
+  },
+  status: {
+    color: "#82909E",
+    fontSize: 12,
+    marginTop: 7
+  },
   uploadButton: {
     backgroundColor: "#102C3D",
     borderRadius: 9,
@@ -773,14 +1001,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 12
   },
-  uploadText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  uploadText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "900"
+  },
   privacyBox: {
     backgroundColor: "#E8F5F2",
     borderRadius: 12,
     padding: 15,
     marginTop: 22
   },
-  privacyTitle: { color: "#087F73", fontWeight: "900", fontSize: 14 },
+  privacyTitle: {
+    color: "#087F73",
+    fontWeight: "900",
+    fontSize: 14
+  },
   privacyText: {
     color: "#526B69",
     fontSize: 12,
@@ -794,10 +1030,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 22
   },
-  disabledButton: { opacity: 0.6 },
-  submitText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
-  modeButton: { alignItems: "center", padding: 16 },
-  modeText: { color: "#087F73", fontWeight: "800" },
+  disabledButton: {
+    opacity: 0.6
+  },
+  submitText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "900"
+  },
+  modeButton: {
+    alignItems: "center",
+    padding: 16
+  },
+  modeText: {
+    color: "#087F73",
+    fontWeight: "800"
+  },
   footer: {
     color: "#9AA5AF",
     fontSize: 11,
