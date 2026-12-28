@@ -1758,6 +1758,31 @@ async function bookRide() {
                 </Text>
               )}
 
+              {["requested", "accepted", "arriving"].includes(ride.status) && (
+                <TouchableOpacity
+                  style={{
+                    marginTop: 12,
+                    padding: 12,
+                    borderRadius: 10,
+                    backgroundColor: "#FDECEC",
+                    alignItems: "center"
+                  }}
+                  onPress={() => cancelRide(ride.id)}
+                  disabled={cancellingRideId === ride.id}
+                >
+                  {cancellingRideId === ride.id ? (
+                    <ActivityIndicator color="#B42318" />
+                  ) : (
+                    <Text style={{
+                      color: "#B42318",
+                      fontWeight: "bold"
+                    }}>
+                      CANCEL RIDE
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              )}
+
               <Text style={styles.historyDate}>
                 Requested: {new Date(ride.requested_at).toLocaleString()}
               </Text>
