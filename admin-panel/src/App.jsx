@@ -95,7 +95,13 @@ export default function App() {
   const [rideSearch, setRideSearch] = useState("");
   const [rideStatusFilter, setRideStatusFilter] = useState("all");
   const [selectedRide, setSelectedRide] = useState(null);
-
+  // Payments Management
+  const [payments, setPayments] = useState([]);
+  const [paymentsLoading, setPaymentsLoading] = useState(false);
+  const [paymentsError, setPaymentsError] = useState("");
+  const [paymentSearch, setPaymentSearch] = useState("");
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
+  const [selectedPayment, setSelectedPayment] = useState(null);
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
