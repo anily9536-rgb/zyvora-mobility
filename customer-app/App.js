@@ -1,25 +1,291 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  StatusBar,
-  StyleSheet
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  StatusBar, StyleSheet, Alert, ActivityIndicator
 } from "react-native";
+import { supabase } from "./supabase";
 
 const rideTypes = [
-  { id: "Bike", icon: "🏍️", name: "Bike", detail: "Quick & affordable" },
-  { id: "Auto", icon: "🛺", name: "Auto", detail: "Comfortable city ride" },
-  { id: "Cab", icon: "🚕", name: "Cab", detail: "Travel with comfort" }
+  { id: "Bike", icon: "🏍️", detail: "Quick & affordable" },
+  { id: "Auto", icon: "🛺", detail: "Comfortable city ride" },
+  { id: "Cab", icon: "🚕", detail: "Travel with comfort" }
 ];
 
 export default function App() {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("login");
+
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [selectedRide, setSelectedRide] = useState("Bike");
+  const [rides, setRides] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+      if (error) Alert.alert("Session Error", error.message);
+      setSession(data?.session || null);
+      setLoading(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, newSession) => {
+        if (mounted) setSession(newSession);
+      }
+    );
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (session?.user?.id) loadRides();
+    else setRides([]);
+  }, [session?.user?.id]);
+
+  async function loadRides() {
+    const { data, error } = await supabase
+      .from("rides")
+      .select("id, ride_type, pickup_address, drop_address, status, estimated_fare, requested_at")
+      .eq("customer_id", session.user.id)
+      .order("requested_at", { ascending: false })
+      .limit(20);
+
+    if (error) {
+      Alert.alert("Ride History", error.message);
+      return;
+    }
+    setRides(data || []);
+  }
+
+  async function authenticate() {
+    if (busy) return;
+
+    if (!email.trim() || !password) {
+      Alert.alert("Required", "Email aur password bharo.");
+      return;
+    }
+
+    if (mode === "signup") {
+      if (!name.trim() || !/^[0-9]{10}$/.test(phone.trim())) {
+        Alert.alert("Required", "Naam aur valid 10-digit mobile number bharo.");
+        return;
+      }
+    }
+
+    if (password.length < 8) {
+      Alert.alert("Password", "Password kam se kam 8 characters ka hona chahiye.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim().toLowerCase(),
+          password,
+          options: { data: { full_name: name.trim() } }
+        });
+
+        if (error) throw error;
+
+        if (!data.session) {
+          Alert.alert(
+            "Verify Email",
+            "Account ban gaya hai. Email verify karo, phir Login karo."
+          );
+          setMode("login");
+        } else {
+          await saveProfile();
+          Alert.alert("Welcome", "ZYVORA account ready hai.");
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password
+        });
+        if (error) throw error;
+      }
+    } catch (error) {
+      Alert.alert("Account Error", error.message || "Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveProfile() {
+    const user = (await supabase.auth.getUser()).data.user;
+    if (!user) return;
+
+    const updates = {};
+    if (name.trim()) updates.full_name = name.trim();
+    if (phone.trim()) updates.phone = phone.trim();
+
+    if (Object.keys(updates).length) {
+      const { error } = await supabase
+        .from("profiles")
+        .update(updates)
+        .eq("id", user.id);
+
+      if (error) throw error;
+    }
+  }
+
+  async function bookRide() {
+    if (busy) return;
+
+    if (!pickup.trim() || !destination.trim()) {
+      Alert.alert("Locations Required", "Pickup aur drop location bharo.");
+      return;
+    }
+
+    if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
+      Alert.alert("Invalid Locations", "Pickup aur drop alag hone chahiye.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error("Please login again.");
+
+      const { data, error } = await supabase
+        .from("rides")
+        .insert({
+          customer_id: user.id,
+          ride_type: selectedRide,
+          pickup_address: pickup.trim(),
+          drop_address: destination.trim(),
+          status: "requested"
+        })
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      Alert.alert(
+        "Booking Requested",
+        "Your " + selectedRide + " ride request submit ho gayi hai. Captain matching abhi backend mein connect karna baaki hai."
+      );
+
+      setPickup("");
+      setDestination("");
+      await loadRides();
+    } catch (error) {
+      Alert.alert("Booking Error", error.message || "Ride request nahi hui.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    const { error } = await supabase.auth.signOut();
+    if (error) Alert.alert("Logout Error", error.message);
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#12A58F" />
+        <Text style={styles.muted}>ZYVORA loading...</Text>
+      </View>
+    );
+  }
+
+  if (!session) {
+    return (
+      <View style={styles.container}>
+        <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
+        <View style={styles.authHeader}>
+          <Text style={styles.logo}>ZYVORA</Text>
+          <Text style={styles.tagline}>Every Ride. Every Journey.</Text>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.authContent}>
+          <Text style={styles.heading}>
+            {mode === "login" ? "Welcome Back" : "Create Your Account"}
+          </Text>
+          <Text style={styles.muted}>
+            {mode === "login" ? "Login to book your ride." : "Join ZYVORA and start your journey."}
+          </Text>
+
+          {mode === "signup" && (
+            <>
+              <Text style={styles.label}>FULL NAME</Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder="Enter your name"
+              />
+              <Text style={styles.label}>MOBILE NUMBER</Text>
+              <TextInput
+                style={styles.input}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                maxLength={10}
+                placeholder="10-digit mobile number"
+              />
+            </>
+          )}
+
+          <Text style={styles.label}>EMAIL</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            placeholder="Enter email"
+          />
+
+          <Text style={styles.label}>PASSWORD</Text>
+          <TextInput
+            style={styles.input}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            placeholder="Minimum 8 characters"
+          />
+
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={authenticate}
+            disabled={busy}
+          >
+            {busy ? <ActivityIndicator color="#fff" /> :
+              <Text style={styles.buttonText}>
+                {mode === "login" ? "LOGIN" : "CREATE ACCOUNT"}
+              </Text>}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setMode(mode === "login" ? "signup" : "login")}
+            style={styles.switchButton}
+          >
+            <Text style={styles.switchText}>
+              {mode === "login"
+                ? "New user? Create account"
+                : "Already registered? Login"}
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -30,49 +296,33 @@ export default function App() {
           <Text style={styles.logo}>ZYVORA</Text>
           <Text style={styles.tagline}>Every Ride. Every Journey.</Text>
         </View>
-        <TouchableOpacity style={styles.profile}>
-          <Text style={styles.profileText}>👤</Text>
+        <TouchableOpacity onPress={logout} style={styles.logout}>
+          <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.welcome}>
-          <Text style={styles.welcomeTitle}>Where are you going?</Text>
-          <Text style={styles.welcomeSubtitle}>
-            Book your ride in just a few steps.
-          </Text>
+          <Text style={styles.heading}>Where are you going?</Text>
+          <Text style={styles.muted}>Book your ride in a few steps.</Text>
         </View>
 
         <View style={styles.locationCard}>
-          <View style={styles.locationRow}>
-            <Text style={styles.locationIcon}>●</Text>
-            <View style={styles.locationInput}>
-              <Text style={styles.inputLabel}>PICKUP LOCATION</Text>
-              <TextInput
-                value={pickup}
-                onChangeText={setPickup}
-                placeholder="Enter pickup location"
-                placeholderTextColor="#929CAA"
-                style={styles.input}
-              />
-            </View>
-          </View>
-
-          <View style={styles.locationDivider} />
-
-          <View style={styles.locationRow}>
-            <Text style={styles.destinationIcon}>●</Text>
-            <View style={styles.locationInput}>
-              <Text style={styles.inputLabel}>DROP LOCATION</Text>
-              <TextInput
-                value={destination}
-                onChangeText={setDestination}
-                placeholder="Where do you want to go?"
-                placeholderTextColor="#929CAA"
-                style={styles.input}
-              />
-            </View>
-          </View>
+          <Text style={styles.label}>PICKUP LOCATION</Text>
+          <TextInput
+            value={pickup}
+            onChangeText={setPickup}
+            placeholder="Enter pickup location"
+            style={styles.input}
+          />
+          <View style={styles.line} />
+          <Text style={styles.label}>DROP LOCATION</Text>
+          <TextInput
+            value={destination}
+            onChangeText={setDestination}
+            placeholder="Where do you want to go?"
+            style={styles.input}
+          />
         </View>
 
         <Text style={styles.sectionTitle}>Choose your ride</Text>
@@ -80,41 +330,47 @@ export default function App() {
         {rideTypes.map((ride) => (
           <TouchableOpacity
             key={ride.id}
-            style={[
-              styles.rideCard,
-              selectedRide === ride.id && styles.selectedRide
-            ]}
+            style={[styles.rideCard,
+              selectedRide === ride.id && styles.selectedRide]}
             onPress={() => setSelectedRide(ride.id)}
           >
             <Text style={styles.rideIcon}>{ride.icon}</Text>
-            <View style={styles.rideInfo}>
-              <Text style={styles.rideName}>{ride.name}</Text>
-              <Text style={styles.rideDetail}>{ride.detail}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rideName}>{ride.id}</Text>
+              <Text style={styles.muted}>{ride.detail}</Text>
             </View>
-            <View style={[
-              styles.radio,
-              selectedRide === ride.id && styles.radioSelected
-            ]}>
-              {selectedRide === ride.id && <View style={styles.radioDot} />}
-            </View>
+            <Text style={styles.rideName}>
+              {selectedRide === ride.id ? "●" : "○"}
+            </Text>
           </TouchableOpacity>
         ))}
 
         <TouchableOpacity
-          style={styles.bookButton}
-          onPress={() => {
-            if (!pickup.trim() || !destination.trim()) {
-              alert("Please enter pickup and drop locations.");
-              return;
-            }
-            alert(
-              "Your " + selectedRide +
-              " booking details are ready. Booking service will be connected next."
-            );
-          }}
+          style={styles.primaryButton}
+          onPress={bookRide}
+          disabled={busy}
         >
-          <Text style={styles.bookButtonText}>Continue with {selectedRide}</Text>
+          {busy ? <ActivityIndicator color="#fff" /> :
+            <Text style={styles.buttonText}>REQUEST {selectedRide.toUpperCase()} RIDE</Text>}
         </TouchableOpacity>
+
+        <View style={styles.historyHeader}>
+          <Text style={styles.sectionTitle}>My Recent Rides</Text>
+          <TouchableOpacity onPress={loadRides}>
+            <Text style={styles.switchText}>Refresh</Text>
+          </TouchableOpacity>
+        </View>
+
+        {rides.length === 0 ? (
+          <Text style={styles.empty}>No rides yet. Book your first ride!</Text>
+        ) : rides.map((ride) => (
+          <View key={ride.id} style={styles.historyCard}>
+            <Text style={styles.rideName}>{ride.ride_type} Ride</Text>
+            <Text style={styles.historyText}>From: {ride.pickup_address}</Text>
+            <Text style={styles.historyText}>To: {ride.drop_address}</Text>
+            <Text style={styles.status}>Status: {ride.status}</Text>
+          </View>
+        ))}
 
         <Text style={styles.bottomNote}>
           Safe rides. Simple journeys. Powered by ZYVORA.
@@ -125,172 +381,68 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F4F7FA"
-  },
+  container: { flex: 1, backgroundColor: "#F4F7FA" },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  authHeader: { backgroundColor: "#102C3D", padding: 28, paddingTop: 55 },
   header: {
-    backgroundColor: "#102C3D",
-    paddingHorizontal: 22,
-    paddingTop: 18,
-    paddingBottom: 22,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center"
+    backgroundColor: "#102C3D", paddingHorizontal: 22,
+    paddingTop: 45, paddingBottom: 22, flexDirection: "row",
+    justifyContent: "space-between", alignItems: "center"
   },
-  logo: {
-    color: "#FFFFFF",
-    fontSize: 25,
-    fontWeight: "900",
-    letterSpacing: 3
-  },
-  tagline: {
-    color: "#9DDCD4",
-    fontSize: 11,
-    marginTop: 4
-  },
-  profile: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center"
-  },
-  profileText: {
-    fontSize: 20
-  },
-  welcome: {
-    paddingHorizontal: 20,
-    paddingTop: 25,
-    paddingBottom: 18
-  },
-  welcomeTitle: {
-    fontSize: 23,
-    fontWeight: "800",
-    color: "#142B3A"
-  },
-  welcomeSubtitle: {
-    color: "#788696",
-    fontSize: 13,
-    marginTop: 7
-  },
-  locationCard: {
-    marginHorizontal: 16,
-    backgroundColor: "#FFFFFF",
-    padding: 17,
-    borderRadius: 15,
-    elevation: 2
-  },
-  locationRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13
-  },
-  locationIcon: {
-    color: "#16A58F",
-    fontSize: 19
-  },
-  destinationIcon: {
-    color: "#E69A39",
-    fontSize: 19
-  },
-  locationInput: {
-    flex: 1
-  },
-  inputLabel: {
-    color: "#8491A0",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1
+  logo: { color: "#FFFFFF", fontSize: 25, fontWeight: "900", letterSpacing: 3 },
+  tagline: { color: "#9DDCD4", fontSize: 11, marginTop: 4 },
+  logout: { backgroundColor: "#294B5B", padding: 10, borderRadius: 9 },
+  logoutText: { color: "#fff", fontWeight: "700" },
+  authContent: { padding: 22, paddingTop: 30 },
+  welcome: { padding: 22, paddingBottom: 15 },
+  heading: { fontSize: 23, fontWeight: "800", color: "#142B3A" },
+  muted: { color: "#788696", fontSize: 13, marginTop: 6 },
+  label: {
+    color: "#8491A0", fontSize: 10, fontWeight: "800",
+    letterSpacing: 1, marginTop: 15, marginBottom: 5
   },
   input: {
-    color: "#172B3B",
-    fontSize: 14,
-    paddingVertical: 7
+    backgroundColor: "#fff", borderWidth: 1, borderColor: "#E2E8EE",
+    borderRadius: 10, padding: 13, color: "#172B3B", fontSize: 14
   },
-  locationDivider: {
-    height: 1,
-    backgroundColor: "#E9EDF2",
-    marginVertical: 13,
-    marginLeft: 31
+  locationCard: {
+    marginHorizontal: 16, backgroundColor: "#fff",
+    padding: 17, borderRadius: 15, elevation: 2
   },
+  line: { height: 1, backgroundColor: "#E9EDF2", marginTop: 15 },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#172B3B",
-    marginHorizontal: 20,
-    marginTop: 27,
-    marginBottom: 13
+    fontSize: 17, fontWeight: "800", color: "#172B3B",
+    marginHorizontal: 20, marginTop: 25, marginBottom: 12
   },
   rideCard: {
-    marginHorizontal: 16,
-    marginBottom: 11,
-    padding: 15,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E7ECF1",
-    borderRadius: 13,
-    flexDirection: "row",
+    marginHorizontal: 16, marginBottom: 10, padding: 15,
+    backgroundColor: "#fff", borderWidth: 1, borderColor: "#E7ECF1",
+    borderRadius: 13, flexDirection: "row", alignItems: "center"
+  },
+  selectedRide: { borderColor: "#16A58F", backgroundColor: "#F0FBF8" },
+  rideIcon: { fontSize: 30, marginRight: 15 },
+  rideName: { color: "#172B3B", fontSize: 15, fontWeight: "800" },
+  primaryButton: {
+    marginHorizontal: 16, marginTop: 18, padding: 17,
+    backgroundColor: "#12A58F", borderRadius: 12,
     alignItems: "center"
   },
-  selectedRide: {
-    borderColor: "#16A58F",
-    backgroundColor: "#F0FBF8"
+  buttonText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  switchButton: { padding: 18, alignItems: "center" },
+  switchText: { color: "#0B9885", fontWeight: "700" },
+  historyHeader: {
+    flexDirection: "row", justifyContent: "space-between",
+    alignItems: "center", marginRight: 20
   },
-  rideIcon: {
-    fontSize: 30,
-    marginRight: 15
+  historyCard: {
+    backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 10,
+    padding: 14, borderRadius: 12
   },
-  rideInfo: {
-    flex: 1
-  },
-  rideName: {
-    color: "#172B3B",
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  rideDetail: {
-    color: "#8793A1",
-    fontSize: 11,
-    marginTop: 4
-  },
-  radio: {
-    width: 21,
-    height: 21,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: "#B9C5D0",
-    justifyContent: "center",
-    alignItems: "center"
-  },
-  radioSelected: {
-    borderColor: "#16A58F"
-  },
-  radioDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: "#16A58F"
-  },
-  bookButton: {
-    marginHorizontal: 16,
-    marginTop: 17,
-    padding: 17,
-    backgroundColor: "#12A58F",
-    borderRadius: 12,
-    alignItems: "center"
-  },
-  bookButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800"
-  },
+  historyText: { color: "#687888", marginTop: 5, fontSize: 12 },
+  status: { color: "#0B9885", fontWeight: "700", marginTop: 8 },
+  empty: { color: "#8793A1", textAlign: "center", padding: 18 },
   bottomNote: {
-    color: "#98A3AF",
-    textAlign: "center",
-    fontSize: 11,
-    marginTop: 23,
-    marginBottom: 30
+    color: "#98A3AF", textAlign: "center", fontSize: 11,
+    marginTop: 23, marginBottom: 30
   }
 });
