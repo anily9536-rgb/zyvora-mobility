@@ -661,6 +661,78 @@ async function sendSupportTicket() {
       ]
     );
   }
+    // ZYVORA: Get Current GPS Pickup Location
+  async function useCurrentLocation() {
+    if (gpsLoading) return;
+
+    setGpsLoading(true);
+
+    try {
+      const { status } =
+        await Location.requestForegroundPermissionsAsync();
+
+      if (status !== "granted") {
+        Alert.alert(
+          "Permission Required",
+          "Pickup location ke liye location permission allow karein."
+        );
+        return;
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      let address = "";
+
+      try {
+        const results = await Location.reverseGeocodeAsync({
+          latitude,
+          longitude,
+        });
+
+        if (results && results.length > 0) {
+          const place = results[0];
+
+          address = [
+            place.name,
+            place.street,
+            place.district,
+            place.city,
+            place.region,
+            place.postalCode,
+            place.country,
+          ]
+            .filter(Boolean)
+            .filter((value, index, array) =>
+              array.indexOf(value) === index
+            )
+            .join(", ");
+        }
+      } catch (geocodeError) {
+        console.log("Address lookup error:", geocodeError);
+      }
+
+      if (!address) {
+        address = `Latitude: ${latitude}, Longitude: ${longitude}`;
+      }
+
+      setPickup(address);
+      setPickupCoordinates({ latitude, longitude });
+
+      Alert.alert("Location Found", "Current pickup location set ho gayi.");
+    } catch (error) {
+      Alert.alert(
+        "Location Error",
+        error.message || "Current location nahi mil payi."
+      );
+    } finally {
+      setGpsLoading(false);
+    }
+  }
   async function bookRide() {
     if (busy) return;
 
