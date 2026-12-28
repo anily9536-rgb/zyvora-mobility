@@ -886,6 +886,77 @@ async function sendSupportTicket() {
       setGpsLoading(false);
     }
   }
+  // Temporary ZYVORA Fare Rates
+const FARE_RATES = {
+  Bike: { base: 20, perKm: 8 },
+  Auto: { base: 30, perKm: 12 },
+  Cab: { base: 50, perKm: 16 }
+};
+
+async function calculateFare() {
+  if (fareLoading) return;
+
+  if (!pickup.trim() || !destination.trim()) {
+    Alert.alert("Locations Required", "Pickup aur drop location bharo.");
+    return;
+  }
+
+  setFareLoading(true);
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+
+  try {
+    let start = pickupCoordinates;
+
+    if (!start?.latitude || !start?.longitude) {
+      const found = await Location.geocodeAsync(pickup.trim());
+      if (!found?.length) throw new Error("Pickup location nahi mili.");
+
+      start = {
+        latitude: found[0].latitude,
+        longitude: found[0].longitude
+      };
+    }
+
+    const foundDrop = await Location.geocodeAsync(destination.trim());
+
+    if (!foundDrop?.length) throw new Error("Drop location nahi mili.");
+
+    const end = {
+      latitude: foundDrop[0].latitude,
+      longitude: foundDrop[0].longitude
+    };
+
+    const url =
+      "https://router.project-osrm.org/route/v1/driving/" +
+      start.longitude + "," + start.latitude + ";" +
+      end.longitude + "," + end.latitude +
+      "?overview=false";
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Route service unavailable.");
+
+    const route = await response.json();
+
+    if (route.code !== "Ok" || !route.routes?.length) {
+      throw new Error("Route nahi mil paya.");
+    }
+
+    const km = route.routes[0].distance / 1000;
+    const rate = FARE_RATES[selectedRide];
+
+    setPickupCoordinates(start);
+    setRouteDistanceKm(Number(km.toFixed(2)));
+    setEstimatedFare(
+      Number(Math.max(rate.base, rate.base + km * rate.perKm).toFixed(2))
+    );
+
+  } catch (error) {
+    Alert.alert("Fare Error", error.message);
+  } finally {
+    setFareLoading(false);
+  }
+}
   async function bookRide() {
     if (busy) return;
 
