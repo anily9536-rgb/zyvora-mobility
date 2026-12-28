@@ -466,6 +466,100 @@ const [captainReviews, setCaptainReviews] = useState([]);
       >
         <Text style={styles.welcome}>Welcome, Captain!</Text>
 
+        {accountProfile && (
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>MY ACCOUNT SETTINGS</Text>
+
+            <Text style={styles.muted}>FULL NAME</Text>
+            {editProfile ? (
+              <TextInput
+                value={profileName}
+                onChangeText={setProfileName}
+                placeholder="Enter your full name"
+                style={{
+                  borderWidth: 1,
+                  borderColor: "#DCE5EA",
+                  borderRadius: 10,
+                  padding: 12,
+                  color: "#172B3B",
+                  marginTop: 8
+                }}
+                maxLength={80}
+              />
+            ) : (
+              <Text style={styles.vehicle}>
+                {accountProfile.full_name || "Not available"}
+              </Text>
+            )}
+
+            <Text style={styles.muted}>PHONE NUMBER</Text>
+            {editProfile ? (
+              <TextInput
+                value={profilePhone}
+                onChangeText={setProfilePhone}
+                placeholder="Enter phone number"
+                keyboardType="phone-pad"
+                maxLength={15}
+                style={{
+                  borderWidth: 1,
+                  borderColor: "#DCE5EA",
+                  borderRadius: 10,
+                  padding: 12,
+                  color: "#172B3B",
+                  marginTop: 8
+                }}
+              />
+            ) : (
+              <Text style={styles.vehicle}>
+                {accountProfile.phone || "Not available"}
+              </Text>
+            )}
+
+            <Text style={styles.muted}>EMAIL ADDRESS · READ ONLY</Text>
+            <Text style={styles.vehicle}>
+              {accountProfile.email || "Not available"}
+            </Text>
+
+            {editProfile ? (
+              <>
+                <TouchableOpacity
+                  style={[
+                    styles.acceptButton,
+                    profileSaving && styles.disabled
+                  ]}
+                  onPress={saveCaptainProfile}
+                  disabled={profileSaving}
+                >
+                  {profileSaving ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.buttonText}>SAVE PROFILE</Text>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.button}
+                  disabled={profileSaving}
+                  onPress={() => {
+                    setProfileName(accountProfile.full_name || "");
+                    setProfilePhone(accountProfile.phone || "");
+                    setEditProfile(false);
+                  }}
+                >
+                  <Text style={styles.buttonText}>CANCEL</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity
+                style={styles.acceptButton}
+                onPress={() => setEditProfile(true)}
+              >
+                <Text style={styles.buttonText}>EDIT PROFILE</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
         <View style={styles.card}>
           <Text style={styles.cardLabel}>VERIFICATION STATUS</Text>
           <Text style={[styles.status, {
