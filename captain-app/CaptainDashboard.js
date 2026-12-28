@@ -142,6 +142,61 @@ const [captainReviews, setCaptainReviews] = useState([]);
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+  
+  const saveCaptainProfile = async () => {
+    const cleanName = profileName.trim();
+    const cleanPhone = profilePhone.trim();
+    const phoneDigits = cleanPhone.replace(/\D/g, "");
+
+    if (cleanName.length < 2) {
+      Alert.alert("Invalid Name", "Please enter a valid full name.");
+      return;
+    }
+
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      Alert.alert(
+        "Invalid Phone",
+        "Please enter a valid phone number with 10 to 15 digits."
+      );
+      return;
+    }
+
+    if (!captainId) {
+      Alert.alert("Error", "Captain account not found.");
+      return;
+    }
+
+    try {
+      setProfileSaving(true);
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: cleanName,
+          phone: cleanPhone,
+        })
+        .eq("id", captainId)
+        .select("id, full_name, phone, email")
+        .single();
+
+      if (error) throw error;
+
+      setAccountProfile(data);
+      setProfileName(data.full_name || "");
+      setProfilePhone(data.phone || "");
+      setEditProfile(false);
+
+      Alert.alert("Success", "Your profile has been updated.");
+    } catch (error) {
+      Alert.alert(
+        "Profile Update Failed",
+        error.message || "Please try again."
+      );
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
   // ZYVORA Captain Live GPS Tracking
   useEffect(() => {
     let locationSubscription = null;
