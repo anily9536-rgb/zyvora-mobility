@@ -643,7 +643,39 @@ export default function App() {
       cancelled = true;
     };
   }, [session, active]);
+  // Fare Management - Load Fare Settings
+  useEffect(() => {
+    if (!session || active !== "fares") return;
 
+    let cancelled = false;
+
+    async function loadFareSettings() {
+      setFaresLoading(true);
+      setFaresError("");
+
+      const { data, error } = await supabase
+        .from("ride_fare_settings")
+        .select("ride_type, base_fare, per_km_fare, minimum_fare")
+        .order("ride_type");
+
+      if (cancelled) return;
+
+      if (error) {
+        setFaresError(error.message);
+        setFareSettings([]);
+      } else {
+        setFareSettings(data || []);
+      }
+
+      setFaresLoading(false);
+    }
+
+    loadFareSettings();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
   // Captain Withdrawal Management - Load Requests
   useEffect(() => {
     if (!session || active !== "withdrawals") return;
