@@ -63,6 +63,7 @@ export default function App() {
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [selectedRide, setSelectedRide] = useState("Bike");
+    const [captainLocations, setCaptainLocations] = useState({});
   const [rides, setRides] = useState([]);
 
   // Customer Support
@@ -226,7 +227,49 @@ export default function App() {
     const interval = setInterval(() => {
       loadRides(true);
     }, 8000);
+  // ZYVORA Customer - Live Captain Location
+  useEffect(() => {
+    let cancelled = false;
 
+    const fetchCaptainLocations = async () => {
+      const activeRides = rides.filter((ride) =>
+        ["accepted", "arriving", "started"].includes(ride.status)
+      );
+
+      if (activeRides.length === 0) {
+        setCaptainLocations({});
+        return;
+      }
+
+      const updates = {};
+
+      for (const ride of activeRides) {
+        const { data, error } = await supabase.rpc(
+          "customer_get_captain_location",
+          { p_ride_id: ride.id }
+        );
+
+        if (cancelled) return;
+
+        if (!error && data?.length > 0) {
+          updates[ride.id] = data[0];
+        }
+      }
+
+      if (!cancelled) {
+        setCaptainLocations(updates);
+      }
+    };
+
+    fetchCaptainLocations();
+
+    const interval = setInterval(fetchCaptainLocations, 5000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [rides]);
     return () => clearInterval(interval);
   }, [session?.user?.id, loadRides]);
 
@@ -1356,6 +1399,49 @@ setDestination("");
 
               <Text style={styles.historyText}>
                 To: {ride.drop_address}
+              {captainLocations[ride.id] && (
+                <View style={{
+                  marginTop: 12,
+                  padding: 12,
+                  backgroundColor: "#EAF7EF",
+                  borderRadius: 10
+                }}>
+                  <Text style={{
+                    color: "#16723B",
+                    fontWeight: "bold"
+                  }}>
+                    ● CAPTAIN LIVE LOCATION
+                  </Text>
+
+                  <Text style={styles.historyText}>
+                    Latitude: {captainLocations[ride.id].latitude}
+                  </Text>
+
+                  <Text style={styles.historyText}>
+                    Longitude: {captainLocations[ride.id].longitude}
+                  </Text>
+
+                  <TouchableOpacity
+                    onPress={() => Linking.openURL(
+                      `https://www.google.com/maps/search/?api=1&query=${captainLocations[ride.id].latitude},${captainLocations[ride.id].longitude}`
+                    )}
+                    style={{
+                      backgroundColor: "#173B50",
+                      padding: 10,
+                      borderRadius: 8,
+                      marginTop: 8,
+                      alignItems: "center"
+                    }}
+                  >
+                    <Text style={{
+                      color: "#FFFFFF",
+                      fontWeight: "bold"
+                    }}>
+                      VIEW CAPTAIN ON MAP
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               </Text>
 
               {ride.estimated_fare != null && (
