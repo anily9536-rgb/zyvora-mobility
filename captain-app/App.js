@@ -13,12 +13,15 @@ import {
 import * as ImagePicker from "expo-image-picker";
 
 const documentList = [
-  { key: "aadhaarFront", title: "Aadhaar Card - Front Photo" },
-  { key: "aadhaarBack", title: "Aadhaar Card - Back Photo" },
-  { key: "pan", title: "PAN Card Photo" },
-  { key: "rc", title: "Vehicle RC Photo" },
-  { key: "puc", title: "PUC Certificate Photo" },
-  { key: "dl", title: "Driving Licence Photo" }
+  { key: "aadhaarFront", title: "Aadhaar Card - Front Photo", type: "gallery" },
+  { key: "aadhaarBack", title: "Aadhaar Card - Back Photo", type: "gallery" },
+  { key: "pan", title: "PAN Card Photo", type: "gallery" },
+  { key: "rc", title: "Vehicle RC Photo", type: "gallery" },
+  { key: "puc", title: "PUC Certificate Photo", type: "gallery" },
+  { key: "dl", title: "Driving Licence Photo", type: "gallery" },
+  { key: "selfie", title: "Captain Selfie", type: "camera" },
+  { key: "bikeFront", title: "Bike Front Photo", type: "gallery" },
+  { key: "bikeBack", title: "Bike Back Photo", type: "gallery" }
 ];
 
 export default function App() {
@@ -31,24 +34,46 @@ export default function App() {
   const [licenseNumber, setLicenseNumber] = useState("");
   const [documents, setDocuments] = useState({});
 
-  const pickDocument = async (key) => {
+  const pickDocument = async (key, type) => {
     try {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      let result;
 
-      if (!permission.granted) {
-        Alert.alert(
-          "Permission required",
-          "Please allow gallery access to select your document."
-        );
-        return;
+      if (type === "camera") {
+        const permission =
+          await ImagePicker.requestCameraPermissionsAsync();
+
+        if (!permission.granted) {
+          Alert.alert(
+            "Camera Permission",
+            "Please allow camera access to take your selfie."
+          );
+          return;
+        }
+
+        result = await ImagePicker.launchCameraAsync({
+          cameraType: ImagePicker.CameraType.front,
+          allowsEditing: true,
+          aspect: [1, 1],
+          quality: 0.8
+        });
+      } else {
+        const permission =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+        if (!permission.granted) {
+          Alert.alert(
+            "Gallery Permission",
+            "Please allow gallery access to select your photo."
+          );
+          return;
+        }
+
+        result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          allowsEditing: true,
+          quality: 0.8
+        });
       }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        quality: 0.8
-      });
 
       if (!result.canceled && result.assets?.length) {
         setDocuments((previous) => ({
@@ -57,7 +82,7 @@ export default function App() {
         }));
       }
     } catch (error) {
-      Alert.alert("Error", "Could not open your gallery.");
+      Alert.alert("Error", "Unable to select or capture photo.");
     }
   };
 
@@ -70,17 +95,22 @@ export default function App() {
       !vehicleNumber.trim() ||
       !licenseNumber.trim()
     ) {
-      Alert.alert("Missing details", "Please fill in all registration details.");
+      Alert.alert("Missing Details", "Please fill in all registration details.");
       return;
     }
 
     if (!/^[0-9]{10}$/.test(phone.trim())) {
-      Alert.alert("Invalid mobile number", "Enter a valid 10-digit mobile number.");
+      Alert.alert("Invalid Mobile", "Enter a valid 10-digit mobile number.");
       return;
     }
 
     if (password.length < 8) {
-      Alert.alert("Weak password", "Password must contain at least 8 characters.");
+      Alert.alert("Weak Password", "Password must contain at least 8 characters.");
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      Alert.alert("Invalid Email", "Please enter a valid email address.");
       return;
     }
 
@@ -88,17 +118,18 @@ export default function App() {
       (item) => !documents[item.key]
     );
 
-    if (missing.length) {
+    if (missing.length > 0) {
       Alert.alert(
-        "Documents required",
-        "Please upload all six required documents."
+        "Documents Required",
+        "Please complete all 9 photo uploads:\n\n" +
+          missing.map((item) => "• " + item.title).join("\n")
       );
       return;
     }
 
     Alert.alert(
-      "Registration form ready",
-      "All details and documents have been selected. Secure registration and document upload will be enabled after backend setup. Nothing has been submitted or uploaded yet."
+      "Registration Ready",
+      "All details and 9 photos have been selected.\n\nSecure registration and document upload will be connected in the next step. Nothing has been submitted or uploaded yet."
     );
   };
 
@@ -107,8 +138,15 @@ export default function App() {
       <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
 
       <View style={styles.header}>
-        <Text style={styles.logo}>ZYVORA</Text>
-        <Text style={styles.subtitle}>CAPTAIN PARTNER REGISTRATION</Text>
+        <View>
+          <Text style={styles.logo}>ZYVORA</Text>
+          <Text style={styles.subtitle}>
+            CAPTAIN PARTNER REGISTRATION
+          </Text>
+        </View>
+        <View style={styles.headerBadge}>
+          <Text style={styles.headerBadgeText}>CAPTAIN</Text>
+        </View>
       </View>
 
       <ScrollView
@@ -118,10 +156,18 @@ export default function App() {
       >
         <Text style={styles.heading}>Become a Captain</Text>
         <Text style={styles.description}>
-          Register with ZYVORA and submit your details for verification.
+          Join ZYVORA and start your journey. Complete your details
+          and upload all required documents for verification.
         </Text>
 
-        <Text style={styles.sectionTitle}>Personal Details</Text>
+        <View style={styles.progressCard}>
+          <Text style={styles.progressTitle}>Registration Checklist</Text>
+          <Text style={styles.progressText}>
+            Personal details + Vehicle details + 9 photos
+          </Text>
+        </View>
+
+        <Text style={styles.sectionTitle}>01. Personal Details</Text>
 
         <Text style={styles.label}>Full Name *</Text>
         <TextInput
@@ -129,6 +175,7 @@ export default function App() {
           placeholder="Enter your full name"
           value={name}
           onChangeText={setName}
+          autoCapitalize="words"
         />
 
         <Text style={styles.label}>Mobile Number *</Text>
@@ -160,7 +207,7 @@ export default function App() {
           onChangeText={setPassword}
         />
 
-        <Text style={styles.sectionTitle}>Vehicle Details</Text>
+        <Text style={styles.sectionTitle}>02. Vehicle Details</Text>
 
         <Text style={styles.label}>Select Vehicle Type *</Text>
         <View style={styles.vehicleRow}>
@@ -203,57 +250,112 @@ export default function App() {
           onChangeText={setLicenseNumber}
         />
 
-        <Text style={styles.sectionTitle}>Upload Documents</Text>
+        <Text style={styles.sectionTitle}>03. Identity Documents</Text>
         <Text style={styles.description}>
-          Select clear photos of all six documents. Each document is required.
+          Upload clear and readable photos of your identity and
+          vehicle documents.
         </Text>
 
-        {documentList.map((item, index) => (
-          <View style={styles.documentCard} key={item.key}>
-            <View style={styles.documentInfo}>
-              <Text style={styles.documentTitle}>
-                {index + 1}. {item.title}
-              </Text>
-              <Text style={styles.documentStatus}>
-                {documents[item.key]
-                  ? "Photo selected"
-                  : "No photo selected"}
-              </Text>
-            </View>
+        {documentList.slice(0, 6).map((item, index) => (
+          <DocumentUpload
+            key={item.key}
+            item={item}
+            index={index + 1}
+            selected={!!documents[item.key]}
+            onPress={() => pickDocument(item.key, item.type)}
+          />
+        ))}
 
-            <TouchableOpacity
-              style={[
-                styles.uploadButton,
-                documents[item.key] && styles.uploadedButton
-              ]}
-              onPress={() => pickDocument(item.key)}
-            >
-              <Text style={styles.uploadButtonText}>
-                {documents[item.key] ? "Change Photo" : "Upload Photo"}
-              </Text>
-            </TouchableOpacity>
-          </View>
+        <Text style={styles.sectionTitle}>04. Selfie Verification</Text>
+        <Text style={styles.description}>
+          Take a clear front-facing selfie. Keep your face visible.
+        </Text>
+
+        <DocumentUpload
+          item={documentList[6]}
+          index={7}
+          selected={!!documents.selfie}
+          onPress={() => pickDocument("selfie", "camera")}
+        />
+
+        <Text style={styles.sectionTitle}>05. Vehicle Photos</Text>
+        <Text style={styles.description}>
+          Upload clear photos showing the front and back of your vehicle.
+        </Text>
+
+        {documentList.slice(7).map((item, index) => (
+          <DocumentUpload
+            key={item.key}
+            item={item}
+            index={index + 8}
+            selected={!!documents[item.key]}
+            onPress={() => pickDocument(item.key, item.type)}
+          />
         ))}
 
         <View style={styles.privacyBox}>
-          <Text style={styles.privacyTitle}>Document Privacy</Text>
+          <Text style={styles.privacyTitle}>Document Security</Text>
           <Text style={styles.privacyText}>
-            Your identity and vehicle documents must be stored privately
-            and made available only to authorised verification staff.
+            Your Aadhaar, PAN, licence and vehicle documents must
+            be stored in private storage. Only authorised verification
+            staff should be able to access them.
           </Text>
         </View>
 
         <TouchableOpacity
           style={styles.submitButton}
           onPress={checkForm}
+          activeOpacity={0.85}
         >
-          <Text style={styles.submitText}>CHECK REGISTRATION DETAILS</Text>
+          <Text style={styles.submitText}>
+            CHECK REGISTRATION DETAILS
+          </Text>
         </TouchableOpacity>
 
         <Text style={styles.footer}>
           ZYVORA Captain · Every Ride. Every Journey.
         </Text>
       </ScrollView>
+    </View>
+  );
+}
+
+function DocumentUpload({ item, index, selected, onPress }) {
+  return (
+    <View style={styles.documentCard}>
+      <View style={styles.documentTop}>
+        <View style={styles.numberCircle}>
+          <Text style={styles.numberText}>{index}</Text>
+        </View>
+
+        <View style={styles.documentInfo}>
+          <Text style={styles.documentTitle}>{item.title}</Text>
+          <Text
+            style={[
+              styles.documentStatus,
+              selected && styles.selectedStatus
+            ]}
+          >
+            {selected ? "Photo selected ✓" : "Photo not selected"}
+          </Text>
+        </View>
+      </View>
+
+      <TouchableOpacity
+        style={[
+          styles.uploadButton,
+          selected && styles.uploadedButton
+        ]}
+        onPress={onPress}
+      >
+        <Text style={styles.uploadButtonText}>
+          {selected
+            ? "CHANGE PHOTO"
+            : item.type === "camera"
+              ? "OPEN FRONT CAMERA"
+              : "UPLOAD PHOTO"}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -265,8 +367,12 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: "#102C3D",
-    padding: 22,
-    paddingTop: 27
+    paddingHorizontal: 21,
+    paddingTop: 27,
+    paddingBottom: 22,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center"
   },
   logo: {
     color: "#FFFFFF",
@@ -276,13 +382,24 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: "#9DDCD4",
-    fontSize: 11,
+    fontSize: 10,
     marginTop: 5,
     letterSpacing: 1.2
   },
+  headerBadge: {
+    backgroundColor: "#DDF6F0",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20
+  },
+  headerBadgeText: {
+    color: "#087F73",
+    fontSize: 10,
+    fontWeight: "900"
+  },
   content: {
     padding: 19,
-    paddingBottom: 40
+    paddingBottom: 45
   },
   heading: {
     color: "#172B3B",
@@ -297,12 +414,28 @@ const styles = StyleSheet.create({
     marginTop: 7,
     marginBottom: 13
   },
+  progressCard: {
+    backgroundColor: "#E4F4F0",
+    borderRadius: 12,
+    padding: 15,
+    marginTop: 10
+  },
+  progressTitle: {
+    color: "#087F73",
+    fontSize: 14,
+    fontWeight: "900"
+  },
+  progressText: {
+    color: "#52736D",
+    fontSize: 12,
+    marginTop: 5
+  },
   sectionTitle: {
     color: "#087F73",
     fontSize: 18,
     fontWeight: "900",
-    marginTop: 24,
-    marginBottom: 12
+    marginTop: 25,
+    marginBottom: 10
   },
   label: {
     color: "#344454",
@@ -353,23 +486,45 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8ED"
   },
+  documentTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 13
+  },
+  numberCircle: {
+    height: 34,
+    width: 34,
+    borderRadius: 17,
+    backgroundColor: "#E4F4F0",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 11
+  },
+  numberText: {
+    color: "#087F73",
+    fontWeight: "900"
+  },
   documentInfo: {
-    marginBottom: 12
+    flex: 1
   },
   documentTitle: {
     color: "#26394A",
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "800"
   },
   documentStatus: {
     color: "#82909E",
-    fontSize: 12,
+    fontSize: 11,
     marginTop: 5
+  },
+  selectedStatus: {
+    color: "#087F73",
+    fontWeight: "800"
   },
   uploadButton: {
     backgroundColor: "#102C3D",
     borderRadius: 9,
-    padding: 12,
+    padding: 13,
     alignItems: "center"
   },
   uploadedButton: {
@@ -377,14 +532,15 @@ const styles = StyleSheet.create({
   },
   uploadButtonText: {
     color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800"
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.4
   },
   privacyBox: {
     backgroundColor: "#E8F5F2",
     borderRadius: 12,
     padding: 15,
-    marginTop: 22
+    marginTop: 23
   },
   privacyTitle: {
     color: "#087F73",
