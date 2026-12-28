@@ -175,7 +175,52 @@ const [captainReviews, setCaptainReviews] = useState([]);
     setRefreshing(true);
     loadDashboard();
   };
+  const requestWithdrawal = async () => {
+    if (withdrawBusy) return;
 
+    const amount = Number(withdrawAmount);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      Alert.alert("Invalid Amount", "Enter a valid withdrawal amount.");
+      return;
+    }
+
+    if (!withdrawUpi.trim()) {
+      Alert.alert("UPI Required", "Enter your UPI ID.");
+      return;
+    }
+
+    if (amount > Number(captainWallet?.available_balance || 0)) {
+      Alert.alert("Insufficient Balance", "Your available wallet balance is too low.");
+      return;
+    }
+
+    try {
+      setWithdrawBusy(true);
+
+      const { data, error } = await supabase.rpc(
+        "captain_request_withdrawal",
+        {
+          p_amount: amount,
+          p_upi_id: withdrawUpi.trim()
+        }
+      );
+
+      if (error) throw error;
+
+      setWithdrawAmount("");
+      await loadDashboard();
+
+      Alert.alert(
+        "Request Submitted",
+        "Your withdrawal request has been sent to ZYVORA Admin."
+      );
+    } catch (error) {
+      Alert.alert("Withdrawal Failed", error.message);
+    } finally {
+      setWithdrawBusy(false);
+    }
+  };
   const changeOnlineStatus = async () => {
     if (busy || !profile) return;
 
