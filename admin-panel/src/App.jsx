@@ -137,7 +137,9 @@ export default function App() {
   const [notificationSending, setNotificationSending] = useState(false);
   const [notificationError, setNotificationError] = useState("");
   const [notificationSuccess, setNotificationSuccess] = useState("");
-
+  const [receiptChecking, setReceiptChecking] = useState(false);
+  const [receiptError, setReceiptError] = useState("");
+  const [receiptResult, setReceiptResult] = useState(null);
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
