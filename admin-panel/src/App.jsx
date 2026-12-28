@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
+const BUCKET = "zyvora-captain-documents";
+
 const menuItems = [
   { id: "overview", label: "Overview", icon: "▦" },
   { id: "customers", label: "Customers", icon: "♙" },
@@ -11,6 +13,20 @@ const menuItems = [
   { id: "support", label: "Support", icon: "?" },
   { id: "settings", label: "Settings", icon: "⚙" }
 ];
+
+const documentNames = {
+  aadhaar_front: "Aadhaar Front",
+  aadhaar_back: "Aadhaar Back",
+  pan_card: "PAN Card",
+  vehicle_rc: "Vehicle RC",
+  puc: "PUC Certificate",
+  driving_licence: "Driving Licence",
+  captain_selfie: "Captain Selfie",
+  vehicle_front: "Vehicle Front Photo",
+  vehicle_back: "Vehicle Back Photo"
+};
+
+const requiredDocumentTypes = Object.keys(documentNames);
 
 const initialStats = [
   { label: "Total Customers", value: "0", note: "Registered customers", icon: "♙" },
@@ -65,6 +81,12 @@ export default function App() {
   const [captainsError, setCaptainsError] = useState("");
   const [selectedCaptain, setSelectedCaptain] = useState(null);
   const [updatingCaptain, setUpdatingCaptain] = useState(null);
+
+  const [captainDocuments, setCaptainDocuments] = useState([]);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [documentsError, setDocumentsError] = useState("");
+  const [updatingDocument, setUpdatingDocument] = useState(null);
+  const [documentNotes, setDocumentNotes] = useState({});
 
   const current = menuItems.find((item) => item.id === active);
 
@@ -250,7 +272,7 @@ export default function App() {
     };
   }, [session, active]);
 
-  // Captain list from both database tables
+  // Captain list
   useEffect(() => {
     if (!session || active !== "captains") return;
 
@@ -321,6 +343,110 @@ export default function App() {
     };
   }, [session, active]);
 
+  // Load private documents only when an Admin opens a Captain's details.
+  useEffect(() => {
+    if (!session || !selectedCaptain || active !== "captains") {
+      setCaptainDocuments([]);
+      setDocumentsError("");
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadCaptainDocuments() {
+      setDocumentsLoading(true);
+      setDocumentsError("");
+      setCaptainDocuments([]);
+
+      const { data, error: fetchError } = await supabase
+        .from("captain_documents")
+        .select("id, captain_id, document_type, storage_path, review_status, admin_note, uploaded_at, reviewed_at")
+        .eq("captain_id", selectedCaptain.id)
+        .order("uploaded_at", { ascending: true });
+
+      if (cancelled) return;
+
+      if (fetchError) {
+        setDocumentsError(fetchError.message);
+        setDocumentsLoading(false);
+        return;
+      }
+
+      const documentsWithLinks = await Promise.all(
+        (data || []).map(async (doc) => {
+          const { data: signedData, error: signedError } =
+            await supabase.storage
+              .from(BUCKET)
+              .createSignedUrl(doc.storage_path, 60 * 5);
+
+          return {
+            ...doc,
+            signedUrl: signedError ? null : signedData?.signedUrl || null,
+            signedError: signedError?.message || null
+          };
+        })
+      );
+
+      if (cancelled) return;
+
+      setCaptainDocuments(documentsWithLinks);
+      setDocumentsLoading(false);
+    }
+
+    loadCaptainDocuments();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, selectedCaptain, active]);
+
+  // Admin-only document review RPC
+  async function reviewDocument(documentId, newStatus) {
+    const note = documentNotes[documentId] || "";
+
+    const confirmed = window.confirm(
+      `Is document ko ${newStatus.toUpperCase()} karna hai?`
+    );
+
+    if (!confirmed) return;
+
+    setUpdatingDocument(documentId);
+    setDocumentsError("");
+
+    const { data, error: reviewError } = await supabase.rpc(
+      "admin_review_captain_document",
+      {
+        p_document_id: documentId,
+        p_review_status: newStatus,
+        p_admin_note: note.trim() || null
+      }
+    );
+
+    if (reviewError || data !== true) {
+      setDocumentsError(
+        reviewError?.message || "Document review update nahi hua."
+      );
+      setUpdatingDocument(null);
+      return;
+    }
+
+    setCaptainDocuments((previous) =>
+      previous.map((doc) =>
+        doc.id === documentId
+          ? {
+              ...doc,
+              review_status: newStatus,
+              admin_note: note.trim() || null,
+              reviewed_at: new Date().toISOString()
+            }
+          : doc
+      )
+    );
+
+    setUpdatingDocument(null);
+  }
+
+  // Captain approval uses secure RPC.
   async function updateCaptainStatus(captainId, newStatus) {
     const confirmed = window.confirm(
       `Is Captain ko ${newStatus.toUpperCase()} karna hai?`
@@ -331,14 +457,15 @@ export default function App() {
     setUpdatingCaptain(captainId);
     setCaptainsError("");
 
-    const { data, error: updateError } = await supabase
-      .from("captain_profiles")
-      .update({ verification_status: newStatus })
-      .eq("id", captainId)
-      .select("id, verification_status")
-      .maybeSingle();
+    const { data, error: updateError } = await supabase.rpc(
+      "admin_set_captain_status",
+      {
+        p_captain_id: captainId,
+        p_status: newStatus
+      }
+    );
 
-    if (updateError || !data) {
+    if (updateError || data !== true) {
       setCaptainsError(
         updateError?.message || "Captain status update nahi ho paya."
       );
@@ -353,7 +480,8 @@ export default function App() {
               ...item,
               captain: {
                 ...item.captain,
-                verification_status: data.verification_status
+                verification_status: newStatus,
+                is_online: false
               }
             }
           : item
@@ -365,7 +493,8 @@ export default function App() {
         ...previous,
         captain: {
           ...previous.captain,
-          verification_status: data.verification_status
+          verification_status: newStatus,
+          is_online: false
         }
       }));
     }
@@ -418,6 +547,7 @@ export default function App() {
     setCaptains([]);
     setSelectedCustomer(null);
     setSelectedCaptain(null);
+    setCaptainDocuments([]);
     setDashboardStats(initialStats);
   }
 
@@ -444,6 +574,18 @@ export default function App() {
       (captain.vehicle_number || "").toLowerCase().includes(search)
     );
   });
+
+  const approvedDocumentCount = captainDocuments.filter(
+    (doc) => doc.review_status === "approved"
+  ).length;
+
+  const pendingDocumentCount = captainDocuments.filter(
+    (doc) => doc.review_status === "pending"
+  ).length;
+
+  const rejectedDocumentCount = captainDocuments.filter(
+    (doc) => doc.review_status === "rejected"
+  ).length;
 
   if (checking) {
     return (
@@ -535,6 +677,7 @@ export default function App() {
                 setActive(item.id);
                 setSelectedCustomer(null);
                 setSelectedCaptain(null);
+                setCaptainDocuments([]);
               }}
             >
               <span className="menu-icon">{item.icon}</span>
@@ -748,7 +891,7 @@ export default function App() {
             <div className="section-title">
               <div>
                 <h2>Captain Management</h2>
-                <p>Review captain registrations and verification.</p>
+                <p>Review registrations, documents and verification.</p>
               </div>
               <button className="outline-button" onClick={() => setActive("overview")}>
                 Overview
@@ -796,10 +939,7 @@ export default function App() {
                   <div className="empty-state">
                     <div className="empty-icon">♧</div>
                     <h3>No captains found</h3>
-                    <p>
-                      Captain records yahan tab dikhenge jab profile ka role
-                      captain ho aur registration record database mein ho.
-                    </p>
+                    <p>Captain records yahan registration ke baad dikhenge.</p>
                   </div>
                 ) : (
                   <div style={{ overflowX: "auto" }}>
@@ -841,34 +981,12 @@ export default function App() {
                                 {captain?.is_online ? "Online" : "Offline"}
                               </td>
                               <td style={cellStyle}>
-                                <div style={actionStackStyle}>
-                                  <button
-                                    className="outline-button"
-                                    onClick={() => setSelectedCaptain(item)}
-                                  >
-                                    Details
-                                  </button>
-
-                                  {captain && status !== "approved" && (
-                                    <button
-                                      style={approveButtonStyle}
-                                      disabled={updatingCaptain === item.id}
-                                      onClick={() => updateCaptainStatus(item.id, "approved")}
-                                    >
-                                      {updatingCaptain === item.id ? "Wait..." : "Approve"}
-                                    </button>
-                                  )}
-
-                                  {captain && status !== "rejected" && (
-                                    <button
-                                      style={rejectButtonStyle}
-                                      disabled={updatingCaptain === item.id}
-                                      onClick={() => updateCaptainStatus(item.id, "rejected")}
-                                    >
-                                      Reject
-                                    </button>
-                                  )}
-                                </div>
+                                <button
+                                  className="outline-button"
+                                  onClick={() => setSelectedCaptain(item)}
+                                >
+                                  Documents / Details
+                                </button>
                               </td>
                             </tr>
                           );
@@ -882,22 +1000,180 @@ export default function App() {
 
             {selectedCaptain && (
               <div style={detailCardStyle}>
-                <h3>Captain Details</h3>
+                <div style={sectionTitleStyle}>
+                  <h3>Captain Details & Document Verification</h3>
+                  <button
+                    className="outline-button"
+                    onClick={() => {
+                      setSelectedCaptain(null);
+                      setCaptainDocuments([]);
+                    }}
+                  >
+                    Close
+                  </button>
+                </div>
+
                 <p><strong>Name:</strong> {selectedCaptain.full_name || "Not provided"}</p>
                 <p><strong>Email:</strong> {selectedCaptain.email || "Not provided"}</p>
                 <p><strong>Phone:</strong> {selectedCaptain.phone || "Not provided"}</p>
                 <p><strong>Vehicle Type:</strong> {selectedCaptain.captain?.vehicle_type || "Not provided"}</p>
                 <p><strong>Vehicle Number:</strong> {selectedCaptain.captain?.vehicle_number || "Not provided"}</p>
-                <p><strong>License Number:</strong> {selectedCaptain.captain?.license_number || "Not provided"}</p>
+                <p><strong>Driving Licence Number:</strong> {selectedCaptain.captain?.license_number || "Not provided"}</p>
                 <p><strong>Verification:</strong> {selectedCaptain.captain?.verification_status || "Profile missing"}</p>
                 <p><strong>Availability:</strong> {selectedCaptain.captain?.is_online ? "Online" : "Offline"}</p>
                 <p><strong>Registered:</strong> {dateTime(selectedCaptain.created_at)}</p>
                 <p style={{ overflowWrap: "anywhere" }}>
                   <strong>Captain ID:</strong> {selectedCaptain.id}
                 </p>
-                <button className="outline-button" onClick={() => setSelectedCaptain(null)}>
-                  Close Details
-                </button>
+
+                <divider />
+
+                <h3>Document Review</h3>
+                <p style={{ color: "#64748b", fontSize: 13 }}>
+                  Private document links are temporary and are generated for Admin review.
+                </p>
+
+                {documentsLoading && <p>Loading private documents...</p>}
+
+                {documentsError && (
+                  <div style={errorStyle}>{documentsError}</div>
+                )}
+
+                {!documentsLoading && !documentsError && (
+                  <>
+                    <div style={summaryGridStyle}>
+                      <div style={summaryCardStyle}>
+                        <strong>{captainDocuments.length} / 9</strong>
+                        <span>Uploaded</span>
+                      </div>
+                      <div style={summaryCardStyle}>
+                        <strong>{approvedDocumentCount}</strong>
+                        <span>Approved</span>
+                      </div>
+                      <div style={summaryCardStyle}>
+                        <strong>{pendingDocumentCount}</strong>
+                        <span>Pending</span>
+                      </div>
+                      <div style={summaryCardStyle}>
+                        <strong>{rejectedDocumentCount}</strong>
+                        <span>Rejected</span>
+                      </div>
+                    </div>
+
+                    {requiredDocumentTypes.map((type) => {
+                      const doc = captainDocuments.find(
+                        (item) => item.document_type === type
+                      );
+
+                      return (
+                        <div key={type} style={documentCardStyle}>
+                          <div style={sectionTitleStyle}>
+                            <div>
+                              <strong>{documentNames[type]}</strong>
+                              <p style={{ margin: "5px 0", color: "#64748b", fontSize: 12 }}>
+                                {doc ? `Uploaded: ${dateTime(doc.uploaded_at)}` : "Not uploaded"}
+                              </p>
+                            </div>
+                            <strong style={{ color: statusColor(doc?.review_status || "pending") }}>
+                              {(doc?.review_status || "MISSING").toUpperCase()}
+                            </strong>
+                          </div>
+
+                          {doc && (
+                            <>
+                              {doc.signedUrl ? (
+                                <a
+                                  href={doc.signedUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={documentLinkStyle}
+                                >
+                                  Open Private Document
+                                </a>
+                              ) : (
+                                <p style={{ color: "#b91c1c", fontSize: 12 }}>
+                                  Document link unavailable: {doc.signedError || "Check storage access policy."}
+                                </p>
+                              )}
+
+                              <label style={labelStyle}>Admin Note</label>
+                              <textarea
+                                value={documentNotes[doc.id] ?? doc.admin_note ?? ""}
+                                onChange={(event) =>
+                                  setDocumentNotes((previous) => ({
+                                    ...previous,
+                                    [doc.id]: event.target.value
+                                  }))
+                                }
+                                placeholder="Optional review note"
+                                style={{ ...inputStyle, minHeight: 70, resize: "vertical" }}
+                              />
+
+                              <div style={buttonRowStyle}>
+                                <button
+                                  style={approveButtonStyle}
+                                  disabled={updatingDocument === doc.id}
+                                  onClick={() => reviewDocument(doc.id, "approved")}
+                                >
+                                  {updatingDocument === doc.id ? "Please wait..." : "Approve Document"}
+                                </button>
+
+                                <button
+                                  style={rejectButtonStyle}
+                                  disabled={updatingDocument === doc.id}
+                                  onClick={() => reviewDocument(doc.id, "rejected")}
+                                >
+                                  Reject Document
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
+
+                <divider />
+
+                <h3>Captain Final Decision</h3>
+                <p style={{ color: "#64748b", fontSize: 13 }}>
+                  Captain approval is allowed only after all 9 documents have been approved.
+                </p>
+
+                <div style={buttonRowStyle}>
+                  <button
+                    style={approveButtonStyle}
+                    disabled={
+                      updatingCaptain === selectedCaptain.id ||
+                      !selectedCaptain.captain ||
+                      approvedDocumentCount !== 9 ||
+                      documentsLoading
+                    }
+                    onClick={() => updateCaptainStatus(selectedCaptain.id, "approved")}
+                  >
+                    {updatingCaptain === selectedCaptain.id
+                      ? "Please wait..."
+                      : "Approve Captain"}
+                  </button>
+
+                  <button
+                    style={rejectButtonStyle}
+                    disabled={
+                      updatingCaptain === selectedCaptain.id ||
+                      !selectedCaptain.captain
+                    }
+                    onClick={() => updateCaptainStatus(selectedCaptain.id, "rejected")}
+                  >
+                    Reject Captain
+                  </button>
+                </div>
+
+                {approvedDocumentCount !== 9 && (
+                  <p style={{ color: "#b45309", fontSize: 13 }}>
+                    Captain approval locked: {approvedDocumentCount} of 9 documents approved.
+                  </p>
+                )}
               </div>
             )}
           </section>
@@ -1057,15 +1333,8 @@ const summaryCardStyle = {
   color: "#334155"
 };
 
-const actionStackStyle = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 7,
-  minWidth: 90
-};
-
 const approveButtonStyle = {
-  padding: "9px 12px",
+  padding: "10px 13px",
   border: 0,
   borderRadius: 8,
   background: "#15803d",
@@ -1075,11 +1344,43 @@ const approveButtonStyle = {
 };
 
 const rejectButtonStyle = {
-  padding: "9px 12px",
+  padding: "10px 13px",
   border: 0,
   borderRadius: 8,
   background: "#dc2626",
   color: "#ffffff",
   fontWeight: 700,
   cursor: "pointer"
+};
+
+const sectionTitleStyle = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  flexWrap: "wrap",
+  gap: 12
+};
+
+const documentCardStyle = {
+  padding: 15,
+  marginTop: 12,
+  border: "1px solid #dbe3ed",
+  borderRadius: 10,
+  background: "#ffffff"
+};
+
+const documentLinkStyle = {
+  display: "inline-block",
+  marginTop: 8,
+  marginBottom: 8,
+  color: "#0369a1",
+  fontWeight: 700,
+  textDecoration: "underline"
+};
+
+const buttonRowStyle = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: 10,
+  marginTop: 12
 };
