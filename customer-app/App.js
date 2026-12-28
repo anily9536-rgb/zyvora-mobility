@@ -635,7 +635,174 @@ async function sendSupportTicket() {
             </View>
           ))
         )}
+        {/* CUSTOMER SUPPORT */}
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 25,
+          padding: 16,
+          backgroundColor: "#FFFFFF",
+          borderRadius: 15,
+          elevation: 2
+        }}>
+          <Text style={{
+            fontSize: 19,
+            fontWeight: "900",
+            color: "#172B3B",
+            marginBottom: 5
+          }}>
+            Customer Support
+          </Text>
 
+          <Text style={{ color: "#718096", fontSize: 12, marginBottom: 15 }}>
+            Need help? Send us a message.
+          </Text>
+
+          <TextInput
+            style={[styles.input, { marginBottom: 10 }]}
+            placeholder="Subject"
+            value={supportSubject}
+            onChangeText={setSupportSubject}
+            editable={!supportSending}
+          />
+
+          <TextInput
+            style={[styles.input, {
+              height: 95,
+              textAlignVertical: "top",
+              marginBottom: 12
+            }]}
+            placeholder="Describe your issue..."
+            value={supportMessage}
+            onChangeText={setSupportMessage}
+            multiline
+            editable={!supportSending}
+          />
+
+          <TouchableOpacity
+            style={[styles.primaryButton, {
+              marginHorizontal: 0,
+              marginTop: 0
+            }, supportSending && styles.disabled]}
+            onPress={sendSupportTicket}
+            disabled={supportSending}
+          >
+            {supportSending ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>SUBMIT SUPPORT TICKET</Text>
+            )}
+          </TouchableOpacity>
+
+          {!!supportError && (
+            <Text style={{
+              color: "#C0392B",
+              marginTop: 10,
+              fontSize: 12
+            }}>
+              {supportError}
+            </Text>
+          )}
+        </View>
+
+        <Text style={[styles.sectionTitle, { marginTop: 25 }]}>
+          My Support Tickets
+        </Text>
+
+        {supportLoading ? (
+          <ActivityIndicator
+            color="#12A58F"
+            style={{ margin: 20 }}
+          />
+        ) : supportTickets.length === 0 ? (
+          <Text style={styles.empty}>No support tickets yet.</Text>
+        ) : (
+          supportTickets.map((ticket) => (
+            <View
+              key={ticket.id}
+              style={[styles.historyCard, { padding: 16 }]}
+            >
+              <Text style={{
+                color: "#172B3B",
+                fontSize: 15,
+                fontWeight: "900"
+              }}>
+                {ticket.subject}
+              </Text>
+
+              <Text style={styles.historyText}>
+                {ticket.message}
+              </Text>
+
+              <Text style={{
+                color: ticket.status === "closed" ? "#C0392B" : "#087F73",
+                fontWeight: "800",
+                fontSize: 11,
+                marginTop: 10
+              }}>
+                STATUS: {(ticket.status || "open").toUpperCase()}
+              </Text>
+
+              <Text style={styles.historyDate}>
+                Submitted: {new Date(ticket.created_at).toLocaleString()}
+              </Text>
+
+              <View style={{
+                height: 1,
+                backgroundColor: "#E9EDF2",
+                marginVertical: 13
+              }} />
+
+              <Text style={{
+                color: "#172B3B",
+                fontWeight: "900",
+                marginBottom: 8
+              }}>
+                Admin Replies
+              </Text>
+
+              {(supportReplies[ticket.id] || []).length === 0 ? (
+                <Text style={{
+                  color: "#98A3AF",
+                  fontSize: 12
+                }}>
+                  No reply yet. Our team will respond soon.
+                </Text>
+              ) : (
+                supportReplies[ticket.id].map((reply) => (
+                  <View
+                    key={reply.id}
+                    style={{
+                      backgroundColor: "#F0FBF8",
+                      padding: 12,
+                      borderRadius: 10,
+                      marginTop: 7
+                    }}
+                  >
+                    <Text style={{
+                      color: "#087F73",
+                      fontWeight: "800",
+                      fontSize: 11,
+                      marginBottom: 5
+                    }}>
+                      ZYVORA SUPPORT
+                    </Text>
+
+                    <Text style={{
+                      color: "#263746",
+                      fontSize: 13
+                    }}>
+                      {reply.message}
+                    </Text>
+
+                    <Text style={styles.historyDate}>
+                      {new Date(reply.created_at).toLocaleString()}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          ))
+        )}
         <Text style={styles.bottomNote}>
           Safe rides. Simple journeys. Powered by ZYVORA.
         </Text>
