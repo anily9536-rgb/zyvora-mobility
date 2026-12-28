@@ -3162,7 +3162,7 @@ export default function App() {
           </section>
         )}
 
-        !["overview", "customers", "captains", "rides", "payments", "support", "withdrawals", "notifications"].includes(active)
+        !["overview", "customers", "captains", "rides", "fares", "commission", "payments", "support", "withdrawals", "notifications"].includes(active)
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
