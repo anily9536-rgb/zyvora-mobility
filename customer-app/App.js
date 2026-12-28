@@ -1,8 +1,16 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
-  StatusBar, StyleSheet, Alert, ActivityIndicator
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Alert,
+  ActivityIndicator,
+  RefreshControl
 } from "react-native";
 import { supabase } from "./supabase";
 
@@ -12,10 +20,20 @@ const rideTypes = [
   { id: "Cab", icon: "🚕", detail: "Travel with comfort" }
 ];
 
+const statusLabels = {
+  requested: "REQUESTED",
+  accepted: "CAPTAIN ACCEPTED",
+  arriving: "CAPTAIN ARRIVING",
+  started: "RIDE STARTED",
+  completed: "RIDE COMPLETED",
+  cancelled: "RIDE CANCELLED"
+};
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [mode, setMode] = useState("login");
 
   const [name, setName] = useState("");
@@ -50,25 +68,46 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (session?.user?.id) loadRides();
-    else setRides([]);
-  }, [session?.user?.id]);
-
-  async function loadRides() {
-    const { data, error } = await supabase
-      .from("rides")
-      .select("id, ride_type, pickup_address, drop_address, status, estimated_fare, requested_at")
-      .eq("customer_id", session.user.id)
-      .order("requested_at", { ascending: false })
-      .limit(20);
-
-    if (error) {
-      Alert.alert("Ride History", error.message);
+  const loadRides = useCallback(async (silent = false) => {
+    const userId = session?.user?.id;
+    if (!userId) {
+      setRides([]);
       return;
     }
-    setRides(data || []);
-  }
+
+    try {
+      const { data, error } = await supabase
+        .from("rides")
+        .select(
+          "id, ride_type, pickup_address, drop_address, status, estimated_fare, final_fare, requested_at, accepted_at, completed_at"
+        )
+        .eq("customer_id", userId)
+        .order("requested_at", { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+      setRides(data || []);
+    } catch (error) {
+      if (!silent) {
+        Alert.alert("Ride History", error.message);
+      }
+    }
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setRides([]);
+      return;
+    }
+
+    loadRides(true);
+
+    const interval = setInterval(() => {
+      loadRides(true);
+    }, 8000);
+
+    return () => clearInterval(interval);
+  }, [session?.user?.id, loadRides]);
 
   async function authenticate() {
     if (busy) return;
@@ -91,12 +130,15 @@ export default function App() {
     }
 
     setBusy(true);
+
     try {
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { data: { full_name: name.trim() } }
+          options: {
+            data: { full_name: name.trim() }
+          }
         });
 
         if (error) throw error;
@@ -116,6 +158,7 @@ export default function App() {
           email: email.trim().toLowerCase(),
           password
         });
+
         if (error) throw error;
       }
     } catch (error) {
@@ -126,7 +169,10 @@ export default function App() {
   }
 
   async function saveProfile() {
-    const user = (await supabase.auth.getUser()).data.user;
+    const { data, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+
+    const user = data?.user;
     if (!user) return;
 
     const updates = {};
@@ -157,11 +203,17 @@ export default function App() {
     }
 
     setBusy(true);
+
     try {
-      const user = (await supabase.auth.getUser()).data.user;
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError) throw userError;
+
+      const user = userData?.user;
       if (!user) throw new Error("Please login again.");
 
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from("rides")
         .insert({
           customer_id: user.id,
@@ -169,20 +221,18 @@ export default function App() {
           pickup_address: pickup.trim(),
           drop_address: destination.trim(),
           status: "requested"
-        })
-        .select("id")
-        .single();
+        });
 
       if (error) throw error;
 
       Alert.alert(
         "Booking Requested",
-        "Your " + selectedRide + " ride request submit ho gayi hai. Captain matching abhi backend mein connect karna baaki hai."
+        "Aapki " + selectedRide + " ride request submit ho gayi hai."
       );
 
       setPickup("");
       setDestination("");
-      await loadRides();
+      await loadRides(true);
     } catch (error) {
       Alert.alert("Booking Error", error.message || "Ride request nahi hui.");
     } finally {
@@ -193,6 +243,29 @@ export default function App() {
   async function logout() {
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert("Logout Error", error.message);
+  }
+
+  async function manualRefresh() {
+    setRefreshing(true);
+    await loadRides(false);
+    setRefreshing(false);
+  }
+
+  function getStatusColor(status) {
+    switch (status) {
+      case "completed":
+        return "#087F73";
+      case "cancelled":
+        return "#C0392B";
+      case "started":
+        return "#2463A6";
+      case "arriving":
+        return "#B7791F";
+      case "accepted":
+        return "#087F73";
+      default:
+        return "#82909E";
+    }
   }
 
   if (loading) {
@@ -208,6 +281,7 @@ export default function App() {
     return (
       <View style={styles.container}>
         <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
+
         <View style={styles.authHeader}>
           <Text style={styles.logo}>ZYVORA</Text>
           <Text style={styles.tagline}>Every Ride. Every Journey.</Text>
@@ -217,8 +291,11 @@ export default function App() {
           <Text style={styles.heading}>
             {mode === "login" ? "Welcome Back" : "Create Your Account"}
           </Text>
+
           <Text style={styles.muted}>
-            {mode === "login" ? "Login to book your ride." : "Join ZYVORA and start your journey."}
+            {mode === "login"
+              ? "Login to book your ride."
+              : "Join ZYVORA and start your journey."}
           </Text>
 
           {mode === "signup" && (
@@ -230,6 +307,7 @@ export default function App() {
                 onChangeText={setName}
                 placeholder="Enter your name"
               />
+
               <Text style={styles.label}>MOBILE NUMBER</Text>
               <TextInput
                 style={styles.input}
@@ -262,14 +340,17 @@ export default function App() {
           />
 
           <TouchableOpacity
-            style={styles.primaryButton}
+            style={[styles.primaryButton, busy && styles.disabled]}
             onPress={authenticate}
             disabled={busy}
           >
-            {busy ? <ActivityIndicator color="#fff" /> :
+            {busy ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
               <Text style={styles.buttonText}>
                 {mode === "login" ? "LOGIN" : "CREATE ACCOUNT"}
-              </Text>}
+              </Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -296,12 +377,21 @@ export default function App() {
           <Text style={styles.logo}>ZYVORA</Text>
           <Text style={styles.tagline}>Every Ride. Every Journey.</Text>
         </View>
+
         <TouchableOpacity onPress={logout} style={styles.logout}>
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={manualRefresh}
+          />
+        }
+      >
         <View style={styles.welcome}>
           <Text style={styles.heading}>Where are you going?</Text>
           <Text style={styles.muted}>Book your ride in a few steps.</Text>
@@ -315,7 +405,9 @@ export default function App() {
             placeholder="Enter pickup location"
             style={styles.input}
           />
+
           <View style={styles.line} />
+
           <Text style={styles.label}>DROP LOCATION</Text>
           <TextInput
             value={destination}
@@ -330,15 +422,19 @@ export default function App() {
         {rideTypes.map((ride) => (
           <TouchableOpacity
             key={ride.id}
-            style={[styles.rideCard,
-              selectedRide === ride.id && styles.selectedRide]}
+            style={[
+              styles.rideCard,
+              selectedRide === ride.id && styles.selectedRide
+            ]}
             onPress={() => setSelectedRide(ride.id)}
           >
             <Text style={styles.rideIcon}>{ride.icon}</Text>
+
             <View style={{ flex: 1 }}>
               <Text style={styles.rideName}>{ride.id}</Text>
               <Text style={styles.muted}>{ride.detail}</Text>
             </View>
+
             <Text style={styles.rideName}>
               {selectedRide === ride.id ? "●" : "○"}
             </Text>
@@ -346,31 +442,75 @@ export default function App() {
         ))}
 
         <TouchableOpacity
-          style={styles.primaryButton}
+          style={[styles.primaryButton, busy && styles.disabled]}
           onPress={bookRide}
           disabled={busy}
         >
-          {busy ? <ActivityIndicator color="#fff" /> :
-            <Text style={styles.buttonText}>REQUEST {selectedRide.toUpperCase()} RIDE</Text>}
+          {busy ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>
+              REQUEST {selectedRide.toUpperCase()} RIDE
+            </Text>
+          )}
         </TouchableOpacity>
 
         <View style={styles.historyHeader}>
           <Text style={styles.sectionTitle}>My Recent Rides</Text>
-          <TouchableOpacity onPress={loadRides}>
+
+          <TouchableOpacity onPress={manualRefresh}>
             <Text style={styles.switchText}>Refresh</Text>
           </TouchableOpacity>
         </View>
 
         {rides.length === 0 ? (
-          <Text style={styles.empty}>No rides yet. Book your first ride!</Text>
-        ) : rides.map((ride) => (
-          <View key={ride.id} style={styles.historyCard}>
-            <Text style={styles.rideName}>{ride.ride_type} Ride</Text>
-            <Text style={styles.historyText}>From: {ride.pickup_address}</Text>
-            <Text style={styles.historyText}>To: {ride.drop_address}</Text>
-            <Text style={styles.status}>Status: {ride.status}</Text>
-          </View>
-        ))}
+          <Text style={styles.empty}>
+            No rides yet. Book your first ride!
+          </Text>
+        ) : (
+          rides.map((ride) => (
+            <View key={ride.id} style={styles.historyCard}>
+              <View style={styles.historyTop}>
+                <Text style={styles.rideName}>
+                  {ride.ride_type} Ride
+                </Text>
+
+                <Text
+                  style={[
+                    styles.status,
+                    { color: getStatusColor(ride.status) }
+                  ]}
+                >
+                  {statusLabels[ride.status] || ride.status?.toUpperCase()}
+                </Text>
+              </View>
+
+              <Text style={styles.historyText}>
+                From: {ride.pickup_address}
+              </Text>
+
+              <Text style={styles.historyText}>
+                To: {ride.drop_address}
+              </Text>
+
+              {ride.estimated_fare != null && (
+                <Text style={styles.fare}>
+                  Estimated Fare: ₹{Number(ride.estimated_fare).toFixed(2)}
+                </Text>
+              )}
+
+              {ride.final_fare != null && (
+                <Text style={styles.fare}>
+                  Final Fare: ₹{Number(ride.final_fare).toFixed(2)}
+                </Text>
+              )}
+
+              <Text style={styles.historyDate}>
+                Requested: {new Date(ride.requested_at).toLocaleString()}
+              </Text>
+            </View>
+          ))
+        )}
 
         <Text style={styles.bottomNote}>
           Safe rides. Simple journeys. Powered by ZYVORA.
@@ -383,66 +523,143 @@ export default function App() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F4F7FA" },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  authHeader: { backgroundColor: "#102C3D", padding: 28, paddingTop: 55 },
-  header: {
-    backgroundColor: "#102C3D", paddingHorizontal: 22,
-    paddingTop: 45, paddingBottom: 22, flexDirection: "row",
-    justifyContent: "space-between", alignItems: "center"
+
+  authHeader: {
+    backgroundColor: "#102C3D",
+    padding: 28,
+    paddingTop: 55
   },
-  logo: { color: "#FFFFFF", fontSize: 25, fontWeight: "900", letterSpacing: 3 },
+
+  header: {
+    backgroundColor: "#102C3D",
+    paddingHorizontal: 22,
+    paddingTop: 45,
+    paddingBottom: 22,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center"
+  },
+
+  logo: {
+    color: "#FFFFFF",
+    fontSize: 25,
+    fontWeight: "900",
+    letterSpacing: 3
+  },
+
   tagline: { color: "#9DDCD4", fontSize: 11, marginTop: 4 },
+
   logout: { backgroundColor: "#294B5B", padding: 10, borderRadius: 9 },
   logoutText: { color: "#fff", fontWeight: "700" },
+
   authContent: { padding: 22, paddingTop: 30 },
   welcome: { padding: 22, paddingBottom: 15 },
+
   heading: { fontSize: 23, fontWeight: "800", color: "#142B3A" },
   muted: { color: "#788696", fontSize: 13, marginTop: 6 },
+
   label: {
-    color: "#8491A0", fontSize: 10, fontWeight: "800",
-    letterSpacing: 1, marginTop: 15, marginBottom: 5
+    color: "#8491A0",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1,
+    marginTop: 15,
+    marginBottom: 5
   },
+
   input: {
-    backgroundColor: "#fff", borderWidth: 1, borderColor: "#E2E8EE",
-    borderRadius: 10, padding: 13, color: "#172B3B", fontSize: 14
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#E2E8EE",
+    borderRadius: 10,
+    padding: 13,
+    color: "#172B3B",
+    fontSize: 14
   },
+
   locationCard: {
-    marginHorizontal: 16, backgroundColor: "#fff",
-    padding: 17, borderRadius: 15, elevation: 2
+    marginHorizontal: 16,
+    backgroundColor: "#fff",
+    padding: 17,
+    borderRadius: 15,
+    elevation: 2
   },
+
   line: { height: 1, backgroundColor: "#E9EDF2", marginTop: 15 },
+
   sectionTitle: {
-    fontSize: 17, fontWeight: "800", color: "#172B3B",
-    marginHorizontal: 20, marginTop: 25, marginBottom: 12
+    fontSize: 17,
+    fontWeight: "800",
+    color: "#172B3B",
+    marginHorizontal: 20,
+    marginTop: 25,
+    marginBottom: 12
   },
+
   rideCard: {
-    marginHorizontal: 16, marginBottom: 10, padding: 15,
-    backgroundColor: "#fff", borderWidth: 1, borderColor: "#E7ECF1",
-    borderRadius: 13, flexDirection: "row", alignItems: "center"
+    marginHorizontal: 16,
+    marginBottom: 10,
+    padding: 15,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#E7ECF1",
+    borderRadius: 13,
+    flexDirection: "row",
+    alignItems: "center"
   },
+
   selectedRide: { borderColor: "#16A58F", backgroundColor: "#F0FBF8" },
   rideIcon: { fontSize: 30, marginRight: 15 },
   rideName: { color: "#172B3B", fontSize: 15, fontWeight: "800" },
+
   primaryButton: {
-    marginHorizontal: 16, marginTop: 18, padding: 17,
-    backgroundColor: "#12A58F", borderRadius: 12,
+    marginHorizontal: 16,
+    marginTop: 18,
+    padding: 17,
+    backgroundColor: "#12A58F",
+    borderRadius: 12,
     alignItems: "center"
   },
+
+  disabled: { opacity: 0.5 },
   buttonText: { color: "#fff", fontSize: 15, fontWeight: "800" },
   switchButton: { padding: 18, alignItems: "center" },
   switchText: { color: "#0B9885", fontWeight: "700" },
+
   historyHeader: {
-    flexDirection: "row", justifyContent: "space-between",
-    alignItems: "center", marginRight: 20
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginRight: 20
   },
+
   historyCard: {
-    backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 10,
-    padding: 14, borderRadius: 12
+    backgroundColor: "#fff",
+    marginHorizontal: 16,
+    marginBottom: 10,
+    padding: 14,
+    borderRadius: 12
   },
-  historyText: { color: "#687888", marginTop: 5, fontSize: 12 },
-  status: { color: "#0B9885", fontWeight: "700", marginTop: 8 },
+
+  historyTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap"
+  },
+
+  historyText: { color: "#687888", marginTop: 7, fontSize: 12 },
+  status: { fontWeight: "900", marginTop: 5, fontSize: 11 },
+  fare: { color: "#087F73", fontWeight: "800", marginTop: 8 },
+  historyDate: { color: "#98A3AF", fontSize: 10, marginTop: 9 },
+
   empty: { color: "#8793A1", textAlign: "center", padding: 18 },
+
   bottomNote: {
-    color: "#98A3AF", textAlign: "center", fontSize: 11,
-    marginTop: 23, marginBottom: 30
+    color: "#98A3AF",
+    textAlign: "center",
+    fontSize: 11,
+    marginTop: 23,
+    marginBottom: 30
   }
 });
