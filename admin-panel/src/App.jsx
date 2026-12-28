@@ -50,8 +50,8 @@ const dateOnly = (value) =>
   value ? new Date(value).toLocaleDateString("en-IN") : "—";
 
 const statusColor = (status) => {
-  if (status === "approved") return "#15803d";
-  if (status === "rejected") return "#dc2626";
+  if (["approved", "completed", "paid"].includes(status)) return "#15803d";
+  if (["rejected", "cancelled", "failed"].includes(status)) return "#dc2626";
   return "#d97706";
 };
 
@@ -59,6 +59,7 @@ export default function App() {
   const [active, setActive] = useState("overview");
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -87,6 +88,13 @@ export default function App() {
   const [documentsError, setDocumentsError] = useState("");
   const [updatingDocument, setUpdatingDocument] = useState(null);
   const [documentNotes, setDocumentNotes] = useState({});
+
+  const [rides, setRides] = useState([]);
+  const [ridesLoading, setRidesLoading] = useState(false);
+  const [ridesError, setRidesError] = useState("");
+  const [rideSearch, setRideSearch] = useState("");
+  const [rideStatusFilter, setRideStatusFilter] = useState("all");
+  const [selectedRide, setSelectedRide] = useState(null);
 
   const current = menuItems.find((item) => item.id === active);
 
@@ -160,7 +168,7 @@ export default function App() {
     };
   }, []);
 
-  // Dashboard live data
+  // Dashboard
   useEffect(() => {
     if (!session) return;
 
@@ -236,7 +244,7 @@ export default function App() {
     };
   }, [session]);
 
-  // Customer list
+  // Customers
   useEffect(() => {
     if (!session || active !== "customers") return;
 
@@ -272,7 +280,7 @@ export default function App() {
     };
   }, [session, active]);
 
-  // Captain list
+  // Captains
   useEffect(() => {
     if (!session || active !== "captains") return;
 
@@ -343,7 +351,7 @@ export default function App() {
     };
   }, [session, active]);
 
-  // Load private documents only when an Admin opens a Captain's details.
+  // Captain documents
   useEffect(() => {
     if (!session || !selectedCaptain || active !== "captains") {
       setCaptainDocuments([]);
@@ -400,15 +408,91 @@ export default function App() {
     };
   }, [session, selectedCaptain, active]);
 
-  // Admin-only document review RPC
+  // All Rides
+  useEffect(() => {
+    if (!session || active !== "rides") return;
+
+    let cancelled = false;
+
+    async function loadRides() {
+      setRidesLoading(true);
+      setRidesError("");
+
+      const { data: rideData, error: rideError } = await supabase
+        .from("rides")
+        .select(
+          "id, customer_id, captain_id, ride_type, pickup_address, drop_address, estimated_fare, final_fare, status, requested_at, accepted_at, completed_at"
+        )
+        .order("requested_at", { ascending: false })
+        .limit(500);
+
+      if (cancelled) return;
+
+      if (rideError) {
+        setRidesError(rideError.message);
+        setRides([]);
+        setRidesLoading(false);
+        return;
+      }
+
+      const userIds = [
+        ...new Set(
+          (rideData || [])
+            .flatMap((ride) => [ride.customer_id, ride.captain_id])
+            .filter(Boolean)
+        )
+      ];
+
+      let profileMap = new Map();
+
+      if (userIds.length > 0) {
+        const { data: profileData, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, full_name, phone, email")
+          .in("id", userIds);
+
+        if (cancelled) return;
+
+        if (profileError) {
+          setRidesError(profileError.message);
+          setRides([]);
+          setRidesLoading(false);
+          return;
+        }
+
+        profileMap = new Map(
+          (profileData || []).map((profile) => [profile.id, profile])
+        );
+      }
+
+      const enrichedRides = (rideData || []).map((ride) => ({
+        ...ride,
+        customer: profileMap.get(ride.customer_id) || null,
+        captain: ride.captain_id
+          ? profileMap.get(ride.captain_id) || null
+          : null
+      }));
+
+      if (!cancelled) {
+        setRides(enrichedRides);
+        setRidesLoading(false);
+      }
+    }
+
+    loadRides();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
+
+  // Document review
   async function reviewDocument(documentId, newStatus) {
     const note = documentNotes[documentId] || "";
 
-    const confirmed = window.confirm(
+    if (!window.confirm(
       `Is document ko ${newStatus.toUpperCase()} karna hai?`
-    );
-
-    if (!confirmed) return;
+    )) return;
 
     setUpdatingDocument(documentId);
     setDocumentsError("");
@@ -446,13 +530,11 @@ export default function App() {
     setUpdatingDocument(null);
   }
 
-  // Captain approval uses secure RPC.
+  // Captain approval
   async function updateCaptainStatus(captainId, newStatus) {
-    const confirmed = window.confirm(
+    if (!window.confirm(
       `Is Captain ko ${newStatus.toUpperCase()} karna hai?`
-    );
-
-    if (!confirmed) return;
+    )) return;
 
     setUpdatingCaptain(captainId);
     setCaptainsError("");
@@ -545,8 +627,10 @@ export default function App() {
     setRecentRides([]);
     setCustomers([]);
     setCaptains([]);
+    setRides([]);
     setSelectedCustomer(null);
     setSelectedCaptain(null);
+    setSelectedRide(null);
     setCaptainDocuments([]);
     setDashboardStats(initialStats);
   }
@@ -573,6 +657,24 @@ export default function App() {
       (item.phone || "").toLowerCase().includes(search) ||
       (captain.vehicle_number || "").toLowerCase().includes(search)
     );
+  });
+
+  const filteredRides = rides.filter((ride) => {
+    const search = rideSearch.trim().toLowerCase();
+
+    const matchesSearch =
+      !search ||
+      ride.id.toLowerCase().includes(search) ||
+      (ride.customer?.full_name || "").toLowerCase().includes(search) ||
+      (ride.customer?.phone || "").toLowerCase().includes(search) ||
+      (ride.captain?.full_name || "").toLowerCase().includes(search) ||
+      (ride.pickup_address || "").toLowerCase().includes(search) ||
+      (ride.drop_address || "").toLowerCase().includes(search);
+
+    const matchesStatus =
+      rideStatusFilter === "all" || ride.status === rideStatusFilter;
+
+    return matchesSearch && matchesStatus;
   });
 
   const approvedDocumentCount = captainDocuments.filter(
@@ -677,6 +779,7 @@ export default function App() {
                 setActive(item.id);
                 setSelectedCustomer(null);
                 setSelectedCaptain(null);
+                setSelectedRide(null);
                 setCaptainDocuments([]);
               }}
             >
@@ -1026,7 +1129,7 @@ export default function App() {
                   <strong>Captain ID:</strong> {selectedCaptain.id}
                 </p>
 
-                <divider />
+                <hr />
 
                 <h3>Document Review</h3>
                 <p style={{ color: "#64748b", fontSize: 13 }}>
@@ -1134,7 +1237,7 @@ export default function App() {
                   </>
                 )}
 
-                <divider />
+                <hr />
 
                 <h3>Captain Final Decision</h3>
                 <p style={{ color: "#64748b", fontSize: 13 }}>
@@ -1179,7 +1282,162 @@ export default function App() {
           </section>
         )}
 
-        {!["overview", "customers", "captains"].includes(active) && (
+        {active === "rides" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>All Rides Management</h2>
+                <p>View and monitor customer bookings.</p>
+              </div>
+              <strong>{rides.length} Total Rides</strong>
+            </div>
+
+            <div style={summaryGridStyle}>
+              {["requested", "accepted", "arriving", "started", "completed", "cancelled"].map((status) => (
+                <div key={status} style={summaryCardStyle}>
+                  <strong>
+                    {rides.filter((ride) => ride.status === status).length}
+                  </strong>
+                  <span>{status.toUpperCase()}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 10,
+              margin: "18px 0"
+            }}>
+              <input
+                type="search"
+                value={rideSearch}
+                onChange={(event) => setRideSearch(event.target.value)}
+                placeholder="Search ride, customer, captain, phone or address..."
+                style={{ ...inputStyle, flex: "1 1 240px" }}
+              />
+
+              <select
+                value={rideStatusFilter}
+                onChange={(event) => setRideStatusFilter(event.target.value)}
+                style={{ ...inputStyle, flex: "0 1 180px" }}
+              >
+                <option value="all">All Statuses</option>
+                <option value="requested">Requested</option>
+                <option value="accepted">Accepted</option>
+                <option value="arriving">Arriving</option>
+                <option value="started">Started</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            {ridesLoading && <p>Loading rides...</p>}
+
+            {ridesError && (
+              <div style={errorStyle}>
+                Rides loading error: {ridesError}
+              </div>
+            )}
+
+            {!ridesLoading && !ridesError && (
+              <>
+                <p style={{ color: "#64748b", fontSize: 13 }}>
+                  Showing {filteredRides.length} of {rides.length} rides.
+                </p>
+
+                {filteredRides.length === 0 ? (
+                  <div className="empty-state">
+                    <h3>No rides found</h3>
+                    <p>There are no matching ride records.</p>
+                  </div>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={tableStyle}>
+                      <thead>
+                        <tr>
+                          {["Ride ID", "Customer", "Captain", "Type", "Status", "Fare", "Date", "Action"].map((heading) => (
+                            <th key={heading} style={cellStyle}>{heading}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRides.map((ride) => (
+                          <tr key={ride.id}>
+                            <td style={cellStyle}>{ride.id.slice(0, 8)}...</td>
+                            <td style={cellStyle}>
+                              {ride.customer?.full_name || "Unknown"}
+                              <br />
+                              <small>{ride.customer?.phone || "—"}</small>
+                            </td>
+                            <td style={cellStyle}>
+                              {ride.captain?.full_name || "Not assigned"}
+                              <br />
+                              <small>{ride.captain?.phone || ""}</small>
+                            </td>
+                            <td style={cellStyle}>{ride.ride_type}</td>
+                            <td style={cellStyle}>
+                              <strong style={{ color: statusColor(ride.status) }}>
+                                {(ride.status || "").toUpperCase()}
+                              </strong>
+                            </td>
+                            <td style={cellStyle}>
+                              {money(ride.final_fare ?? ride.estimated_fare)}
+                            </td>
+                            <td style={cellStyle}>{dateTime(ride.requested_at)}</td>
+                            <td style={cellStyle}>
+                              <button
+                                className="outline-button"
+                                onClick={() => setSelectedRide(ride)}
+                              >
+                                Details
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+
+            {selectedRide && (
+              <div style={detailCardStyle}>
+                <div style={sectionTitleStyle}>
+                  <h3>Ride Details</h3>
+                  <button
+                    className="outline-button"
+                    onClick={() => setSelectedRide(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <p><strong>Ride ID:</strong> {selectedRide.id}</p>
+                <p><strong>Status:</strong> {selectedRide.status}</p>
+                <p><strong>Ride Type:</strong> {selectedRide.ride_type}</p>
+                <p><strong>Customer:</strong> {selectedRide.customer?.full_name || "Unknown"}</p>
+                <p><strong>Customer Phone:</strong> {selectedRide.customer?.phone || "—"}</p>
+                <p><strong>Captain:</strong> {selectedRide.captain?.full_name || "Not assigned"}</p>
+                <p><strong>Captain Phone:</strong> {selectedRide.captain?.phone || "—"}</p>
+                <p><strong>Pickup:</strong> {selectedRide.pickup_address}</p>
+                <p><strong>Drop:</strong> {selectedRide.drop_address}</p>
+                <p><strong>Estimated Fare:</strong> {money(selectedRide.estimated_fare)}</p>
+                <p><strong>Final Fare:</strong> {money(selectedRide.final_fare)}</p>
+                <p><strong>Requested:</strong> {dateTime(selectedRide.requested_at)}</p>
+                <p><strong>Accepted:</strong> {dateTime(selectedRide.accepted_at)}</p>
+                <p><strong>Completed:</strong> {dateTime(selectedRide.completed_at)}</p>
+
+                <p style={{ color: "#64748b", fontSize: 12 }}>
+                  Ride status is displayed from the database. Status changes are not enabled here.
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!["overview", "customers", "captains", "rides"].includes(active) && (
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
