@@ -367,6 +367,43 @@ const [captainReviews, setCaptainReviews] = useState([]);
               </Text>
             </View>
           ))}
+                    <View style={styles.card}>
+          <Text style={styles.cardLabel}>YOUR EARNINGS</Text>
+
+          <Text style={styles.vehicle}>
+            ₹{Number(captainEarnings?.daily_earnings || 0).toFixed(2)}
+          </Text>
+          <Text style={styles.muted}>
+            TODAY · {captainEarnings?.daily_rides || 0} completed rides
+          </Text>
+
+          <View style={{ borderTopWidth: 1, borderTopColor: "#E5E7EB", marginTop: 14, paddingTop: 12 }}>
+            <Text style={styles.cardLabel}>THIS WEEK</Text>
+            <Text style={styles.vehicle}>
+              ₹{Number(captainEarnings?.weekly_earnings || 0).toFixed(2)}
+            </Text>
+            <Text style={styles.muted}>
+              {captainEarnings?.weekly_rides || 0} completed rides
+            </Text>
+          </View>
+
+          <View style={{ borderTopWidth: 1, borderTopColor: "#E5E7EB", marginTop: 14, paddingTop: 12 }}>
+            <Text style={styles.cardLabel}>THIS MONTH</Text>
+            <Text style={styles.vehicle}>
+              ₹{Number(captainEarnings?.monthly_earnings || 0).toFixed(2)}
+            </Text>
+            <Text style={styles.muted}>
+              {captainEarnings?.monthly_rides || 0} completed rides
+            </Text>
+          </View>
+
+          <Text style={styles.muted}>
+            Total completed rides: {captainEarnings?.total_completed_rides || 0}
+          </Text>
+          <Text style={styles.muted}>
+            Gross ride fare before platform commission.
+          </Text>
+        </View>
         </View>
         <View style={styles.card}>
           <Text style={styles.cardLabel}>CAPTAIN AVAILABILITY</Text>
