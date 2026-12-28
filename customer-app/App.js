@@ -1508,23 +1508,27 @@ setDestination("");
               </Text>
 
               {captainLocations[ride.id] && (
-                <View style={{
-                  marginTop: 12,
-                  padding: 12,
-                  backgroundColor: "#EAF7EF",
-                  borderRadius: 10
-                }}>
-                  <Text style={{ color: "#16723B", fontWeight: "bold" }}>
-                    ● CAPTAIN LIVE LOCATION
-                  </Text>
+  <View style={{
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: "#EAF7EF",
+    borderRadius: 10
+  }}>
+    <Text style={{ color: "#16723B", fontWeight: "bold" }}>
+      ● CAPTAIN LIVE LOCATION
+    </Text>
 
-                  <Text style={styles.historyText}>
-                    Latitude: {captainLocations[ride.id].latitude}
-                  </Text>
+    <Text style={styles.historyText}>
+      Latitude: {captainLocations[ride.id].latitude}
+    </Text>
 
-                  <Text style={styles.historyText}>
-                    Longitude: {captainLocations[ride.id].longitude}
-                  </Text
+    <Text style={styles.historyText}>
+      Longitude: {captainLocations[ride.id].longitude}
+    </Text>
+
+    <CaptainLiveMap location={captainLocations[ride.id]} />
+  </View>
+)}
 
               {ride.estimated_fare != null && (
                 <Text style={styles.fare}>
