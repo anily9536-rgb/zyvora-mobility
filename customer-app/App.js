@@ -82,7 +82,49 @@ export default function App() {
       listener.subscription.unsubscribe();
     };
   }, []);
+  // Load Customer Account Profile
+  useEffect(() => {
+    let mounted = true;
 
+    async function loadCustomerProfile() {
+      if (!session?.user?.id) {
+        setProfileName("");
+        setProfilePhone("");
+        setProfileEmail("");
+        return;
+      }
+
+      setProfileLoading(true);
+
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("full_name, phone")
+          .eq("id", session.user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (mounted) {
+          setProfileName(data?.full_name || "");
+          setProfilePhone(data?.phone || "");
+          setProfileEmail(session.user.email || "");
+        }
+      } catch (error) {
+        if (mounted) {
+          Alert.alert("Profile Error", error.message);
+        }
+      } finally {
+        if (mounted) setProfileLoading(false);
+      }
+    }
+
+    loadCustomerProfile();
+
+    return () => {
+      mounted = false;
+    };
+  }, [session?.user?.id, session?.user?.email]);
   const loadRides = useCallback(async (silent = false) => {
     const userId = session?.user?.id;
     if (!userId) {
