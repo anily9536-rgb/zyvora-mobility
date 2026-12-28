@@ -1573,6 +1573,187 @@ export default function App() {
           </section>
         )}
 
+        {active === "payments" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Payments Management</h2>
+                <p>View and monitor all customer payment records.</p>
+              </div>
+              <strong>{payments.length} Total Payments</strong>
+            </div>
+
+            <div style={summaryGridStyle}>
+              <div style={summaryCardStyle}>
+                <strong>{payments.length}</strong>
+                <span>Total Payments</span>
+              </div>
+              <div style={summaryCardStyle}>
+                <strong>
+                  {money(payments
+                    .filter((p) => p.payment_status === "paid")
+                    .reduce((sum, p) => sum + Number(p.amount || 0), 0))}
+                </strong>
+                <span>Total Paid</span>
+              </div>
+              <div style={summaryCardStyle}>
+                <strong>
+                  {payments.filter((p) => p.payment_status === "pending").length}
+                </strong>
+                <span>Pending</span>
+              </div>
+              <div style={summaryCardStyle}>
+                <strong>
+                  {payments.filter((p) =>
+                    ["failed", "refunded"].includes(p.payment_status)
+                  ).length}
+                </strong>
+                <span>Failed / Refunded</span>
+              </div>
+            </div>
+
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 10,
+              margin: "18px 0"
+            }}>
+              <input
+                type="search"
+                value={paymentSearch}
+                onChange={(event) => setPaymentSearch(event.target.value)}
+                placeholder="Search payment, ride, customer or reference..."
+                style={{ ...inputStyle, flex: "1 1 240px" }}
+              />
+
+              <select
+                value={paymentStatusFilter}
+                onChange={(event) => setPaymentStatusFilter(event.target.value)}
+                style={{ ...inputStyle, flex: "0 1 180px" }}
+              >
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="paid">Paid</option>
+                <option value="failed">Failed</option>
+                <option value="refunded">Refunded</option>
+              </select>
+            </div>
+
+            {paymentsLoading && <p>Loading payments...</p>}
+
+            {paymentsError && (
+              <div style={errorStyle}>
+                Payments loading error: {paymentsError}
+              </div>
+            )}
+
+            {!paymentsLoading && !paymentsError && (
+              <>
+                <p style={{ color: "#64748b", fontSize: 13 }}>
+                  Showing {filteredPayments.length} of {payments.length} payments.
+                </p>
+
+                {filteredPayments.length === 0 ? (
+                  <div className="empty-state">
+                    <h3>No payments found</h3>
+                    <p>Payment records will appear here when available.</p>
+                  </div>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={tableStyle}>
+                      <thead>
+                        <tr>
+                          <th style={cellStyle}>Payment ID</th>
+                          <th style={cellStyle}>Customer</th>
+                          <th style={cellStyle}>Amount</th>
+                          <th style={cellStyle}>Method</th>
+                          <th style={cellStyle}>Status</th>
+                          <th style={cellStyle}>Date</th>
+                          <th style={cellStyle}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredPayments.map((payment) => (
+                          <tr key={payment.id}>
+                            <td style={cellStyle}>
+                              {payment.id.slice(0, 8)}...
+                            </td>
+                            <td style={cellStyle}>
+                              {payment.customer?.full_name || "Unknown"}
+                              <br />
+                              <small>{payment.customer?.phone || "—"}</small>
+                            </td>
+                            <td style={cellStyle}>{money(payment.amount)}</td>
+                            <td style={cellStyle}>
+                              {(payment.payment_method || "—").toUpperCase()}
+                            </td>
+                            <td style={cellStyle}>
+                              <strong style={{
+                                color: statusColor(payment.payment_status)
+                              }}>
+                                {(payment.payment_status || "unknown").toUpperCase()}
+                              </strong>
+                            </td>
+                            <td style={cellStyle}>
+                              {dateTime(payment.created_at)}
+                            </td>
+                            <td style={cellStyle}>
+                              <button
+                                className="outline-button"
+                                onClick={() => setSelectedPayment(payment)}
+                              >
+                                Details
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+
+            {selectedPayment && (
+              <div style={detailCardStyle}>
+                <div style={sectionTitleStyle}>
+                  <h3>Payment Details</h3>
+                  <button
+                    className="outline-button"
+                    onClick={() => setSelectedPayment(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <p><strong>Payment ID:</strong> {selectedPayment.id}</p>
+                <p><strong>Ride ID:</strong> {selectedPayment.ride_id}</p>
+                <p><strong>Amount:</strong> {money(selectedPayment.amount)}</p>
+                <p><strong>Method:</strong> {selectedPayment.payment_method}</p>
+                <p>
+                  <strong>Status:</strong>{" "}
+                  <span style={{
+                    color: statusColor(selectedPayment.payment_status)
+                  }}>
+                    {selectedPayment.payment_status}
+                  </span>
+                </p>
+                <p><strong>Customer:</strong> {selectedPayment.customer?.full_name || "Unknown"}</p>
+                <p><strong>Customer Phone:</strong> {selectedPayment.customer?.phone || "—"}</p>
+                <p><strong>Captain:</strong> {selectedPayment.captain?.full_name || "Not assigned"}</p>
+                <p><strong>Captain Phone:</strong> {selectedPayment.captain?.phone || "—"}</p>
+                <p><strong>Ride Type:</strong> {selectedPayment.ride?.ride_type || "—"}</p>
+                <p><strong>Provider Reference:</strong> {selectedPayment.provider_reference || "—"}</p>
+                <p><strong>Created:</strong> {dateTime(selectedPayment.created_at)}</p>
+
+                <p style={{ color: "#64748b", fontSize: 12 }}>
+                  Payment records are read-only. Status changes require a secure payment verification backend.
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
         {!["overview", "customers", "captains", "rides"].includes(active) && (
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
