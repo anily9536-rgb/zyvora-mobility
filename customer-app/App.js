@@ -190,7 +190,49 @@ export default function App() {
       cancelled = true;
     };
   }, [session?.user?.id]);
+// Customer Support - Send Ticket
+async function sendSupportTicket() {
+  const subject = supportSubject.trim();
+  const message = supportMessage.trim();
 
+  if (!subject || !message) {
+    Alert.alert("Required", "Subject aur message dono bharo.");
+    return;
+  }
+
+  if (!session?.user?.id) {
+    Alert.alert("Login Required", "Please login again.");
+    return;
+  }
+
+  setSupportSending(true);
+  setSupportError("");
+
+  try {
+    const { data, error } = await supabase
+      .from("support_tickets")
+      .insert({
+        user_id: session.user.id,
+        subject,
+        message,
+        status: "open"
+      })
+      .select("id, subject, message, status, created_at")
+      .single();
+
+    if (error) throw error;
+
+    setSupportTickets((previous) => [data, ...previous]);
+    setSupportSubject("");
+    setSupportMessage("");
+
+    Alert.alert("Success", "Your support ticket has been submitted.");
+  } catch (error) {
+    setSupportError(error.message || "Ticket submit nahi hua.");
+  } finally {
+    setSupportSending(false);
+  }
+}
   async function authenticate() {
     if (busy) return;
 
