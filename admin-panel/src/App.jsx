@@ -2484,7 +2484,7 @@ export default function App() {
               <p style={{ color: "red" }}>{faresError}</p>
             )}
 
-            {!faresLoading && faresSettings.length === 0 && (
+            {!faresLoading && fareSettings.length === 0 && (
               <p>Fare settings nahi mili.</p>
             )}
 
