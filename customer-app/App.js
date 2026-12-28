@@ -1482,38 +1482,51 @@ async function bookRide() {
             </View>
           )}
         </View>
+        
         <View style={styles.locationCard}>
           <Text style={styles.label}>PICKUP LOCATION</Text>
-          <TextInput
-  value={pickup}
-  onChangeText={(value) => {
-    setPickup(value);
-    setPickupCoordinates(null);
-  }}
-  placeholder="Enter pickup location"
-  style={styles.input}
-/>
 
-<TouchableOpacity
-  style={styles.gpsButton}
-  onPress={useCurrentLocation}
-  disabled={gpsLoading}
->
-  {gpsLoading ? (
-    <ActivityIndicator color="#FFFFFF" />
-  ) : (
-    <Text style={styles.gpsButtonText}>
-      📍 Use Current Location
-    </Text>
-  )}
-</TouchableOpacity>
+          <TextInput
+            value={pickup}
+            onChangeText={(value) => {
+              setPickup(value);
+              setPickupCoordinates(null);
+              setEstimatedFare(null);
+              setRouteDistanceKm(null);
+            }}
+            placeholder="Enter pickup location"
+            style={styles.input}
+          />
+
+          <TouchableOpacity
+            style={styles.gpsButton}
+            onPress={() => {
+              setEstimatedFare(null);
+              setRouteDistanceKm(null);
+              useCurrentLocation();
+            }}
+            disabled={gpsLoading}
+          >
+            {gpsLoading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.gpsButtonText}>
+                📍 Use Current Location
+              </Text>
+            )}
+          </TouchableOpacity>
 
           <View style={styles.line} />
 
           <Text style={styles.label}>DROP LOCATION</Text>
+
           <TextInput
             value={destination}
-            onChangeText={setDestination}
+            onChangeText={(value) => {
+              setDestination(value);
+              setEstimatedFare(null);
+              setRouteDistanceKm(null);
+            }}
             placeholder="Where do you want to go?"
             style={styles.input}
           />
@@ -1528,7 +1541,11 @@ async function bookRide() {
               styles.rideCard,
               selectedRide === ride.id && styles.selectedRide
             ]}
-            onPress={() => setSelectedRide(ride.id)}
+            onPress={() => {
+              setSelectedRide(ride.id);
+              setEstimatedFare(null);
+              setRouteDistanceKm(null);
+            }}
           >
             <Text style={styles.rideIcon}>{ride.icon}</Text>
 
@@ -1544,18 +1561,75 @@ async function bookRide() {
         ))}
 
         <TouchableOpacity
-          style={[styles.primaryButton, busy && styles.disabled]}
+          style={[
+            styles.primaryButton,
+            fareLoading && styles.disabled
+          ]}
+          onPress={calculateFare}
+          disabled={fareLoading}
+        >
+          {fareLoading ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.buttonText}>
+              CALCULATE FARE
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        {estimatedFare != null && (
+          <View
+            style={{
+              marginTop: 12,
+              marginBottom: 12,
+              padding: 14,
+              borderRadius: 12,
+              backgroundColor: "#EAF7EF"
+            }}
+          >
+            <Text
+              style={{
+                color: "#16723B",
+                fontWeight: "bold",
+                fontSize: 18
+              }}
+            >
+              Estimated Fare: ₹{estimatedFare.toFixed(2)}
+            </Text>
+
+            <Text style={{ color: "#315B43", marginTop: 5 }}>
+              Route Distance: {routeDistanceKm} km
+            </Text>
+
+            <Text
+              style={{
+                color: "#567064",
+                marginTop: 4,
+                fontSize: 12
+              }}
+            >
+              Final fare may change according to actual trip distance.
+            </Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={[
+            styles.primaryButton,
+            busy && styles.disabled
+          ]}
           onPress={bookRide}
           disabled={busy}
         >
           {busy ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.buttonText}>
               REQUEST {selectedRide.toUpperCase()} RIDE
             </Text>
           )}
         </TouchableOpacity>
+
 
         <View style={styles.historyHeader}>
           <Text style={styles.sectionTitle}>My Recent Rides</Text>
