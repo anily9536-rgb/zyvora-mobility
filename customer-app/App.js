@@ -735,6 +735,21 @@ async function sendSupportTicket() {
                       </Text>
                     )}
                   </TouchableOpacity>
+                                        <TouchableOpacity
+                    onPress={sendCustomerPasswordReset}
+                    disabled={profileSaving}
+                    style={{
+                      backgroundColor: "#EAF1F5",
+                      padding: 14,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      marginTop: 10,
+                    }}
+                  >
+                    <Text style={{ color: "#173B50", fontWeight: "bold" }}>
+                      Change Password / Reset Password
+                    </Text>
+                  </TouchableOpacity>
                 </>
               )}
             </View>
