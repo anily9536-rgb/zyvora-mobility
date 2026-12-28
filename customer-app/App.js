@@ -166,6 +166,9 @@ export default function App() {
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [selectedRide, setSelectedRide] = useState("Bike");
+  const [routeDistanceKm, setRouteDistanceKm] = useState(null);
+const [estimatedFare, setEstimatedFare] = useState(null);
+const [fareLoading, setFareLoading] = useState(false);
     const [captainLocations, setCaptainLocations] = useState({});
   const [rides, setRides] = useState([]);
 
