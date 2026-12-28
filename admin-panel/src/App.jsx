@@ -33,6 +33,12 @@ const dateTime = (value) =>
 const dateOnly = (value) =>
   value ? new Date(value).toLocaleDateString("en-IN") : "—";
 
+const statusColor = (status) => {
+  if (status === "approved") return "#15803d";
+  if (status === "rejected") return "#dc2626";
+  return "#d97706";
+};
+
 export default function App() {
   const [active, setActive] = useState("overview");
   const [session, setSession] = useState(null);
@@ -52,6 +58,13 @@ export default function App() {
   const [customersLoading, setCustomersLoading] = useState(false);
   const [customersError, setCustomersError] = useState("");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+
+  const [captains, setCaptains] = useState([]);
+  const [captainSearch, setCaptainSearch] = useState("");
+  const [captainsLoading, setCaptainsLoading] = useState(false);
+  const [captainsError, setCaptainsError] = useState("");
+  const [selectedCaptain, setSelectedCaptain] = useState(null);
+  const [updatingCaptain, setUpdatingCaptain] = useState(null);
 
   const current = menuItems.find((item) => item.id === active);
 
@@ -135,27 +148,32 @@ export default function App() {
       setDashboardLoading(true);
       setDashboardError("");
 
-      const [customerResult, captainResult, rideResult, paymentResult, recentResult] =
-        await Promise.all([
-          supabase.from("profiles")
-            .select("id", { count: "exact", head: true })
-            .eq("role", "customer"),
+      const [
+        customerResult,
+        captainResult,
+        rideResult,
+        paymentResult,
+        recentResult
+      ] = await Promise.all([
+        supabase.from("profiles")
+          .select("id", { count: "exact", head: true })
+          .eq("role", "customer"),
 
-          supabase.from("captain_profiles")
-            .select("id", { count: "exact", head: true }),
+        supabase.from("captain_profiles")
+          .select("id", { count: "exact", head: true }),
 
-          supabase.from("rides")
-            .select("id", { count: "exact", head: true }),
+        supabase.from("rides")
+          .select("id", { count: "exact", head: true }),
 
-          supabase.from("payments")
-            .select("amount")
-            .eq("payment_status", "paid"),
+        supabase.from("payments")
+          .select("amount")
+          .eq("payment_status", "paid"),
 
-          supabase.from("rides")
-            .select("id, ride_type, pickup_address, drop_address, status, estimated_fare, final_fare, requested_at")
-            .order("requested_at", { ascending: false })
-            .limit(5)
-        ]);
+        supabase.from("rides")
+          .select("id, ride_type, pickup_address, drop_address, status, estimated_fare, final_fare, requested_at")
+          .order("requested_at", { ascending: false })
+          .limit(5)
+      ]);
 
       if (cancelled) return;
 
@@ -196,7 +214,7 @@ export default function App() {
     };
   }, [session]);
 
-  // Customers live list
+  // Customer list
   useEffect(() => {
     if (!session || active !== "customers") return;
 
@@ -231,6 +249,129 @@ export default function App() {
       cancelled = true;
     };
   }, [session, active]);
+
+  // Captain list from both database tables
+  useEffect(() => {
+    if (!session || active !== "captains") return;
+
+    let cancelled = false;
+
+    async function loadCaptains() {
+      setCaptainsLoading(true);
+      setCaptainsError("");
+
+      const { data: profiles, error: profileError } = await supabase
+        .from("profiles")
+        .select("id, full_name, email, phone, created_at")
+        .eq("role", "captain")
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      if (cancelled) return;
+
+      if (profileError) {
+        setCaptainsError(profileError.message);
+        setCaptains([]);
+        setCaptainsLoading(false);
+        return;
+      }
+
+      if (!profiles || profiles.length === 0) {
+        setCaptains([]);
+        setCaptainsLoading(false);
+        return;
+      }
+
+      const ids = profiles.map((profile) => profile.id);
+
+      const { data: captainProfiles, error: captainError } =
+        await supabase
+          .from("captain_profiles")
+          .select("id, verification_status, is_online, vehicle_type, vehicle_number, license_number, created_at")
+          .in("id", ids);
+
+      if (cancelled) return;
+
+      if (captainError) {
+        setCaptainsError(captainError.message);
+        setCaptains([]);
+      } else {
+        const captainMap = new Map(
+          (captainProfiles || []).map((captain) => [
+            captain.id,
+            captain
+          ])
+        );
+
+        setCaptains(
+          profiles.map((profile) => ({
+            ...profile,
+            captain: captainMap.get(profile.id) || null
+          }))
+        );
+      }
+
+      setCaptainsLoading(false);
+    }
+
+    loadCaptains();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
+
+  async function updateCaptainStatus(captainId, newStatus) {
+    const confirmed = window.confirm(
+      `Is Captain ko ${newStatus.toUpperCase()} karna hai?`
+    );
+
+    if (!confirmed) return;
+
+    setUpdatingCaptain(captainId);
+    setCaptainsError("");
+
+    const { data, error: updateError } = await supabase
+      .from("captain_profiles")
+      .update({ verification_status: newStatus })
+      .eq("id", captainId)
+      .select("id, verification_status")
+      .maybeSingle();
+
+    if (updateError || !data) {
+      setCaptainsError(
+        updateError?.message || "Captain status update nahi ho paya."
+      );
+      setUpdatingCaptain(null);
+      return;
+    }
+
+    setCaptains((previous) =>
+      previous.map((item) =>
+        item.id === captainId
+          ? {
+              ...item,
+              captain: {
+                ...item.captain,
+                verification_status: data.verification_status
+              }
+            }
+          : item
+      )
+    );
+
+    if (selectedCaptain?.id === captainId) {
+      setSelectedCaptain((previous) => ({
+        ...previous,
+        captain: {
+          ...previous.captain,
+          verification_status: data.verification_status
+        }
+      }));
+    }
+
+    setUpdatingCaptain(null);
+  }
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -274,19 +415,33 @@ export default function App() {
     setActive("overview");
     setRecentRides([]);
     setCustomers([]);
+    setCaptains([]);
     setSelectedCustomer(null);
+    setSelectedCaptain(null);
     setDashboardStats(initialStats);
   }
 
   const filteredCustomers = customers.filter((customer) => {
     const search = customerSearch.trim().toLowerCase();
 
-    if (!search) return true;
-
     return (
+      !search ||
       (customer.full_name || "").toLowerCase().includes(search) ||
       (customer.email || "").toLowerCase().includes(search) ||
       (customer.phone || "").toLowerCase().includes(search)
+    );
+  });
+
+  const filteredCaptains = captains.filter((item) => {
+    const search = captainSearch.trim().toLowerCase();
+    const captain = item.captain || {};
+
+    return (
+      !search ||
+      (item.full_name || "").toLowerCase().includes(search) ||
+      (item.email || "").toLowerCase().includes(search) ||
+      (item.phone || "").toLowerCase().includes(search) ||
+      (captain.vehicle_number || "").toLowerCase().includes(search)
     );
   });
 
@@ -345,10 +500,7 @@ export default function App() {
           <button
             type="submit"
             disabled={!isConfigured || loading}
-            style={{
-              ...loginButtonStyle,
-              opacity: !isConfigured || loading ? 0.6 : 1
-            }}
+            style={loginButtonStyle}
           >
             {loading ? "Please wait..." : "Secure Login"}
           </button>
@@ -382,6 +534,7 @@ export default function App() {
               onClick={() => {
                 setActive(item.id);
                 setSelectedCustomer(null);
+                setSelectedCaptain(null);
               }}
             >
               <span className="menu-icon">{item.icon}</span>
@@ -509,47 +662,32 @@ export default function App() {
                 <h2>Customer Management</h2>
                 <p>Registered customers from Supabase.</p>
               </div>
-              <button
-                className="outline-button"
-                onClick={() => setActive("overview")}
-              >
+              <button className="outline-button" onClick={() => setActive("overview")}>
                 Overview
               </button>
             </div>
 
-            <div style={{ margin: "18px 0" }}>
-              <input
-                type="search"
-                value={customerSearch}
-                onChange={(event) => setCustomerSearch(event.target.value)}
-                placeholder="Search name, email or phone..."
-                style={{ ...inputStyle, maxWidth: 500 }}
-              />
-            </div>
+            <input
+              type="search"
+              value={customerSearch}
+              onChange={(event) => setCustomerSearch(event.target.value)}
+              placeholder="Search name, email or phone..."
+              style={{ ...inputStyle, maxWidth: 500, margin: "18px 0" }}
+            />
 
             {customersLoading && <p>Loading customers...</p>}
-
-            {customersError && (
-              <div style={errorStyle}>
-                Customers load nahi ho paye: {customersError}
-              </div>
-            )}
+            {customersError && <div style={errorStyle}>{customersError}</div>}
 
             {!customersLoading && !customersError && (
               <>
                 <p style={{ color: "#64748b", fontSize: 13 }}>
                   Showing {filteredCustomers.length} of {customers.length} loaded customers.
-                  Latest 200 records are loaded.
                 </p>
 
                 {filteredCustomers.length === 0 ? (
                   <div className="empty-state">
-                    <div className="empty-icon">♙</div>
                     <h3>No customers found</h3>
-                    <p>
-                      Search badal kar dekho ya jab naye customers register
-                      honge to yahan dikhai denge.
-                    </p>
+                    <p>No matching customer records.</p>
                   </div>
                 ) : (
                   <div style={{ overflowX: "auto" }}>
@@ -566,32 +704,16 @@ export default function App() {
                       <tbody>
                         {filteredCustomers.map((customer) => (
                           <tr key={customer.id}>
-                            <td style={cellStyle}>
-                              {customer.full_name || "Name not provided"}
-                            </td>
-                            <td style={cellStyle}>
-                              {customer.email || "—"}
-                            </td>
-                            <td style={cellStyle}>
-                              {customer.phone || "—"}
-                            </td>
-                            <td style={cellStyle}>
-                              {dateOnly(customer.created_at)}
-                            </td>
+                            <td style={cellStyle}>{customer.full_name || "Name not provided"}</td>
+                            <td style={cellStyle}>{customer.email || "—"}</td>
+                            <td style={cellStyle}>{customer.phone || "—"}</td>
+                            <td style={cellStyle}>{dateOnly(customer.created_at)}</td>
                             <td style={cellStyle}>
                               <button
                                 className="outline-button"
-                                onClick={() =>
-                                  setSelectedCustomer(
-                                    selectedCustomer?.id === customer.id
-                                      ? null
-                                      : customer
-                                  )
-                                }
+                                onClick={() => setSelectedCustomer(customer)}
                               >
-                                {selectedCustomer?.id === customer.id
-                                  ? "Close"
-                                  : "View"}
+                                View
                               </button>
                             </td>
                           </tr>
@@ -613,10 +735,7 @@ export default function App() {
                 <p style={{ overflowWrap: "anywhere" }}>
                   <strong>Customer ID:</strong> {selectedCustomer.id}
                 </p>
-                <button
-                  className="outline-button"
-                  onClick={() => setSelectedCustomer(null)}
-                >
+                <button className="outline-button" onClick={() => setSelectedCustomer(null)}>
                   Close Details
                 </button>
               </div>
@@ -624,7 +743,167 @@ export default function App() {
           </section>
         )}
 
-        {!["overview", "customers"].includes(active) && (
+        {active === "captains" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Captain Management</h2>
+                <p>Review captain registrations and verification.</p>
+              </div>
+              <button className="outline-button" onClick={() => setActive("overview")}>
+                Overview
+              </button>
+            </div>
+
+            <input
+              type="search"
+              value={captainSearch}
+              onChange={(event) => setCaptainSearch(event.target.value)}
+              placeholder="Search captain, email, phone or vehicle..."
+              style={{ ...inputStyle, maxWidth: 520, margin: "18px 0" }}
+            />
+
+            {captainsLoading && <p>Loading captains...</p>}
+
+            {captainsError && (
+              <div style={errorStyle}>
+                Captain error: {captainsError}
+              </div>
+            )}
+
+            {!captainsLoading && !captainsError && (
+              <>
+                <div style={summaryGridStyle}>
+                  <div style={summaryCardStyle}>
+                    <strong>{captains.length}</strong>
+                    <span>Total Captains</span>
+                  </div>
+                  <div style={summaryCardStyle}>
+                    <strong>{captains.filter((c) => c.captain?.verification_status === "pending").length}</strong>
+                    <span>Pending</span>
+                  </div>
+                  <div style={summaryCardStyle}>
+                    <strong>{captains.filter((c) => c.captain?.verification_status === "approved").length}</strong>
+                    <span>Approved</span>
+                  </div>
+                  <div style={summaryCardStyle}>
+                    <strong>{captains.filter((c) => c.captain?.is_online).length}</strong>
+                    <span>Online</span>
+                  </div>
+                </div>
+
+                {filteredCaptains.length === 0 ? (
+                  <div className="empty-state">
+                    <div className="empty-icon">♧</div>
+                    <h3>No captains found</h3>
+                    <p>
+                      Captain records yahan tab dikhenge jab profile ka role
+                      captain ho aur registration record database mein ho.
+                    </p>
+                  </div>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={tableStyle}>
+                      <thead>
+                        <tr>
+                          <th style={cellStyle}>Captain</th>
+                          <th style={cellStyle}>Phone</th>
+                          <th style={cellStyle}>Vehicle</th>
+                          <th style={cellStyle}>Verification</th>
+                          <th style={cellStyle}>Availability</th>
+                          <th style={cellStyle}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredCaptains.map((item) => {
+                          const captain = item.captain;
+                          const status = captain?.verification_status || "profile missing";
+
+                          return (
+                            <tr key={item.id}>
+                              <td style={cellStyle}>
+                                <strong>{item.full_name || "Name not provided"}</strong>
+                                <br />
+                                <small>{item.email || "—"}</small>
+                              </td>
+                              <td style={cellStyle}>{item.phone || "—"}</td>
+                              <td style={cellStyle}>
+                                {captain
+                                  ? `${captain.vehicle_type || "—"} / ${captain.vehicle_number || "—"}`
+                                  : "Profile missing"}
+                              </td>
+                              <td style={cellStyle}>
+                                <strong style={{ color: statusColor(status) }}>
+                                  {status.toUpperCase()}
+                                </strong>
+                              </td>
+                              <td style={cellStyle}>
+                                {captain?.is_online ? "Online" : "Offline"}
+                              </td>
+                              <td style={cellStyle}>
+                                <div style={actionStackStyle}>
+                                  <button
+                                    className="outline-button"
+                                    onClick={() => setSelectedCaptain(item)}
+                                  >
+                                    Details
+                                  </button>
+
+                                  {captain && status !== "approved" && (
+                                    <button
+                                      style={approveButtonStyle}
+                                      disabled={updatingCaptain === item.id}
+                                      onClick={() => updateCaptainStatus(item.id, "approved")}
+                                    >
+                                      {updatingCaptain === item.id ? "Wait..." : "Approve"}
+                                    </button>
+                                  )}
+
+                                  {captain && status !== "rejected" && (
+                                    <button
+                                      style={rejectButtonStyle}
+                                      disabled={updatingCaptain === item.id}
+                                      onClick={() => updateCaptainStatus(item.id, "rejected")}
+                                    >
+                                      Reject
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+
+            {selectedCaptain && (
+              <div style={detailCardStyle}>
+                <h3>Captain Details</h3>
+                <p><strong>Name:</strong> {selectedCaptain.full_name || "Not provided"}</p>
+                <p><strong>Email:</strong> {selectedCaptain.email || "Not provided"}</p>
+                <p><strong>Phone:</strong> {selectedCaptain.phone || "Not provided"}</p>
+                <p><strong>Vehicle Type:</strong> {selectedCaptain.captain?.vehicle_type || "Not provided"}</p>
+                <p><strong>Vehicle Number:</strong> {selectedCaptain.captain?.vehicle_number || "Not provided"}</p>
+                <p><strong>License Number:</strong> {selectedCaptain.captain?.license_number || "Not provided"}</p>
+                <p><strong>Verification:</strong> {selectedCaptain.captain?.verification_status || "Profile missing"}</p>
+                <p><strong>Availability:</strong> {selectedCaptain.captain?.is_online ? "Online" : "Offline"}</p>
+                <p><strong>Registered:</strong> {dateTime(selectedCaptain.created_at)}</p>
+                <p style={{ overflowWrap: "anywhere" }}>
+                  <strong>Captain ID:</strong> {selectedCaptain.id}
+                </p>
+                <button className="outline-button" onClick={() => setSelectedCaptain(null)}>
+                  Close Details
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!["overview", "customers", "captains"].includes(active) && (
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
@@ -632,10 +911,7 @@ export default function App() {
               This management section is not connected yet.
               Its real database functions will be added next.
             </p>
-            <button
-              className="outline-button"
-              onClick={() => setActive("overview")}
-            >
+            <button className="outline-button" onClick={() => setActive("overview")}>
               Back to Overview
             </button>
           </section>
@@ -762,4 +1038,48 @@ const detailCardStyle = {
   borderRadius: 12,
   background: "#f8fafc",
   overflowWrap: "anywhere"
+};
+
+const summaryGridStyle = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+  gap: 12,
+  margin: "18px 0"
+};
+
+const summaryCardStyle = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 6,
+  padding: 16,
+  borderRadius: 12,
+  background: "#f1f5f9",
+  color: "#334155"
+};
+
+const actionStackStyle = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 7,
+  minWidth: 90
+};
+
+const approveButtonStyle = {
+  padding: "9px 12px",
+  border: 0,
+  borderRadius: 8,
+  background: "#15803d",
+  color: "#ffffff",
+  fontWeight: 700,
+  cursor: "pointer"
+};
+
+const rejectButtonStyle = {
+  padding: "9px 12px",
+  border: 0,
+  borderRadius: 8,
+  background: "#dc2626",
+  color: "#ffffff",
+  fontWeight: 700,
+  cursor: "pointer"
 };
