@@ -573,9 +573,11 @@ const [captainReviews, setCaptainReviews] = useState([]);
               )}
             </TouchableOpacity>
 
-            <Text style={styles.muted}>
+                        <Text style={styles.muted}>
               Withdrawal requests require Admin approval.
-                       <View style={{
+            </Text>
+
+            <View style={{
               borderTopWidth: 1,
               borderTopColor: "#E5E7EB",
               marginTop: 18,
@@ -589,39 +591,31 @@ const [captainReviews, setCaptainReviews] = useState([]);
                 </Text>
               ) : (
                 withdrawalHistory.map((item) => (
-                  <View
-                    key={item.id}
-                    style={{
-                      backgroundColor: "#F3F6FA",
-                      padding: 12,
-                      borderRadius: 10,
-                      marginTop: 10
-                    }}
-                  >
+                  <View key={item.id} style={{
+                    backgroundColor: "#F3F6FA",
+                    padding: 12,
+                    borderRadius: 10,
+                    marginTop: 10
+                  }}>
                     <Text style={styles.vehicle}>
                       ₹{Number(item.amount || 0).toFixed(2)}
                     </Text>
-
                     <Text style={styles.muted}>
                       Status: {String(item.status || "pending").toUpperCase()}
                     </Text>
-
                     <Text style={styles.muted}>
                       UPI: {item.payout_address || "-"}
                     </Text>
-
                     <Text style={styles.muted}>
                       Requested: {item.requested_at
-                        ? new Date(item.requested_at).toLocaleDateString("en-IN")
+                        ? new Date(item.requested_at).toLocaleString("en-IN")
                         : "-"}
                     </Text>
-
                     {item.transfer_reference ? (
                       <Text style={styles.muted}>
                         Transfer Ref: {item.transfer_reference}
                       </Text>
                     ) : null}
-
                     {item.admin_note ? (
                       <Text style={styles.muted}>
                         Admin Note: {item.admin_note}
@@ -631,7 +625,54 @@ const [captainReviews, setCaptainReviews] = useState([]);
                 ))
               )}
             </View>
+
+            <View style={{
+              borderTopWidth: 1,
+              borderTopColor: "#E5E7EB",
+              marginTop: 18,
+              paddingTop: 14
+            }}>
+              <Text style={styles.cardLabel}>
+                WALLET TRANSACTION HISTORY
+              </Text>
+              <Text style={styles.muted}>
+                Latest 30 wallet transactions
+              </Text>
+
+              {walletTransactions.length === 0 ? (
+                <Text style={styles.muted}>
+                  No wallet transactions yet.
                 </Text>
+              ) : (
+                walletTransactions.map((item) => (
+                  <View key={item.id} style={{
+                    backgroundColor: "#F3F6FA",
+                    padding: 12,
+                    borderRadius: 10,
+                    marginTop: 10
+                  }}>
+                    <Text style={styles.vehicle}>
+                      ₹{Number(item.amount || 0).toFixed(2)}
+                    </Text>
+                    <Text style={styles.muted}>
+                      Type: {String(item.entry_type || "")
+                        .replace(/_/g, " ").toUpperCase()}
+                    </Text>
+                    <Text style={styles.muted}>
+                      Description: {item.description || "-"}
+                    </Text>
+                    <Text style={styles.muted}>
+                      Reference: {item.reference_id || "-"}
+                    </Text>
+                    <Text style={styles.muted}>
+                      Date: {item.created_at
+                        ? new Date(item.created_at).toLocaleString("en-IN")
+                        : "-"}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
           </View>
         </View>
         <View style={styles.card}>
