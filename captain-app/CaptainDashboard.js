@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
@@ -21,12 +22,16 @@ export default function CaptainDashboard({ session, onLogout }) {
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
-    if (!captainId) return;
+    if (!captainId) {
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
 
     try {
       const { data, error } = await supabase
         .from("captain_profiles")
-        .select("*")
+        .select("id, verification_status, is_online, vehicle_type, vehicle_number")
         .eq("id", captainId)
         .single();
 
@@ -34,10 +39,7 @@ export default function CaptainDashboard({ session, onLogout }) {
 
       setProfile(data);
 
-      if (
-        data.verification_status === "approved" &&
-        data.is_online
-      ) {
+      if (data.verification_status === "approved" && data.is_online) {
         const { data: available, error: rideError } =
           await supabase.rpc("captain_available_rides");
 
@@ -48,10 +50,7 @@ export default function CaptainDashboard({ session, onLogout }) {
         setRides([]);
       }
     } catch (error) {
-      Alert.alert(
-        "Dashboard Error",
-        error.message || "Unable to load dashboard."
-      );
+      Alert.alert("Dashboard Error", error.message);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -72,10 +71,7 @@ export default function CaptainDashboard({ session, onLogout }) {
 
     const nextStatus = !profile.is_online;
 
-    if (
-      nextStatus &&
-      profile.verification_status !== "approved"
-    ) {
+    if (nextStatus && profile.verification_status !== "approved") {
       Alert.alert(
         "Verification Pending",
         "Admin approval is required before going online."
@@ -86,10 +82,9 @@ export default function CaptainDashboard({ session, onLogout }) {
     try {
       setBusy(true);
 
-      const { error } = await supabase.rpc(
-        "captain_set_online",
-        { p_is_online: nextStatus }
-      );
+      const { error } = await supabase.rpc("captain_set_online", {
+        p_is_online: nextStatus
+      });
 
       if (error) throw error;
 
@@ -97,9 +92,7 @@ export default function CaptainDashboard({ session, onLogout }) {
 
       Alert.alert(
         "Status Updated",
-        nextStatus
-          ? "You are now online."
-          : "You are now offline."
+        nextStatus ? "You are now online." : "You are now offline."
       );
     } catch (error) {
       Alert.alert("Status Error", error.message);
@@ -114,17 +107,13 @@ export default function CaptainDashboard({ session, onLogout }) {
     try {
       setBusy(true);
 
-      const { error } = await supabase.rpc(
-        "captain_accept_ride",
-        { p_ride_id: rideId }
-      );
+      const { error } = await supabase.rpc("captain_accept_ride", {
+        p_ride_id: rideId
+      });
 
       if (error) throw error;
 
-      Alert.alert(
-        "Ride Accepted",
-        "The ride has been assigned to you."
-      );
+      Alert.alert("Ride Accepted", "The ride has been assigned to you.");
 
       await loadDashboard();
     } catch (error) {
@@ -132,27 +121,17 @@ export default function CaptainDashboard({ session, onLogout }) {
         "Unable to Accept",
         error.message || "This ride may have been accepted by another captain."
       );
-
       await loadDashboard();
     } finally {
       setBusy(false);
     }
   };
 
-  const statusColor =
-    profile?.verification_status === "approved"
-      ? "#087F73"
-      : profile?.verification_status === "rejected"
-        ? "#C0392B"
-        : "#B7791F";
-
   if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#12A58F" />
-        <Text style={styles.loadingText}>
-          Loading Captain Dashboard...
-        </Text>
+        <Text style={styles.loadingText}>Loading Captain Dashboard...</Text>
       </View>
     );
   }
@@ -173,6 +152,13 @@ export default function CaptainDashboard({ session, onLogout }) {
 
   const approved = profile.verification_status === "approved";
 
+  const statusColor =
+    profile.verification_status === "approved"
+      ? "#087F73"
+      : profile.verification_status === "rejected"
+        ? "#C0392B"
+        : "#B7791F";
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -189,19 +175,13 @@ export default function CaptainDashboard({ session, onLogout }) {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
-        <Text style={styles.welcome}>
-          Welcome, {profile.full_name || "Captain"}!
-        </Text>
+        <Text style={styles.welcome}>Welcome, Captain!</Text>
 
         <View style={styles.statusCard}>
           <Text style={styles.cardLabel}>VERIFICATION STATUS</Text>
-
           <Text style={[styles.status, { color: statusColor }]}>
             {(profile.verification_status || "pending").toUpperCase()}
           </Text>
@@ -234,9 +214,7 @@ export default function CaptainDashboard({ session, onLogout }) {
           <TouchableOpacity
             style={[
               styles.onlineButton,
-              profile.is_online
-                ? styles.offlineButton
-                : styles.goOnlineButton,
+              profile.is_online ? styles.offlineButton : styles.goOnlineButton,
               (!approved || busy) && styles.disabled
             ]}
             onPress={changeOnlineStatus}
@@ -253,14 +231,13 @@ export default function CaptainDashboard({ session, onLogout }) {
 
           {!approved && (
             <Text style={styles.muted}>
-              Online mode will unlock after Admin approval.
+              Online mode unlocks after Admin approval.
             </Text>
           )}
         </View>
 
         <View style={styles.rideHeader}>
           <Text style={styles.sectionTitle}>Available Rides</Text>
-
           <TouchableOpacity onPress={refresh}>
             <Text style={styles.refreshText}>REFRESH</Text>
           </TouchableOpacity>
@@ -290,12 +267,18 @@ export default function CaptainDashboard({ session, onLogout }) {
 
               <Text style={styles.rideLabel}>DROP</Text>
               <Text style={styles.rideAddress}>
-                {ride.dropoff_address || "Drop location"}
+                {ride.drop_address || "Drop location"}
               </Text>
 
               <Text style={styles.muted}>
-                Vehicle: {ride.vehicle_type || profile.vehicle_type}
+                Vehicle: {ride.ride_type || profile.vehicle_type}
               </Text>
+
+              {ride.estimated_fare != null && (
+                <Text style={styles.fare}>
+                  Estimated Fare: ₹{Number(ride.estimated_fare).toFixed(2)}
+                </Text>
+              )}
 
               <TouchableOpacity
                 style={[styles.acceptButton, busy && styles.disabled]}
@@ -338,11 +321,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 3
   },
-  headerSub: {
-    color: "#9DDCD4",
-    fontSize: 10,
-    marginTop: 5
-  },
+  headerSub: { color: "#9DDCD4", fontSize: 10, marginTop: 5 },
   logout: { color: "#FFFFFF", fontWeight: "900" },
   content: { padding: 18, paddingBottom: 40 },
   welcome: {
@@ -357,16 +336,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginBottom: 14
   },
-  cardLabel: {
-    color: "#82909E",
-    fontSize: 11,
-    fontWeight: "900"
-  },
-  status: {
-    fontSize: 22,
-    fontWeight: "900",
-    marginTop: 10
-  },
+  cardLabel: { color: "#82909E", fontSize: 11, fontWeight: "900" },
+  status: { fontSize: 22, fontWeight: "900", marginTop: 10 },
   muted: {
     color: "#82909E",
     fontSize: 12,
@@ -427,10 +398,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "900"
   },
-  refreshText: {
-    color: "#087F73",
-    fontWeight: "900"
-  },
+  refreshText: { color: "#087F73", fontWeight: "900" },
   empty: {
     color: "#82909E",
     backgroundColor: "#FFFFFF",
@@ -466,6 +434,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 4
   },
+  fare: {
+    color: "#087F73",
+    fontSize: 16,
+    fontWeight: "900",
+    marginTop: 10
+  },
   acceptButton: {
     backgroundColor: "#12A58F",
     padding: 15,
@@ -478,13 +452,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 30
   },
-  heading: {
-    fontSize: 20,
-    fontWeight: "900",
-    color: "#172B3B"
-  },
-  loadingText: {
-    marginTop: 12,
-    color: "#526170"
-  }
+  heading: { fontSize: 20, fontWeight: "900", color: "#172B3B" },
+  loadingText: { marginTop: 12, color: "#526170" }
 });
