@@ -497,6 +497,63 @@ const [captainReviews, setCaptainReviews] = useState([]);
               </Text>
             </>
           )}
+          <View style={{
+            borderTopWidth: 1,
+            borderTopColor: "#E5E7EB",
+            marginTop: 16,
+            paddingTop: 14
+          }}>
+            <Text style={styles.cardLabel}>WITHDRAW MONEY</Text>
+
+            <TextInput
+              style={{
+                backgroundColor: "#F3F6FA",
+                padding: 14,
+                borderRadius: 10,
+                marginTop: 12,
+                color: "#172B3B"
+              }}
+              placeholder="Enter amount in ₹"
+              placeholderTextColor="#82909E"
+              keyboardType="decimal-pad"
+              value={withdrawAmount}
+              onChangeText={setWithdrawAmount}
+            />
+
+            <TextInput
+              style={{
+                backgroundColor: "#F3F6FA",
+                padding: 14,
+                borderRadius: 10,
+                marginTop: 10,
+                color: "#172B3B"
+              }}
+              placeholder="Enter UPI ID"
+              placeholderTextColor="#82909E"
+              autoCapitalize="none"
+              value={withdrawUpi}
+              onChangeText={setWithdrawUpi}
+            />
+
+            <TouchableOpacity
+              style={[
+                styles.acceptButton,
+                withdrawBusy && styles.disabled
+              ]}
+              onPress={requestWithdrawal}
+              disabled={withdrawBusy || walletLoading}
+            >
+              {withdrawBusy ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.buttonText}>REQUEST WITHDRAWAL</Text>
+              )}
+            </TouchableOpacity>
+
+            <Text style={styles.muted}>
+              Withdrawal requests require Admin approval.
+            </Text>
+          </View>
         </View>
         <View style={styles.card}>
           <Text style={styles.cardLabel}>CAPTAIN AVAILABILITY</Text>
