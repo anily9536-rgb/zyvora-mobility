@@ -793,6 +793,26 @@ export default function App() {
     return matchesSearch && matchesStatus;
   });
 
+  // Payments Search and Status Filter
+  const filteredPayments = payments.filter((payment) => {
+    const search = paymentSearch.trim().toLowerCase();
+
+    const matchesSearch =
+      !search ||
+      String(payment.id || "").toLowerCase().includes(search) ||
+      String(payment.ride_id || "").toLowerCase().includes(search) ||
+      String(payment.provider_reference || "").toLowerCase().includes(search) ||
+      (payment.customer?.full_name || "").toLowerCase().includes(search) ||
+      (payment.customer?.phone || "").toLowerCase().includes(search) ||
+      (payment.captain?.full_name || "").toLowerCase().includes(search);
+
+    const matchesStatus =
+      paymentStatusFilter === "all" ||
+      payment.payment_status === paymentStatusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
   const approvedDocumentCount = captainDocuments.filter(
     (doc) => doc.review_status === "approved"
   ).length;
