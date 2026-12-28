@@ -113,6 +113,11 @@ export default function App() {
   const [faresLoading, setFaresLoading] = useState(false);
   const [faresError, setFaresError] = useState("");
     const [faresSaving, setFaresSaving] = useState(false);
+    // Commission Management
+  const [commissionSettings, setCommissionSettings] = useState([]);
+  const [commissionLoading, setCommissionLoading] = useState(false);
+  const [commissionSaving, setCommissionSaving] = useState(false);
+  const [commissionError, setCommissionError] = useState("");
     // Captain Withdrawal Management
   const [captainWithdrawals, setCaptainWithdrawals] = useState([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
