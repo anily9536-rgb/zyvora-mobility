@@ -2607,7 +2607,41 @@ export default function App() {
                 {notificationSuccess}
               </p>
             )}
+            <div style={{
+              border: "1px solid #d1d5db",
+              borderRadius: 12,
+              padding: 16,
+              marginTop: 20,
+              maxWidth: 650
+            }}>
+              <h3>Push Delivery Receipts</h3>
+              <p>
+                Check delivery receipts for notifications sent at least
+                15 minutes ago.
+              </p>
 
+              <button
+                className="primary-button"
+                onClick={checkCaptainPushReceipts}
+                disabled={receiptChecking}
+              >
+                {receiptChecking ? "CHECKING RECEIPTS..." : "CHECK PUSH RECEIPTS"}
+              </button>
+
+              {receiptError && (
+                <div style={errorStyle}>{receiptError}</div>
+              )}
+
+              {receiptResult && (
+                <div style={{ marginTop: 12 }}>
+                  <p>Checked: {receiptResult.checked ?? 0}</p>
+                  <p>Successful: {receiptResult.successful ?? 0}</p>
+                  <p>Failed: {receiptResult.failed ?? 0}</p>
+                  <p>Tokens Disabled: {receiptResult.tokens_disabled ?? 0}</p>
+                  <p>Pending Not Ready: {receiptResult.pending_not_ready ?? 0}</p>
+                </div>
+              )}
+            </div>
             <div style={{
               display: "grid",
               gap: 14,
