@@ -612,6 +612,79 @@ export default function App() {
   }, [session, active]);
 
 
+  // Support Management - Load Tickets
+  useEffect(() => {
+    if (!session || active !== "support") return;
+
+    let cancelled = false;
+
+    async function loadSupportTickets() {
+      setSupportLoading(true);
+      setSupportError("");
+
+      const { data: ticketData, error: ticketError } = await supabase
+        .from("support_tickets")
+        .select("id, user_id, ride_id, subject, message, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+
+      if (cancelled) return;
+
+      if (ticketError) {
+        setSupportError(ticketError.message);
+        setSupportTickets([]);
+        setSupportLoading(false);
+        return;
+      }
+
+      const userIds = [
+        ...new Set(
+          (ticketData || [])
+            .map((ticket) => ticket.user_id)
+            .filter(Boolean)
+        )
+      ];
+
+      let profileMap = new Map();
+
+      if (userIds.length > 0) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, full_name, phone, email, role")
+          .in("id", userIds);
+
+        if (cancelled) return;
+
+        if (error) {
+          setSupportError(error.message);
+          setSupportTickets([]);
+          setSupportLoading(false);
+          return;
+        }
+
+        profileMap = new Map(
+          (data || []).map((profile) => [profile.id, profile])
+        );
+      }
+
+      const enrichedTickets = (ticketData || []).map((ticket) => ({
+        ...ticket,
+        user: profileMap.get(ticket.user_id) || null
+      }));
+
+      if (!cancelled) {
+        setSupportTickets(enrichedTickets);
+        setSupportLoading(false);
+      }
+    }
+
+    loadSupportTickets();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
+
   // Document review
   async function reviewDocument(documentId, newStatus) {
     const note = documentNotes[documentId] || "";
