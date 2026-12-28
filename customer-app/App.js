@@ -1400,8 +1400,10 @@ setDestination("");
                 From: {ride.pickup_address}
               </Text>
 
-              <Text style={styles.historyText}>
+                            <Text style={styles.historyText}>
                 To: {ride.drop_address}
+              </Text>
+
               {captainLocations[ride.id] && (
                 <View style={{
                   marginTop: 12,
@@ -1409,10 +1411,7 @@ setDestination("");
                   backgroundColor: "#EAF7EF",
                   borderRadius: 10
                 }}>
-                  <Text style={{
-                    color: "#16723B",
-                    fontWeight: "bold"
-                  }}>
+                  <Text style={{ color: "#16723B", fontWeight: "bold" }}>
                     ● CAPTAIN LIVE LOCATION
                   </Text>
 
@@ -1436,16 +1435,12 @@ setDestination("");
                       alignItems: "center"
                     }}
                   >
-                    <Text style={{
-                      color: "#FFFFFF",
-                      fontWeight: "bold"
-                    }}>
+                    <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
                       VIEW CAPTAIN ON MAP
                     </Text>
                   </TouchableOpacity>
                 </View>
               )}
-              </Text>
 
               {ride.estimated_fare != null && (
                 <Text style={styles.fare}>
