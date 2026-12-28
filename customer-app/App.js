@@ -619,7 +619,99 @@ async function sendSupportTicket() {
           <Text style={styles.heading}>Where are you going?</Text>
           <Text style={styles.muted}>Book your ride in a few steps.</Text>
         </View>
+        {/* ZYVORA My Account */}
+        <View style={{ marginHorizontal: 16, marginBottom: 18 }}>
+          <TouchableOpacity
+            onPress={() => setShowAccountSettings(!showAccountSettings)}
+            style={{
+              backgroundColor: "#173B50",
+              padding: 16,
+              borderRadius: 14,
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <View>
+              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
+                My Account
+              </Text>
+              <Text style={{ color: "#B8D0DC", marginTop: 4 }}>
+                View and update your profile
+              </Text>
+            </View>
+            <Text style={{ color: "#FFFFFF", fontSize: 20 }}>
+              {showAccountSettings ? "−" : "+"}
+            </Text>
+          </TouchableOpacity>
 
+          {showAccountSettings && (
+            <View
+              style={{
+                backgroundColor: "#FFFFFF",
+                padding: 16,
+                borderRadius: 14,
+                marginTop: 10,
+                borderWidth: 1,
+                borderColor: "#DCE6EC",
+              }}
+            >
+              <Text style={styles.sectionTitle}>Personal Information</Text>
+
+              {profileLoading ? (
+                <ActivityIndicator size="large" color="#173B50" />
+              ) : (
+                <>
+                  <Text style={styles.label}>FULL NAME</Text>
+                  <TextInput
+                    value={profileName}
+                    onChangeText={setProfileName}
+                    placeholder="Enter your full name"
+                    style={styles.input}
+                  />
+
+                  <Text style={styles.label}>MOBILE NUMBER</Text>
+                  <TextInput
+                    value={profilePhone}
+                    onChangeText={setProfilePhone}
+                    placeholder="10 digit mobile number"
+                    keyboardType="phone-pad"
+                    maxLength={10}
+                    style={styles.input}
+                  />
+
+                  <Text style={styles.label}>EMAIL ADDRESS</Text>
+                  <TextInput
+                    value={profileEmail}
+                    editable={false}
+                    style={[styles.input, { color: "#777777" }]}
+                  />
+
+                  <TouchableOpacity
+                    onPress={updateCustomerProfile}
+                    disabled={profileSaving || profileLoading}
+                    style={{
+                      backgroundColor: "#173B50",
+                      padding: 15,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      marginTop: 18,
+                      opacity: profileSaving ? 0.6 : 1,
+                    }}
+                  >
+                    {profileSaving ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+                        Save Profile
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+          )}
+        </View>
         <View style={styles.locationCard}>
           <Text style={styles.label}>PICKUP LOCATION</Text>
           <TextInput
