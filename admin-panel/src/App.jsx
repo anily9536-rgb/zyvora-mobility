@@ -107,6 +107,10 @@ export default function App() {
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
   const [selectedPayment, setSelectedPayment] = useState(null);
+    // Fare Management
+  const [fareSettings, setFareSettings] = useState([]);
+  const [faresLoading, setFaresLoading] = useState(false);
+  const [faresError, setFaresError] = useState("");
     // Captain Withdrawal Management
   const [captainWithdrawals, setCaptainWithdrawals] = useState([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
