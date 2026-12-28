@@ -500,6 +500,164 @@ async function sendSupportTicket() {
       setProfileSaving(false);
     }
   }
+    // Save or Update Customer Address
+  async function saveCustomerAddress() {
+    const userId = session?.user?.id;
+    const address = addressText.trim();
+
+    if (!userId) {
+      Alert.alert("Login Required", "Pehle login karo.");
+      return;
+    }
+
+    if (address.length < 5) {
+      Alert.alert("Address Required", "Pura address enter karo.");
+      return;
+    }
+
+    try {
+      setAddressSaving(true);
+
+      if (editingAddressId) {
+        const { data, error } = await supabase
+          .from("saved_addresses")
+          .update({
+            label: addressLabel,
+            address,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", editingAddressId)
+          .eq("user_id", userId)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setSavedAddresses((previous) =>
+          previous.map((item) =>
+            item.id === editingAddressId ? data : item
+          )
+        );
+      } else {
+        const makeDefault = savedAddresses.length === 0;
+
+        const { data, error } = await supabase
+          .from("saved_addresses")
+          .insert({
+            user_id: userId,
+            label: addressLabel,
+            address,
+            is_default: makeDefault
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setSavedAddresses((previous) => [data, ...previous]);
+
+        if (makeDefault) {
+          setDefaultAddressId(data.id);
+        }
+      }
+
+      setAddressText("");
+      setAddressLabel("Home");
+      setEditingAddressId(null);
+
+      Alert.alert("Success", "Address save ho gaya.");
+    } catch (error) {
+      Alert.alert("Address Error", error.message);
+    } finally {
+      setAddressSaving(false);
+    }
+  }
+
+  // Edit Saved Address
+  function editCustomerAddress(item) {
+    setEditingAddressId(item.id);
+    setAddressLabel(item.label);
+    setAddressText(item.address);
+    setShowSavedAddresses(true);
+  }
+
+  // Set Default Address
+  async function makeDefaultAddress(addressId) {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    try {
+      const { error: clearError } = await supabase
+        .from("saved_addresses")
+        .update({ is_default: false })
+        .eq("user_id", userId);
+
+      if (clearError) throw clearError;
+
+      const { error: updateError } = await supabase
+        .from("saved_addresses")
+        .update({
+          is_default: true,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", addressId)
+        .eq("user_id", userId);
+
+      if (updateError) throw updateError;
+
+      setSavedAddresses((previous) =>
+        previous.map((item) => ({
+          ...item,
+          is_default: item.id === addressId
+        }))
+      );
+
+      setDefaultAddressId(addressId);
+      Alert.alert("Success", "Default address update ho gaya.");
+    } catch (error) {
+      Alert.alert("Default Address Error", error.message);
+    }
+  }
+
+  // Delete Saved Address
+  function deleteCustomerAddress(addressId) {
+    Alert.alert(
+      "Delete Address",
+      "Kya aap ye address delete karna chahte ho?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const userId = session?.user?.id;
+
+            try {
+              const { error } = await supabase
+                .from("saved_addresses")
+                .delete()
+                .eq("id", addressId)
+                .eq("user_id", userId);
+
+              if (error) throw error;
+
+              setSavedAddresses((previous) =>
+                previous.filter((item) => item.id !== addressId)
+              );
+
+              if (defaultAddressId === addressId) {
+                setDefaultAddressId(null);
+              }
+
+              Alert.alert("Success", "Address delete ho gaya.");
+            } catch (error) {
+              Alert.alert("Delete Error", error.message);
+            }
+          }
+        }
+      ]
+    );
+  }
   async function bookRide() {
     if (busy) return;
 
