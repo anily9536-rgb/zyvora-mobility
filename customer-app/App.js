@@ -1604,7 +1604,21 @@ const styles = StyleSheet.create({
     color: "#172B3B",
     fontSize: 14
   },
+  gpsButton: {
+    backgroundColor: "#0B8F6A",
+    paddingVertical: 13,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 10,
+    minHeight: 45,
+  },
 
+  gpsButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
   locationCard: {
     marginHorizontal: 16,
     backgroundColor: "#fff",
