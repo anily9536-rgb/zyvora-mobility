@@ -1,20 +1,14 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Alert,
-  ActivityIndicator
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  StatusBar, StyleSheet, Alert, ActivityIndicator
 } from "react-native";
 
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { supabase } from "./supabase";
+import CaptainDashboard from "./CaptainDashboard";
 
 const documentList = [
   { key: "aadhaarFront", type: "aadhaar_front", title: "Aadhaar Front" },
@@ -29,14 +23,12 @@ const documentList = [
 ];
 
 const BUCKET = "zyvora-captain-documents";
-
-const DRAFT_DIR =
-  FileSystem.documentDirectory + "zyvora-captain-draft/";
-
+const DRAFT_DIR = FileSystem.documentDirectory + "zyvora-captain-draft/";
 const DRAFT_FILE = DRAFT_DIR + "registration.json";
 
 export default function App() {
   const [mode, setMode] = useState("register");
+  const [session, setSession] = useState(null);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -52,15 +44,43 @@ export default function App() {
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftEnabled, setDraftEnabled] = useState(true);
 
-  // Restore saved registration draft when app opens.
+  // Restore login session and registration draft.
   useEffect(() => {
-    const restoreDraft = async () => {
+    let active = true;
+
+    const initialize = async () => {
       try {
+        const { data } = await supabase.auth.getSession();
+        const currentSession = data?.session || null;
+
+        if (!active) return;
+        setSession(currentSession);
+
+        if (currentSession?.user?.id) {
+          const { data: captain, error } = await supabase
+            .from("captain_profiles")
+            .select("id")
+            .eq("id", currentSession.user.id)
+            .maybeSingle();
+
+          if (error) throw error;
+
+          if (captain) {
+            if (active) {
+              setMode("dashboard");
+              setDraftLoaded(true);
+            }
+            return;
+          }
+        }
+
         const info = await FileSystem.getInfoAsync(DRAFT_FILE);
 
         if (info.exists) {
           const raw = await FileSystem.readAsStringAsync(DRAFT_FILE);
           const draft = JSON.parse(raw);
+
+          if (!active) return;
 
           setName(draft.name || "");
           setPhone(draft.phone || "");
@@ -69,23 +89,32 @@ export default function App() {
           setVehicleNumber(draft.vehicleNumber || "");
           setLicenseNumber(draft.licenseNumber || "");
           setDocuments(draft.documents || {});
-
           setMode("login");
         }
       } catch (error) {
-        console.log("Draft restore error:", error.message);
+        console.log("Startup error:", error.message);
       } finally {
-        setDraftLoaded(true);
+        if (active) setDraftLoaded(true);
       }
     };
 
-    restoreDraft();
+    initialize();
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, nextSession) => {
+        if (active) setSession(nextSession);
+      }
+    );
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
-  // Save form data and local image paths.
-  // Password is deliberately NOT saved.
+  // Automatically save registration details and selected photos.
   useEffect(() => {
-    if (!draftLoaded || !draftEnabled) return;
+    if (!draftLoaded || !draftEnabled || mode === "dashboard") return;
 
     const timer = setTimeout(async () => {
       try {
@@ -93,19 +122,17 @@ export default function App() {
           intermediates: true
         });
 
-        const draft = {
-          name,
-          phone,
-          email,
-          vehicleType,
-          vehicleNumber,
-          licenseNumber,
-          documents
-        };
-
         await FileSystem.writeAsStringAsync(
           DRAFT_FILE,
-          JSON.stringify(draft)
+          JSON.stringify({
+            name,
+            phone,
+            email,
+            vehicleType,
+            vehicleNumber,
+            licenseNumber,
+            documents
+          })
         );
       } catch (error) {
         console.log("Draft save error:", error.message);
@@ -114,15 +141,8 @@ export default function App() {
 
     return () => clearTimeout(timer);
   }, [
-    draftLoaded,
-    draftEnabled,
-    name,
-    phone,
-    email,
-    vehicleType,
-    vehicleNumber,
-    licenseNumber,
-    documents
+    draftLoaded, draftEnabled, mode, name, phone, email,
+    vehicleType, vehicleNumber, licenseNumber, documents
   ]);
 
   const saveDraftNow = async () => {
@@ -130,41 +150,27 @@ export default function App() {
       intermediates: true
     });
 
-    const draft = {
-      name,
-      phone,
-      email,
-      vehicleType,
-      vehicleNumber,
-      licenseNumber,
-      documents
-    };
-
     await FileSystem.writeAsStringAsync(
       DRAFT_FILE,
-      JSON.stringify(draft)
+      JSON.stringify({
+        name, phone, email, vehicleType,
+        vehicleNumber, licenseNumber, documents
+      })
     );
   };
 
-  // Copy picked image into persistent app storage.
   const persistAsset = async (asset, item) => {
     await FileSystem.makeDirectoryAsync(DRAFT_DIR, {
       intermediates: true
     });
 
     const mime = asset.mimeType || "image/jpeg";
-
     const extension =
       mime === "image/png" ? "png" :
       mime === "image/webp" ? "webp" : "jpg";
 
     const destination =
-      DRAFT_DIR +
-      item.key +
-      "-" +
-      Date.now() +
-      "." +
-      extension;
+      DRAFT_DIR + item.key + "-" + Date.now() + "." + extension;
 
     await FileSystem.copyAsync({
       from: asset.uri,
@@ -187,10 +193,7 @@ export default function App() {
           await ImagePicker.requestCameraPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert(
-            "Permission Required",
-            "Camera permission is required."
-          );
+          Alert.alert("Permission Required", "Camera permission is required.");
           return;
         }
 
@@ -205,10 +208,7 @@ export default function App() {
           await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert(
-            "Permission Required",
-            "Gallery permission is required."
-          );
+          Alert.alert("Permission Required", "Gallery permission is required.");
           return;
         }
 
@@ -220,38 +220,26 @@ export default function App() {
       }
 
       if (!result.canceled && result.assets?.length) {
-        const savedAsset = await persistAsset(
-          result.assets[0],
-          item
-        );
+        const saved = await persistAsset(result.assets[0], item);
 
         setDocuments((old) => ({
           ...old,
-          [item.key]: savedAsset
+          [item.key]: saved
         }));
 
         Alert.alert("Saved", item.title + " photo selected.");
       }
     } catch (error) {
-      Alert.alert(
-        "Photo Error",
-        error.message || "Unable to select photo."
-      );
+      Alert.alert("Photo Error", error.message);
     }
   };
 
   const validateForm = () => {
     if (
-      !name.trim() ||
-      !phone.trim() ||
-      !email.trim() ||
-      !password ||
-      !vehicleNumber.trim() ||
-      !licenseNumber.trim()
+      !name.trim() || !phone.trim() || !email.trim() ||
+      !password || !vehicleNumber.trim() || !licenseNumber.trim()
     ) {
-      throw new Error(
-        "Please complete all personal and vehicle details."
-      );
+      throw new Error("Please complete all personal and vehicle details.");
     }
 
     if (!/^[0-9]{10}$/.test(phone.trim())) {
@@ -259,18 +247,14 @@ export default function App() {
     }
 
     if (password.length < 8) {
-      throw new Error(
-        "Password must contain at least 8 characters."
-      );
+      throw new Error("Password must contain at least 8 characters.");
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       throw new Error("Enter a valid email address.");
     }
 
-    const missing = documentList.filter(
-      (item) => !documents[item.key]
-    );
+    const missing = documentList.filter((item) => !documents[item.key]);
 
     if (missing.length) {
       throw new Error(
@@ -290,7 +274,6 @@ export default function App() {
       throw new Error("Please sign in before continuing.");
     }
 
-    // Create or confirm captain profile.
     const { error: registrationError } = await supabase.rpc(
       "register_zyvora_captain",
       {
@@ -302,32 +285,22 @@ export default function App() {
       }
     );
 
-    if (registrationError) {
-      throw registrationError;
-    }
+    if (registrationError) throw registrationError;
 
-    // Check which documents have already been saved.
     const { data: existingDocs, error: existingError } =
       await supabase
         .from("captain_documents")
         .select("document_type")
         .eq("captain_id", user.id);
 
-    if (existingError) {
-      throw existingError;
-    }
+    if (existingError) throw existingError;
 
     const existingTypes = new Set(
       (existingDocs || []).map((doc) => doc.document_type)
     );
 
-    let uploadedCount = 0;
-
     for (const item of documentList) {
-      // Skip documents already registered successfully.
-      if (existingTypes.has(item.type)) {
-        continue;
-      }
+      if (existingTypes.has(item.type)) continue;
 
       const asset = documents[item.key];
 
@@ -338,36 +311,25 @@ export default function App() {
       const fileInfo = await FileSystem.getInfoAsync(asset.uri);
 
       if (!fileInfo.exists) {
-        throw new Error(
-          item.title + " photo is missing. Please select it again."
-        );
+        throw new Error(item.title + " photo is missing. Select it again.");
       }
-
-      const response = await fetch(asset.uri);
-      const fileBlob = await response.blob();
 
       const mimeType = asset.mimeType || "image/jpeg";
 
       if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
-        throw new Error(
-          item.title + " must be a JPG, PNG or WebP image."
-        );
+        throw new Error(item.title + " must be a JPG, PNG or WebP image.");
       }
+
+      const response = await fetch(asset.uri);
+      const fileBlob = await response.blob();
 
       const extension =
         mimeType === "image/png" ? "png" :
         mimeType === "image/webp" ? "webp" : "jpg";
 
       const path =
-        user.id +
-        "/" +
-        item.type +
-        "-" +
-        Date.now() +
-        "-" +
-        Math.random().toString(36).slice(2, 8) +
-        "." +
-        extension;
+        user.id + "/" + item.type + "-" + Date.now() + "-" +
+        Math.random().toString(36).slice(2, 8) + "." + extension;
 
       const { error: uploadError } = await supabase.storage
         .from(BUCKET)
@@ -377,12 +339,9 @@ export default function App() {
         });
 
       if (uploadError) {
-        throw new Error(
-          item.title + " upload failed: " + uploadError.message
-        );
+        throw new Error(item.title + " upload failed: " + uploadError.message);
       }
 
-      // Save each document record immediately.
       const { error: insertError } = await supabase
         .from("captain_documents")
         .insert({
@@ -393,61 +352,45 @@ export default function App() {
         });
 
       if (insertError) {
-        // Remove the uploaded file if its database record failed.
-        await supabase.storage
-          .from(BUCKET)
-          .remove([path]);
-
-        throw new Error(
-          item.title + " record failed: " + insertError.message
-        );
+        await supabase.storage.from(BUCKET).remove([path]);
+        throw new Error(item.title + " record failed: " + insertError.message);
       }
-
-      uploadedCount++;
     }
 
-    // All 9 documents now have database records.
     const { data: finalDocs, error: finalError } = await supabase
       .from("captain_documents")
       .select("document_type")
       .eq("captain_id", user.id);
 
-    if (finalError) {
-      throw finalError;
-    }
+    if (finalError) throw finalError;
 
     const finalTypes = new Set(
       (finalDocs || []).map((doc) => doc.document_type)
     );
 
-    const missingTypes = documentList.filter(
-      (item) => !finalTypes.has(item.type)
-    );
+    const missing = documentList.filter((item) => !finalTypes.has(item.type));
 
-    if (missingTypes.length) {
-      throw new Error(
-        "Some documents are still missing. Please continue again."
-      );
+    if (missing.length) {
+      throw new Error("Some documents are still missing. Please continue again.");
     }
 
-    // Stop draft saving and remove local copies.
     setDraftEnabled(false);
 
     try {
-      await FileSystem.deleteAsync(DRAFT_DIR, {
-        idempotent: true
-      });
+      await FileSystem.deleteAsync(DRAFT_DIR, { idempotent: true });
     } catch (error) {
-      console.log("Local draft cleanup:", error.message);
+      console.log("Draft cleanup:", error.message);
     }
 
+    const { data } = await supabase.auth.getSession();
+    setSession(data.session);
     setDocuments({});
     setPassword("");
-    setMode("login");
+    setMode("dashboard");
 
     Alert.alert(
       "Registration Submitted",
-      "Your captain profile and all 9 documents have been submitted. Your account is pending Admin verification."
+      "Your captain registration has been submitted. Admin verification is pending."
     );
   };
 
@@ -457,22 +400,20 @@ export default function App() {
     try {
       validateForm();
       setBusy(true);
-
       await saveDraftNow();
 
       const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
-          data: {
-            full_name: name.trim()
-          }
+          data: { full_name: name.trim() }
         }
       });
 
       if (error) throw error;
 
       if (data.session) {
+        setSession(data.session);
         await completeRegistration();
       } else {
         setPassword("");
@@ -480,14 +421,11 @@ export default function App() {
 
         Alert.alert(
           "Verify Your Email",
-          "Your account has been created. Open your email and confirm your email address. Then return to this app, enter your password again and tap LOGIN & COMPLETE UPLOAD. Your saved form details and selected photos will remain available."
+          "Confirm your email first. Then return here and login to complete registration."
         );
       }
     } catch (error) {
-      Alert.alert(
-        "Registration Error",
-        error.message || "Registration failed."
-      );
+      Alert.alert("Registration Error", error.message);
     } finally {
       setBusy(false);
     }
@@ -498,44 +436,69 @@ export default function App() {
 
     try {
       if (!email.trim() || !password) {
-        throw new Error(
-          "Enter your registered email and password."
-        );
+        throw new Error("Enter your registered email and password.");
       }
 
       setBusy(true);
 
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password
       });
 
       if (error) throw error;
 
-      await completeRegistration();
+      setSession(data.session);
+
+      const { data: captain, error: captainError } = await supabase
+        .from("captain_profiles")
+        .select("id")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (captainError) throw captainError;
+
+      if (captain) {
+        setMode("dashboard");
+      } else {
+        await completeRegistration();
+      }
     } catch (error) {
-      Alert.alert(
-        "Login / Upload Error",
-        error.message || "Unable to continue."
-      );
+      Alert.alert("Login Error", error.message);
     } finally {
       setBusy(false);
     }
   };
 
+  const logout = async () => {
+    try {
+      await supabase.auth.signOut();
+      setSession(null);
+      setPassword("");
+      setMode("login");
+    } catch (error) {
+      Alert.alert("Logout Error", error.message);
+    }
+  };
+
+  if (mode === "dashboard" && session) {
+    return (
+      <CaptainDashboard
+        session={session}
+        onLogout={logout}
+      />
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <StatusBar
-        backgroundColor="#102C3D"
-        barStyle="light-content"
-      />
+      <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
 
       <View style={styles.header}>
         <View>
           <Text style={styles.logo}>ZYVORA</Text>
           <Text style={styles.subtitle}>CAPTAIN PARTNER</Text>
         </View>
-
         <Text style={styles.badge}>CAPTAIN</Text>
       </View>
 
@@ -544,28 +507,14 @@ export default function App() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.heading}>
-          {mode === "register"
-            ? "Become a Captain"
-            : "Complete Your Registration"}
+          {mode === "register" ? "Become a Captain" : "Captain Login"}
         </Text>
 
         <Text style={styles.description}>
           {mode === "register"
             ? "Create your account and submit your documents for verification."
-            : "Sign in with your registered email and password to continue your registration."}
+            : "Sign in with your registered email and password."}
         </Text>
-
-        {mode === "login" && Object.keys(documents).length > 0 && (
-          <View style={styles.privacyBox}>
-            <Text style={styles.privacyTitle}>
-              Saved Registration Draft
-            </Text>
-            <Text style={styles.privacyText}>
-              Your selected photos and registration details are saved on this device.
-              Enter your password to continue.
-            </Text>
-          </View>
-        )}
 
         <Text style={styles.section}>01. Personal Details</Text>
 
@@ -607,107 +556,95 @@ export default function App() {
           onChangeText={setPassword}
         />
 
-        <Text style={styles.section}>02. Vehicle Details</Text>
+        {mode === "register" && (
+          <>
+            <Text style={styles.section}>02. Vehicle Details</Text>
 
-        <Text style={styles.label}>Vehicle Type *</Text>
+            <Text style={styles.label}>Vehicle Type *</Text>
 
-        <View style={styles.vehicleRow}>
-          {["Bike", "Auto", "Cab"].map((type) => (
-            <TouchableOpacity
-              key={type}
-              style={[
-                styles.vehicleButton,
-                vehicleType === type && styles.vehicleSelected
-              ]}
-              onPress={() => setVehicleType(type)}
-              disabled={busy}
-            >
-              <Text
-                style={
-                  vehicleType === type
-                    ? styles.selectedText
-                    : styles.vehicleText
-                }
-              >
-                {type}
+            <View style={styles.vehicleRow}>
+              {["Bike", "Auto", "Cab"].map((type) => (
+                <TouchableOpacity
+                  key={type}
+                  style={[
+                    styles.vehicleButton,
+                    vehicleType === type && styles.vehicleSelected
+                  ]}
+                  onPress={() => setVehicleType(type)}
+                  disabled={busy}
+                >
+                  <Text
+                    style={
+                      vehicleType === type
+                        ? styles.selectedText
+                        : styles.vehicleText
+                    }
+                  >
+                    {type}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.label}>Vehicle Registration Number *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Example: GJ01AB1234"
+              autoCapitalize="characters"
+              value={vehicleNumber}
+              onChangeText={setVehicleNumber}
+            />
+
+            <Text style={styles.label}>Driving Licence Number *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Enter licence number"
+              autoCapitalize="characters"
+              value={licenseNumber}
+              onChangeText={setLicenseNumber}
+            />
+
+            <Text style={styles.section}>03. Upload 9 Required Photos</Text>
+
+            {documentList.map((item, index) => (
+              <View style={styles.documentCard} key={item.key}>
+                <Text style={styles.documentTitle}>
+                  {index + 1}. {item.title}
+                </Text>
+
+                <Text style={styles.status}>
+                  {documents[item.key]
+                    ? "Photo saved on this device ✓"
+                    : "Photo not selected"}
+                </Text>
+
+                <TouchableOpacity
+                  style={styles.uploadButton}
+                  onPress={() => pickDocument(item)}
+                  disabled={busy}
+                >
+                  <Text style={styles.uploadText}>
+                    {documents[item.key]
+                      ? "CHANGE PHOTO"
+                      : item.camera ? "OPEN FRONT CAMERA" : "SELECT PHOTO"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+
+            <View style={styles.privacyBox}>
+              <Text style={styles.privacyTitle}>Private Document Storage</Text>
+              <Text style={styles.privacyText}>
+                Documents are submitted for Admin verification.
+                Do not use real identity documents until the app and
+                document access policies have been tested.
               </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <Text style={styles.label}>
-          Vehicle Registration Number *
-        </Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Example: GJ01AB1234"
-          autoCapitalize="characters"
-          value={vehicleNumber}
-          onChangeText={setVehicleNumber}
-        />
-
-        <Text style={styles.label}>
-          Driving Licence Number *
-        </Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Enter licence number"
-          autoCapitalize="characters"
-          value={licenseNumber}
-          onChangeText={setLicenseNumber}
-        />
-
-        <Text style={styles.section}>
-          03. Upload 9 Required Photos
-        </Text>
-
-        {documentList.map((item, index) => (
-          <View style={styles.documentCard} key={item.key}>
-            <Text style={styles.documentTitle}>
-              {index + 1}. {item.title}
-            </Text>
-
-            <Text style={styles.status}>
-              {documents[item.key]
-                ? "Photo saved on this device ✓"
-                : "Photo not selected"}
-            </Text>
-
-            <TouchableOpacity
-              style={styles.uploadButton}
-              onPress={() => pickDocument(item)}
-              disabled={busy}
-            >
-              <Text style={styles.uploadText}>
-                {documents[item.key]
-                  ? "CHANGE PHOTO"
-                  : item.camera
-                    ? "OPEN FRONT CAMERA"
-                    : "SELECT PHOTO"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        ))}
-
-        <View style={styles.privacyBox}>
-          <Text style={styles.privacyTitle}>
-            Private Document Security
-          </Text>
-
-          <Text style={styles.privacyText}>
-            Identity documents are uploaded to a private storage bucket.
-            They are not intended for public access. Only authorized
-            account access should be permitted.
-          </Text>
-        </View>
+            </View>
+          </>
+        )}
 
         <TouchableOpacity
-          style={[
-            styles.submitButton,
-            busy && styles.disabledButton
-          ]}
+          style={[styles.submitButton, busy && styles.disabledButton]}
           onPress={mode === "register" ? register : loginAndContinue}
           disabled={busy || !draftLoaded}
         >
@@ -717,7 +654,7 @@ export default function App() {
             <Text style={styles.submitText}>
               {mode === "register"
                 ? "CREATE ACCOUNT & SUBMIT"
-                : "LOGIN & COMPLETE UPLOAD"}
+                : "LOGIN"}
             </Text>
           )}
         </TouchableOpacity>
@@ -726,11 +663,9 @@ export default function App() {
           style={styles.modeButton}
           disabled={busy}
           onPress={() => {
-            const nextMode = mode === "register" ? "login" : "register";
-            if (nextMode === "register") {
-              setDraftEnabled(true);
-            }
-            setMode(nextMode);
+            const next = mode === "register" ? "login" : "register";
+            if (next === "register") setDraftEnabled(true);
+            setMode(next);
           }}
         >
           <Text style={styles.modeText}>
@@ -749,10 +684,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F3F6FA"
-  },
+  container: { flex: 1, backgroundColor: "#F3F6FA" },
   header: {
     backgroundColor: "#102C3D",
     paddingHorizontal: 21,
@@ -768,11 +700,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 3
   },
-  subtitle: {
-    color: "#9DDCD4",
-    fontSize: 11,
-    marginTop: 5
-  },
+  subtitle: { color: "#9DDCD4", fontSize: 11, marginTop: 5 },
   badge: {
     backgroundColor: "#DDF6F0",
     color: "#087F73",
@@ -780,10 +708,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     fontWeight: "900"
   },
-  content: {
-    padding: 19,
-    paddingBottom: 45
-  },
+  content: { padding: 19, paddingBottom: 45 },
   heading: {
     color: "#172B3B",
     fontSize: 25,
@@ -818,11 +743,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#172B3B"
   },
-  vehicleRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 10
-  },
+  vehicleRow: { flexDirection: "row", gap: 10, marginTop: 10 },
   vehicleButton: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -832,18 +753,9 @@ const styles = StyleSheet.create({
     padding: 14,
     alignItems: "center"
   },
-  vehicleSelected: {
-    backgroundColor: "#DDF6F0",
-    borderColor: "#12A58F"
-  },
-  vehicleText: {
-    color: "#526170",
-    fontWeight: "800"
-  },
-  selectedText: {
-    color: "#087F73",
-    fontWeight: "900"
-  },
+  vehicleSelected: { backgroundColor: "#DDF6F0", borderColor: "#12A58F" },
+  vehicleText: { color: "#526170", fontWeight: "800" },
+  selectedText: { color: "#087F73", fontWeight: "900" },
   documentCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
@@ -852,16 +764,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8ED"
   },
-  documentTitle: {
-    color: "#26394A",
-    fontSize: 14,
-    fontWeight: "800"
-  },
-  status: {
-    color: "#82909E",
-    fontSize: 12,
-    marginTop: 7
-  },
+  documentTitle: { color: "#26394A", fontSize: 14, fontWeight: "800" },
+  status: { color: "#82909E", fontSize: 12, marginTop: 7 },
   uploadButton: {
     backgroundColor: "#102C3D",
     borderRadius: 9,
@@ -869,22 +773,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 12
   },
-  uploadText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "900"
-  },
+  uploadText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   privacyBox: {
     backgroundColor: "#E8F5F2",
     borderRadius: 12,
     padding: 15,
     marginTop: 22
   },
-  privacyTitle: {
-    color: "#087F73",
-    fontWeight: "900",
-    fontSize: 14
-  },
+  privacyTitle: { color: "#087F73", fontWeight: "900", fontSize: 14 },
   privacyText: {
     color: "#526B69",
     fontSize: 12,
@@ -898,22 +794,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 22
   },
-  disabledButton: {
-    opacity: 0.6
-  },
-  submitText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "900"
-  },
-  modeButton: {
-    alignItems: "center",
-    padding: 16
-  },
-  modeText: {
-    color: "#087F73",
-    fontWeight: "800"
-  },
+  disabledButton: { opacity: 0.6 },
+  submitText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
+  modeButton: { alignItems: "center", padding: 16 },
+  modeText: { color: "#087F73", fontWeight: "800" },
   footer: {
     color: "#9AA5AF",
     fontSize: 11,
