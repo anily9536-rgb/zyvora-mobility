@@ -685,6 +685,47 @@ export default function App() {
     };
   }, [session, active]);
 
+  // Support Management - Update Ticket Status
+  async function updateSupportTicket(ticketId, newStatus) {
+    const allowedStatuses = ["open", "in_progress", "closed"];
+
+    if (!allowedStatuses.includes(newStatus)) return;
+
+    if (!window.confirm(
+      `Is support ticket ka status ${newStatus.toUpperCase()} karna hai?`
+    )) return;
+
+    setUpdatingTicket(ticketId);
+    setSupportError("");
+
+    const { error } = await supabase
+      .from("support_tickets")
+      .update({ status: newStatus })
+      .eq("id", ticketId);
+
+    if (error) {
+      setSupportError(error.message);
+      setUpdatingTicket(null);
+      return;
+    }
+
+    setSupportTickets((previous) =>
+      previous.map((ticket) =>
+        ticket.id === ticketId
+          ? { ...ticket, status: newStatus }
+          : ticket
+      )
+    );
+
+    setSelectedTicket((previous) =>
+      previous?.id === ticketId
+        ? { ...previous, status: newStatus }
+        : previous
+    );
+
+    setUpdatingTicket(null);
+  }
+
   // Document review
   async function reviewDocument(documentId, newStatus) {
     const note = documentNotes[documentId] || "";
