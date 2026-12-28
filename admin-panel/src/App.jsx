@@ -1718,6 +1718,278 @@ export default function App() {
           </section>
         )}
 
+        {/* SUPPORT MANAGEMENT */}
+        {active === "support" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Support Management</h2>
+                <p>Manage customer support tickets and complaints.</p>
+              </div>
+              <strong>{supportTickets.length} Total Tickets</strong>
+            </div>
+
+            {/* Support Summary */}
+            <div style={summaryGridStyle}>
+              <div style={summaryCardStyle}>
+                <strong>{supportTickets.length}</strong>
+                <span>Total Tickets</span>
+              </div>
+
+              <div style={summaryCardStyle}>
+                <strong>
+                  {supportTickets.filter((t) => t.status === "open").length}
+                </strong>
+                <span>Open</span>
+              </div>
+
+              <div style={summaryCardStyle}>
+                <strong>
+                  {supportTickets.filter((t) => t.status === "in_progress").length}
+                </strong>
+                <span>In Progress</span>
+              </div>
+
+              <div style={summaryCardStyle}>
+                <strong>
+                  {supportTickets.filter((t) => t.status === "closed").length}
+                </strong>
+                <span>Closed</span>
+              </div>
+            </div>
+
+            {/* Search and Filter */}
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 10,
+              margin: "18px 0"
+            }}>
+              <input
+                type="search"
+                value={supportSearch}
+                onChange={(event) => setSupportSearch(event.target.value)}
+                placeholder="Search ticket, customer, phone or ride..."
+                style={{ ...inputStyle, flex: "1 1 240px" }}
+              />
+
+              <select
+                value={supportStatusFilter}
+                onChange={(event) => setSupportStatusFilter(event.target.value)}
+                style={{ ...inputStyle, flex: "0 1 180px" }}
+              >
+                <option value="all">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="in_progress">In Progress</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+
+            {supportLoading && <p>Loading support tickets...</p>}
+
+            {supportError && (
+              <div style={errorStyle}>
+                Support Error: {supportError}
+              </div>
+            )}
+
+            {!supportLoading && !supportError && (
+              <>
+                <p style={{ color: "#64748b", fontSize: 13 }}>
+                  Showing {filteredSupportTickets.length} of {supportTickets.length} tickets.
+                </p>
+
+                {filteredSupportTickets.length === 0 ? (
+                  <div className="empty-state">
+                    <h3>No Support Tickets Found</h3>
+                    <p>Customer support tickets will appear here.</p>
+                  </div>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={tableStyle}>
+                      <thead>
+                        <tr>
+                          <th style={cellStyle}>Ticket ID</th>
+                          <th style={cellStyle}>Customer</th>
+                          <th style={cellStyle}>Subject</th>
+                          <th style={cellStyle}>Status</th>
+                          <th style={cellStyle}>Date</th>
+                          <th style={cellStyle}>Action</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {filteredSupportTickets.map((ticket) => (
+                          <tr key={ticket.id}>
+                            <td style={cellStyle}>
+                              {ticket.id.slice(0, 8)}...
+                            </td>
+
+                            <td style={cellStyle}>
+                              {ticket.user?.full_name || "Unknown"}
+                              <br />
+                              <small>{ticket.user?.phone || "—"}</small>
+                            </td>
+
+                            <td style={cellStyle}>
+                              {ticket.subject || "—"}
+                            </td>
+
+                            <td style={cellStyle}>
+                              <strong style={{
+                                color: statusColor(ticket.status)
+                              }}>
+                                {(ticket.status || "unknown")
+                                  .replace("_", " ")
+                                  .toUpperCase()}
+                              </strong>
+                            </td>
+
+                            <td style={cellStyle}>
+                              {dateTime(ticket.created_at)}
+                            </td>
+
+                            <td style={cellStyle}>
+                              <button
+                                className="outline-button"
+                                onClick={() => setSelectedTicket(ticket)}
+                              >
+                                Details
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Selected Ticket Details */}
+            {selectedTicket && (
+              <div style={detailCardStyle}>
+                <div style={sectionTitleStyle}>
+                  <h3>Support Ticket Details</h3>
+
+                  <button
+                    className="outline-button"
+                    onClick={() => setSelectedTicket(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <p>
+                  <strong>Ticket ID:</strong> {selectedTicket.id}
+                </p>
+
+                <p>
+                  <strong>Customer:</strong>{" "}
+                  {selectedTicket.user?.full_name || "Unknown"}
+                </p>
+
+                <p>
+                  <strong>Phone:</strong>{" "}
+                  {selectedTicket.user?.phone || "—"}
+                </p>
+
+                <p>
+                  <strong>Email:</strong>{" "}
+                  {selectedTicket.user?.email || "—"}
+                </p>
+
+                <p>
+                  <strong>Role:</strong>{" "}
+                  {selectedTicket.user?.role || "—"}
+                </p>
+
+                <p>
+                  <strong>Ride ID:</strong>{" "}
+                  {selectedTicket.ride_id || "Not linked"}
+                </p>
+
+                <p>
+                  <strong>Subject:</strong> {selectedTicket.subject}
+                </p>
+
+                <div style={{
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 10,
+                  padding: 14,
+                  margin: "14px 0"
+                }}>
+                  <strong>Customer Message</strong>
+                  <p style={{
+                    whiteSpace: "pre-wrap",
+                    lineHeight: 1.6
+                  }}>
+                    {selectedTicket.message}
+                  </p>
+                </div>
+
+                <p>
+                  <strong>Created:</strong>{" "}
+                  {dateTime(selectedTicket.created_at)}
+                </p>
+
+                <p>
+                  <strong>Current Status:</strong>{" "}
+                  <span style={{
+                    color: statusColor(selectedTicket.status)
+                  }}>
+                    {(selectedTicket.status || "unknown")
+                      .replace("_", " ")
+                      .toUpperCase()}
+                  </span>
+                </p>
+
+                <div style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 10,
+                  marginTop: 18
+                }}>
+                  <button
+                    className="outline-button"
+                    disabled={updatingTicket === selectedTicket.id}
+                    onClick={() =>
+                      updateSupportTicket(selectedTicket.id, "open")
+                    }
+                  >
+                    Open
+                  </button>
+
+                  <button
+                    className="outline-button"
+                    disabled={updatingTicket === selectedTicket.id}
+                    onClick={() =>
+                      updateSupportTicket(selectedTicket.id, "in_progress")
+                    }
+                  >
+                    In Progress
+                  </button>
+
+                  <button
+                    className="outline-button"
+                    disabled={updatingTicket === selectedTicket.id}
+                    onClick={() =>
+                      updateSupportTicket(selectedTicket.id, "closed")
+                    }
+                  >
+                    Close Ticket
+                  </button>
+                </div>
+
+                {updatingTicket === selectedTicket.id && (
+                  <p>Updating ticket status...</p>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
         {active === "payments" && (
           <section className="content-card">
             <div className="section-title">
