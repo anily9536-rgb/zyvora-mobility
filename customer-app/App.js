@@ -118,7 +118,7 @@ export default function App() {
     return () => clearInterval(interval);
   }, [session?.user?.id, loadRides]);
 
-  // Customer Support - Load Tickets and Replies
+    // Customer Support - Auto Refresh Tickets and Replies
   useEffect(() => {
     const userId = session?.user?.id;
 
@@ -130,9 +130,10 @@ export default function App() {
 
     let cancelled = false;
 
-    async function loadCustomerSupport() {
-      setSupportLoading(true);
-      setSupportError("");
+    async function loadCustomerSupport(silent = false) {
+      if (!silent) {
+        setSupportLoading(true);
+      }
 
       const { data: tickets, error: ticketError } = await supabase
         .from("support_tickets")
@@ -144,7 +145,7 @@ export default function App() {
 
       if (ticketError) {
         setSupportError(ticketError.message);
-        setSupportLoading(false);
+        if (!silent) setSupportLoading(false);
         return;
       }
 
@@ -152,7 +153,7 @@ export default function App() {
 
       if (!tickets || tickets.length === 0) {
         setSupportReplies({});
-        setSupportLoading(false);
+        if (!silent) setSupportLoading(false);
         return;
       }
 
@@ -175,19 +176,28 @@ export default function App() {
           if (!replyMap[reply.ticket_id]) {
             replyMap[reply.ticket_id] = [];
           }
+
           replyMap[reply.ticket_id].push(reply);
         });
 
         setSupportReplies(replyMap);
+        setSupportError("");
       }
 
-      setSupportLoading(false);
+      if (!silent) {
+        setSupportLoading(false);
+      }
     }
 
     loadCustomerSupport();
 
+    const supportInterval = setInterval(() => {
+      loadCustomerSupport(true);
+    }, 8000);
+
     return () => {
       cancelled = true;
+      clearInterval(supportInterval);
     };
   }, [session?.user?.id]);
 // Customer Support - Send Ticket
