@@ -118,6 +118,79 @@ export default function App() {
     return () => clearInterval(interval);
   }, [session?.user?.id, loadRides]);
 
+  // Customer Support - Load Tickets and Replies
+  useEffect(() => {
+    const userId = session?.user?.id;
+
+    if (!userId) {
+      setSupportTickets([]);
+      setSupportReplies({});
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadCustomerSupport() {
+      setSupportLoading(true);
+      setSupportError("");
+
+      const { data: tickets, error: ticketError } = await supabase
+        .from("support_tickets")
+        .select("id, subject, message, status, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+
+      if (cancelled) return;
+
+      if (ticketError) {
+        setSupportError(ticketError.message);
+        setSupportLoading(false);
+        return;
+      }
+
+      setSupportTickets(tickets || []);
+
+      if (!tickets || tickets.length === 0) {
+        setSupportReplies({});
+        setSupportLoading(false);
+        return;
+      }
+
+      const ticketIds = tickets.map((ticket) => ticket.id);
+
+      const { data: replies, error: replyError } = await supabase
+        .from("support_replies")
+        .select("id, ticket_id, message, created_at")
+        .in("ticket_id", ticketIds)
+        .order("created_at", { ascending: true });
+
+      if (cancelled) return;
+
+      if (replyError) {
+        setSupportError(replyError.message);
+      } else {
+        const replyMap = {};
+
+        (replies || []).forEach((reply) => {
+          if (!replyMap[reply.ticket_id]) {
+            replyMap[reply.ticket_id] = [];
+          }
+          replyMap[reply.ticket_id].push(reply);
+        });
+
+        setSupportReplies(replyMap);
+      }
+
+      setSupportLoading(false);
+    }
+
+    loadCustomerSupport();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id]);
+
   async function authenticate() {
     if (busy) return;
 
