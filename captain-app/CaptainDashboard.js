@@ -22,6 +22,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [withdrawUpi, setWithdrawUpi] = useState("");
   const [withdrawBusy, setWithdrawBusy] = useState(false);
     const [withdrawalHistory, setWithdrawalHistory] = useState([]);
+ const [walletTransactions, setWalletTransactions] = useState([]);
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -76,6 +77,17 @@ const [captainReviews, setCaptainReviews] = useState([]);
       if (withdrawalError) throw withdrawalError;
 
       setWithdrawalHistory(withdrawalData || []);
+            const { data: transactionData, error: transactionError } =
+        await supabase
+          .from("captain_wallet_transactions")
+          .select("id, entry_type, amount, reference_id, description, created_at")
+          .eq("captain_id", captainId)
+          .order("created_at", { ascending: false })
+          .limit(30);
+
+      if (transactionError) throw transactionError;
+
+      setWalletTransactions(transactionData || []);
       setWalletLoading(false);
       if (captain.verification_status !== "approved") {
         setCurrentRide(null);
