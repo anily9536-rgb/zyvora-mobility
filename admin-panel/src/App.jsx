@@ -731,6 +731,39 @@ export default function App() {
     };
   }, [session, selectedTicket?.id]);
 
+  // Support Management - Send Reply
+  async function sendSupportReply() {
+    const message = replyMessage.trim();
+
+    if (!selectedTicket?.id || !message || !session?.user?.id) {
+      setReplyError("Please enter a reply message.");
+      return;
+    }
+
+    setSendingReply(true);
+    setReplyError("");
+
+    const { data, error } = await supabase
+      .from("support_replies")
+      .insert({
+        ticket_id: selectedTicket.id,
+        admin_id: session.user.id,
+        message
+      })
+      .select("id, ticket_id, admin_id, message, created_at")
+      .single();
+
+    if (error) {
+      setReplyError(error.message);
+      setSendingReply(false);
+      return;
+    }
+
+    setSupportReplies((previous) => [...previous, data]);
+    setReplyMessage("");
+    setSendingReply(false);
+  }
+
   // Support Management - Update Ticket Status
   async function updateSupportTicket(ticketId, newStatus) {
     const allowedStatuses = ["open", "in_progress", "closed"];
