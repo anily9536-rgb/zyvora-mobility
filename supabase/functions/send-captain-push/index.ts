@@ -78,19 +78,26 @@ Deno.serve(async (req) => {
       return json({ error: "Invalid notification details" }, 400);
     }
 
+    
     const { data: tokens, error: tokenError } = await adminClient
       .from("captain_push_tokens")
-      .select("expo_push_token")
+      .select("captain_id, expo_push_token")
       .in("captain_id", captainIds)
       .eq("is_active", true);
 
     if (tokenError) throw tokenError;
 
-    const uniqueTokens = [
-      ...new Set((tokens || []).map((item) => item.expo_push_token))
-    ].filter((token) => token.startsWith("ExponentPushToken["));
+    const uniqueTokenRows = Array.from(
+      new Map(
+        (tokens || [])
+          .filter((item) =>
+            item.expo_push_token.startsWith("ExponentPushToken[")
+          )
+          .map((item) => [item.expo_push_token, item])
+      ).values()
+    );
 
-    if (uniqueTokens.length === 0) {
+    if (uniqueTokenRows.length === 0) {
       return json({
         success: true,
         sent: 0,
@@ -98,8 +105,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const messages = uniqueTokens.map((to) => ({
-      to,
+    const messages = uniqueTokenRows.map((item) => ({
+      to: item.expo_push_token,
       sound: "default",
       title,
       body: message,
@@ -131,6 +138,29 @@ Deno.serve(async (req) => {
       tickets.push(...(result.data || []));
     }
 
+    const receiptRows = tickets
+      .map((ticket, index) => {
+        if (!ticket.id || ticket.status !== "ok") return null;
+
+        return {
+          ticket_id: ticket.id,
+          captain_id: uniqueTokenRows[index].captain_id,
+          expo_push_token: uniqueTokenRows[index].expo_push_token,
+          status: "pending"
+        };
+      })
+      .filter((item) => item !== null);
+
+    let receiptSaveError = null;
+
+    if (receiptRows.length > 0) {
+      const { error } = await adminClient
+        .from("captain_push_receipts")
+        .upsert(receiptRows, { onConflict: "ticket_id" });
+
+      if (error) receiptSaveError = error.message;
+    }
+
     const accepted = tickets.filter(
       (ticket) => ticket.status === "ok"
     ).length;
@@ -138,9 +168,12 @@ Deno.serve(async (req) => {
     return json({
       success: true,
       sent: accepted,
-      attempted: uniqueTokens.length,
+      attempted: uniqueTokenRows.length,
+      receipts_saved: receiptRows.length,
+      receipt_warning: receiptSaveError,
       tickets
     });
+
   } catch (error) {
     return json({
       error: error instanceof Error ? error.message : "Push delivery failed"
