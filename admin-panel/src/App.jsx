@@ -2469,7 +2469,99 @@ export default function App() {
             )}
           </section>
         )}
+        {active === "fares" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Fare Management</h2>
+                <p>Bike, Auto aur Cab ka kiraya manage karein.</p>
+              </div>
+            </div>
 
+            {faresLoading && <p>Loading fare settings...</p>}
+
+            {faresError && (
+              <p style={{ color: "red" }}>{faresError}</p>
+            )}
+
+            {!faresLoading && faresSettings.length === 0 && (
+              <p>Fare settings nahi mili.</p>
+            )}
+
+            {fareSettings.map((fare, index) => (
+              <div
+                key={fare.ride_type}
+                style={{
+                  border: "1px solid #dbe3ed",
+                  borderRadius: 10,
+                  padding: 15,
+                  marginTop: 12
+                }}
+              >
+                <h3>{fare.ride_type}</h3>
+
+                <label>Base Fare (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={fare.base_fare}
+                  onChange={(e) => {
+                    const updated = [...fareSettings];
+                    updated[index] = {
+                      ...updated[index],
+                      base_fare: e.target.value
+                    };
+                    setFareSettings(updated);
+                  }}
+                />
+
+                <label>Per KM Fare (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={fare.per_km_fare}
+                  onChange={(e) => {
+                    const updated = [...fareSettings];
+                    updated[index] = {
+                      ...updated[index],
+                      per_km_fare: e.target.value
+                    };
+                    setFareSettings(updated);
+                  }}
+                />
+
+                <label>Minimum Fare (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={fare.minimum_fare}
+                  onChange={(e) => {
+                    const updated = [...fareSettings];
+                    updated[index] = {
+                      ...updated[index],
+                      minimum_fare: e.target.value
+                    };
+                    setFareSettings(updated);
+                  }}
+                />
+              </div>
+            ))}
+
+            {!faresLoading && fareSettings.length > 0 && (
+              <button
+                className="primary-button"
+                onClick={saveFareSettings}
+                disabled={faresSaving}
+                style={{ marginTop: 18 }}
+              >
+                {faresSaving ? "Saving..." : "Save Fare Settings"}
+              </button>
+            )}
+          </section>
+        )}
         {active === "payments" && (
           <section className="content-card">
             <div className="section-title">
