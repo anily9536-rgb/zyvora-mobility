@@ -5,7 +5,7 @@ import {
   ActivityIndicator, Alert, StyleSheet, RefreshControl
 } from "react-native";
 import { supabase } from "./supabase";
-
+import * as Location from "expo-location";
 export default function CaptainDashboard({ session, onLogout }) {
   const [profile, setProfile] = useState(null);
   const [rides, setRides] = useState([]);
@@ -70,7 +70,74 @@ export default function CaptainDashboard({ session, onLogout }) {
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+  // ZYVORA Captain Live GPS Tracking
+  useEffect(() => {
+    let locationSubscription = null;
+    let cancelled = false;
 
+    async function startLocationTracking() {
+      if (
+        !captainId ||
+        !profile?.is_online ||
+        profile?.verification_status !== "approved"
+      ) {
+        return;
+      }
+
+      try {
+        const { status } =
+          await Location.requestForegroundPermissionsAsync();
+
+        if (status !== "granted" || cancelled) {
+          console.log("Captain GPS permission not granted");
+          return;
+        }
+
+        locationSubscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 5000,
+            distanceInterval: 10,
+          },
+          async (location) => {
+            if (cancelled) return;
+
+            try {
+              const { error } = await supabase.rpc(
+                "captain_update_location",
+                {
+                  p_latitude: location.coords.latitude,
+                  p_longitude: location.coords.longitude,
+                }
+              );
+
+              if (error) {
+                console.log("GPS update error:", error.message);
+              }
+            } catch (error) {
+              console.log("GPS tracking error:", error.message);
+            }
+          }
+        );
+      } catch (error) {
+        console.log("GPS start error:", error.message);
+      }
+    }
+
+    startLocationTracking();
+
+    return () => {
+      cancelled = true;
+
+      if (locationSubscription) {
+        locationSubscription.remove();
+      }
+    };
+  }, [
+    captainId,
+    profile?.is_online,
+    profile?.verification_status,
+  ]);
   const refresh = () => {
     setRefreshing(true);
     loadDashboard();
