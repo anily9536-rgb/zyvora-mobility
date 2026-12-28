@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Linking,
   RefreshControl
 } from "react-native";
 import { supabase } from "./supabase";
