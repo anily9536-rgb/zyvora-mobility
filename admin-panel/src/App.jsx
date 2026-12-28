@@ -102,6 +102,16 @@ export default function App() {
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
   const [selectedPayment, setSelectedPayment] = useState(null);
+  
+  // Support Management
+  const [supportTickets, setSupportTickets] = useState([]);
+  const [supportLoading, setSupportLoading] = useState(false);
+  const [supportError, setSupportError] = useState("");
+  const [supportSearch, setSupportSearch] = useState("");
+  const [supportStatusFilter, setSupportStatusFilter] = useState("all");
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [updatingTicket, setUpdatingTicket] = useState(null);
+
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
