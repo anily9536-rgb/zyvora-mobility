@@ -111,6 +111,7 @@ export default function App() {
   const [fareSettings, setFareSettings] = useState([]);
   const [faresLoading, setFaresLoading] = useState(false);
   const [faresError, setFaresError] = useState("");
+    const [faresSaving, setFaresSaving] = useState(false);
     // Captain Withdrawal Management
   const [captainWithdrawals, setCaptainWithdrawals] = useState([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
