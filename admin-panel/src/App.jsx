@@ -821,7 +821,30 @@ export default function App() {
     setNotificationSending(false);
   }
 
+  async function checkCaptainPushReceipts() {
+    setReceiptChecking(true);
+    setReceiptError("");
+    setReceiptResult(null);
 
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke(
+        "check-captain-push-receipts",
+        { body: {} }
+      );
+
+      if (invokeError) {
+        setReceiptError(invokeError.message);
+      } else if (!data?.success) {
+        setReceiptError(data?.error || "Receipt check was unsuccessful.");
+      } else {
+        setReceiptResult(data);
+      }
+    } catch (error) {
+      setReceiptError(error instanceof Error ? error.message : "Receipt check failed.");
+    } finally {
+      setReceiptChecking(false);
+    }
+  }
   // Support Management - Load Tickets
   useEffect(() => {
     if (!session || active !== "support") return;
