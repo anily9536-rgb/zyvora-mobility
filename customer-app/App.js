@@ -1,6 +1,5 @@
 
 import React, { useEffect, useState, useCallback } from "react";
-import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -1525,15 +1524,7 @@ setDestination("");
 
                   <Text style={styles.historyText}>
                     Longitude: {captainLocations[ride.id].longitude}
-                  </Text>
-
-                  <CaptainLiveMap location={captainLocations[ride.id]} />
-                    <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
-                      VIEW CAPTAIN ON MAP
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+                  </Text
 
               {ride.estimated_fare != null && (
                 <Text style={styles.fare}>
