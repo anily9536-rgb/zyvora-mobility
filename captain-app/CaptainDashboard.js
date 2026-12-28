@@ -21,6 +21,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
     const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawUpi, setWithdrawUpi] = useState("");
   const [withdrawBusy, setWithdrawBusy] = useState(false);
+    const [withdrawalHistory, setWithdrawalHistory] = useState([]);
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -64,7 +65,17 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setCaptainWallet(
         Array.isArray(walletData) ? walletData[0] || null : walletData
       );
+      const { data: withdrawalData, error: withdrawalError } =
+        await supabase
+          .from("captain_withdrawals")
+          .select("id, amount, status, payout_address, admin_note, transfer_reference, requested_at, reviewed_at")
+          .eq("captain_id", captainId)
+          .order("requested_at", { ascending: false })
+          .limit(10);
 
+      if (withdrawalError) throw withdrawalError;
+
+      setWithdrawalHistory(withdrawalData || []);
       setWalletLoading(false);
       if (captain.verification_status !== "approved") {
         setCurrentRide(null);
@@ -552,7 +563,63 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
             <Text style={styles.muted}>
               Withdrawal requests require Admin approval.
-            </Text>
+                       <View style={{
+              borderTopWidth: 1,
+              borderTopColor: "#E5E7EB",
+              marginTop: 18,
+              paddingTop: 14
+            }}>
+              <Text style={styles.cardLabel}>WITHDRAWAL HISTORY</Text>
+
+              {withdrawalHistory.length === 0 ? (
+                <Text style={styles.muted}>
+                  No withdrawal requests yet.
+                </Text>
+              ) : (
+                withdrawalHistory.map((item) => (
+                  <View
+                    key={item.id}
+                    style={{
+                      backgroundColor: "#F3F6FA",
+                      padding: 12,
+                      borderRadius: 10,
+                      marginTop: 10
+                    }}
+                  >
+                    <Text style={styles.vehicle}>
+                      ₹{Number(item.amount || 0).toFixed(2)}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      Status: {String(item.status || "pending").toUpperCase()}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      UPI: {item.payout_address || "-"}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      Requested: {item.requested_at
+                        ? new Date(item.requested_at).toLocaleDateString("en-IN")
+                        : "-"}
+                    </Text>
+
+                    {item.transfer_reference ? (
+                      <Text style={styles.muted}>
+                        Transfer Ref: {item.transfer_reference}
+                      </Text>
+                    ) : null}
+
+                    {item.admin_note ? (
+                      <Text style={styles.muted}>
+                        Admin Note: {item.admin_note}
+                      </Text>
+                    ) : null}
+                  </View>
+                ))
+              )}
+            </View>
+                </Text>
           </View>
         </View>
         <View style={styles.card}>
