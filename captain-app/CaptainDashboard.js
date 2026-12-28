@@ -15,7 +15,7 @@ export default function CaptainDashboard({ session, onLogout }) {
   const [busy, setBusy] = useState(false);
 
 const [captainReviews, setCaptainReviews] = useState([]);
-
+  const [captainEarnings, setCaptainEarnings] = useState(null);
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -41,7 +41,14 @@ const [captainReviews, setCaptainReviews] = useState([]);
       if (reviewError) throw reviewError;
 
       setCaptainReviews(reviewData || []);
+      const { data: earningsData, error: earningsError } =
+        await supabase.rpc("captain_get_my_earnings");
 
+      if (earningsError) throw earningsError;
+
+      setCaptainEarnings(
+        Array.isArray(earningsData) ? earningsData[0] || null : earningsData
+      );
       if (captain.verification_status !== "approved") {
         setCurrentRide(null);
         setRides([]);
