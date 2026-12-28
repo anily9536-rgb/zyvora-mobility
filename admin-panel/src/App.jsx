@@ -12,17 +12,23 @@ const menuItems = [
   { id: "settings", label: "Settings", icon: "⚙" }
 ];
 
-const stats = [
+const initialStats = [
   { label: "Total Customers", value: "0", note: "Registered customers", icon: "♙" },
   { label: "Total Captains", value: "0", note: "Registered captains", icon: "♧" },
   { label: "Total Rides", value: "0", note: "All bookings", icon: "↗" },
-  { label: "Total Revenue", value: "₹0", note: "Platform revenue", icon: "₹" }
+  { label: "Total Revenue", value: "₹0", note: "Paid payments", icon: "₹" }
 ];
 
 const isConfigured = Boolean(
   import.meta.env.VITE_SUPABASE_URL &&
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 );
+
+const money = (amount) =>
+  "₹" + Number(amount || 0).toLocaleString("en-IN");
+
+const dateTime = (value) =>
+  value ? new Date(value).toLocaleString("en-IN") : "—";
 
 export default function App() {
   const [active, setActive] = useState("overview");
@@ -32,6 +38,11 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [dashboardStats, setDashboardStats] = useState(initialStats);
+  const [recentRides, setRecentRides] = useState([]);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState("");
 
   const current = menuItems.find((item) => item.id === active);
 
@@ -51,7 +62,11 @@ export default function App() {
     if (profileError || data?.role !== "admin") {
       await supabase.auth.signOut();
       setSession(null);
-      setError("Is account ko ZYVORA Admin access nahi mila hai.");
+      setError(
+        profileError
+          ? "Admin permission verify nahi ho paya: " + profileError.message
+          : "Is account ko ZYVORA Admin access nahi mila hai."
+      );
       setChecking(false);
       return false;
     }
@@ -71,11 +86,18 @@ export default function App() {
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
+      const { data, error: sessionError } =
+        await supabase.auth.getSession();
 
-      if (activeEffect) {
-        await verifyAdmin(data.session);
+      if (!activeEffect) return;
+
+      if (sessionError) {
+        setError(sessionError.message);
+        setChecking(false);
+        return;
       }
+
+      await verifyAdmin(data.session);
     }
 
     loadSession();
@@ -96,12 +118,101 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!session) return;
+
+    let cancelled = false;
+
+    async function loadDashboard() {
+      setDashboardLoading(true);
+      setDashboardError("");
+
+      const [customers, captains, rides, payments, recent] =
+        await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id", { count: "exact", head: true })
+            .eq("role", "customer"),
+
+          supabase
+            .from("captain_profiles")
+            .select("id", { count: "exact", head: true }),
+
+          supabase
+            .from("rides")
+            .select("id", { count: "exact", head: true }),
+
+          supabase
+            .from("payments")
+            .select("amount")
+            .eq("payment_status", "paid"),
+
+          supabase
+            .from("rides")
+            .select(
+              "id, ride_type, pickup_address, drop_address, status, estimated_fare, final_fare, requested_at"
+            )
+            .order("requested_at", { ascending: false })
+            .limit(5)
+        ]);
+
+      if (cancelled) return;
+
+      const failed = [
+        customers,
+        captains,
+        rides,
+        payments,
+        recent
+      ].find((result) => result.error);
+
+      if (failed) {
+        setDashboardError(failed.error.message);
+        setDashboardLoading(false);
+        return;
+      }
+
+      const revenue = (payments.data || []).reduce(
+        (total, payment) => total + Number(payment.amount || 0),
+        0
+      );
+
+      setDashboardStats([
+        {
+          ...initialStats[0],
+          value: String(customers.count ?? 0)
+        },
+        {
+          ...initialStats[1],
+          value: String(captains.count ?? 0)
+        },
+        {
+          ...initialStats[2],
+          value: String(rides.count ?? 0)
+        },
+        {
+          ...initialStats[3],
+          value: money(revenue)
+        }
+      ]);
+
+      setRecentRides(recent.data || []);
+      setDashboardLoading(false);
+    }
+
+    loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
   async function handleLogin(event) {
     event.preventDefault();
     setError("");
 
     if (!isConfigured) {
-      setError("Supabase configuration abhi complete nahi hai.");
+      setError("Supabase configuration complete nahi hai.");
       return;
     }
 
@@ -138,6 +249,8 @@ export default function App() {
     setSession(null);
     setPassword("");
     setActive("overview");
+    setRecentRides([]);
+    setDashboardStats(initialStats);
   }
 
   if (checking) {
@@ -154,6 +267,7 @@ export default function App() {
       <div style={loginPageStyle}>
         <form onSubmit={handleLogin} style={loginCardStyle}>
           <div style={logoStyle}>Z</div>
+
           <h1 style={{ margin: "12px 0 4px" }}>ZYVORA</h1>
           <p style={{ color: "#64748b", marginTop: 0 }}>
             ADMIN PANEL
@@ -166,7 +280,7 @@ export default function App() {
 
           {!isConfigured && (
             <div style={warningStyle}>
-              Supabase URL aur Publishable Key configure karna abhi baaki hai.
+              Supabase URL aur Publishable Key configure karna baaki hai.
             </div>
           )}
 
@@ -230,7 +344,9 @@ export default function App() {
           {menuItems.map((item) => (
             <button
               key={item.id}
-              className={`menu-item ${active === item.id ? "active" : ""}`}
+              className={`menu-item ${
+                active === item.id ? "active" : ""
+              }`}
               onClick={() => setActive(item.id)}
             >
               <span className="menu-icon">{item.icon}</span>
@@ -260,7 +376,11 @@ export default function App() {
               <span className="status-dot"></span>
               Admin Signed In
             </span>
-            <button className="outline-button" onClick={handleLogout}>
+
+            <button
+              className="outline-button"
+              onClick={handleLogout}
+            >
               Logout
             </button>
           </div>
@@ -276,13 +396,24 @@ export default function App() {
               <div className="welcome-symbol">Z</div>
             </section>
 
+            {dashboardLoading && (
+              <p>Loading live dashboard data...</p>
+            )}
+
+            {dashboardError && (
+              <div style={errorStyle}>
+                Dashboard data error: {dashboardError}
+              </div>
+            )}
+
             <section className="stats-grid">
-              {stats.map((stat) => (
+              {dashboardStats.map((stat) => (
                 <article className="stat-card" key={stat.label}>
                   <div className="stat-top">
                     <span>{stat.label}</span>
                     <div className="stat-icon">{stat.icon}</div>
                   </div>
+
                   <h3>{stat.value}</h3>
                   <p>{stat.note}</p>
                 </article>
@@ -293,8 +424,9 @@ export default function App() {
               <div className="section-title">
                 <div>
                   <h2>Recent Rides</h2>
-                  <p>Ride activity will appear here after backend integration.</p>
+                  <p>Latest ride bookings from Supabase.</p>
                 </div>
+
                 <button
                   className="outline-button"
                   onClick={() => setActive("rides")}
@@ -303,11 +435,45 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="empty-state">
-                <div className="empty-icon">↗</div>
-                <h3>No rides yet</h3>
-                <p>Live ride data is not connected yet.</p>
-              </div>
+              {recentRides.length === 0 && !dashboardLoading ? (
+                <div className="empty-state">
+                  <div className="empty-icon">↗</div>
+                  <h3>No rides yet</h3>
+                  <p>New bookings will appear here.</p>
+                </div>
+              ) : (
+                <div style={{ overflowX: "auto" }}>
+                  <table style={tableStyle}>
+                    <thead>
+                      <tr>
+                        <th style={cellStyle}>Ride Type</th>
+                        <th style={cellStyle}>Pickup</th>
+                        <th style={cellStyle}>Drop</th>
+                        <th style={cellStyle}>Status</th>
+                        <th style={cellStyle}>Fare</th>
+                        <th style={cellStyle}>Date</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {recentRides.map((ride) => (
+                        <tr key={ride.id}>
+                          <td style={cellStyle}>{ride.ride_type}</td>
+                          <td style={cellStyle}>{ride.pickup_address}</td>
+                          <td style={cellStyle}>{ride.drop_address}</td>
+                          <td style={cellStyle}>{ride.status}</td>
+                          <td style={cellStyle}>
+                            {money(ride.final_fare ?? ride.estimated_fare)}
+                          </td>
+                          <td style={cellStyle}>
+                            {dateTime(ride.requested_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           </>
         ) : (
@@ -315,9 +481,10 @@ export default function App() {
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
             <p>
-              This section is being prepared. Its data and management
-              functions will be connected to the ZYVORA backend.
+              This management section is not connected yet.
+              Its real database functions will be added next.
             </p>
+
             <button
               className="outline-button"
               onClick={() => setActive("overview")}
@@ -426,4 +593,17 @@ const warningStyle = {
   background: "#fef3c7",
   color: "#92400e",
   fontSize: 13
+};
+
+const tableStyle = {
+  width: "100%",
+  borderCollapse: "collapse",
+  textAlign: "left",
+  fontSize: 13
+};
+
+const cellStyle = {
+  padding: "12px 10px",
+  borderBottom: "1px solid #e2e8f0",
+  whiteSpace: "nowrap"
 };
