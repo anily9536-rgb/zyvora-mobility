@@ -112,6 +112,12 @@ export default function App() {
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [updatingTicket, setUpdatingTicket] = useState(null);
 
+  const [supportReplies, setSupportReplies] = useState([]);
+  const [replyMessage, setReplyMessage] = useState("");
+  const [repliesLoading, setRepliesLoading] = useState(false);
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replyError, setReplyError] = useState("");
+
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
