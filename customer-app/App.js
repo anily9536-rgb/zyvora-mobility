@@ -758,14 +758,16 @@ async function sendSupportTicket() {
       if (!user) throw new Error("Please login again.");
 
       const { error } = await supabase
-        .from("rides")
-        .insert({
-          customer_id: user.id,
-          ride_type: selectedRide,
-          pickup_address: pickup.trim(),
-          drop_address: destination.trim(),
-          status: "requested"
-        });
+  .from("rides")
+  .insert({
+    customer_id: user.id,
+    ride_type: selectedRide,
+    pickup_address: pickup.trim(),
+    drop_address: destination.trim(),
+    pickup_latitude: pickupCoordinates?.latitude ?? null,
+    pickup_longitude: pickupCoordinates?.longitude ?? null,
+    status: "requested"
+  });
 
       if (error) throw error;
 
