@@ -13,7 +13,7 @@ import {
   RefreshControl
 } from "react-native";
 import { supabase } from "./supabase";
-
+import * as Location from "expo-location";
 const rideTypes = [
   { id: "Bike", icon: "🏍️", detail: "Quick & affordable" },
   { id: "Auto", icon: "🛺", detail: "Comfortable city ride" },
@@ -56,6 +56,9 @@ export default function App() {
   const [addressText, setAddressText] = useState("");
   const [editingAddressId, setEditingAddressId] = useState(null);
   const [defaultAddressId, setDefaultAddressId] = useState(null);
+   // ZYVORA Current GPS Location
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [pickupCoordinates, setPickupCoordinates] = useState(null);
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [selectedRide, setSelectedRide] = useState("Bike");
