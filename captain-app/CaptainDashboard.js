@@ -8,6 +8,11 @@ import { supabase } from "./supabase";
 import * as Location from "expo-location";
 export default function CaptainDashboard({ session, onLogout }) {
   const [profile, setProfile] = useState(null);
+  const [accountProfile, setAccountProfile] = useState(null);
+const [editProfile, setEditProfile] = useState(false);
+const [profileName, setProfileName] = useState("");
+const [profilePhone, setProfilePhone] = useState("");
+const [profileSaving, setProfileSaving] = useState(false);
   const [rides, setRides] = useState([]);
   const [currentRide, setCurrentRide] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,7 +46,18 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
       if (profileError) throw profileError;
       setProfile(captain);
+      const { data: accountData, error: accountError } =
+        await supabase
+          .from("profiles")
+          .select("id, full_name, phone, email")
+          .eq("id", captainId)
+          .single();
 
+      if (accountError) throw accountError;
+
+      setAccountProfile(accountData);
+      setProfileName(accountData.full_name || "");
+      setProfilePhone(accountData.phone || "");
       const { data: reviewData, error: reviewError } =
         await supabase.rpc("captain_get_my_reviews");
 
