@@ -11,6 +11,7 @@ const menuItems = [
   { id: "rides", label: "All Rides", icon: "↗" },
   { id: "payments", label: "Payments", icon: "₹" },
   { id: "fares", label: "Fare Management", icon: "₹" },
+  { id: "commission", label: "Commission Management", icon: "%" },
   { id: "support", label: "Support", icon: "?" },
   
   { id: "notifications", label: "Notifications", icon: "♧" },
