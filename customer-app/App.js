@@ -172,6 +172,13 @@ const [fareLoading, setFareLoading] = useState(false);
     const [captainLocations, setCaptainLocations] = useState({});
   const [rides, setRides] = useState([]);
 const [cancellingRideId, setCancellingRideId] = useState(null);
+  
+const [reviewingRideId, setReviewingRideId] = useState(null);
+const [reviewRating, setReviewRating] = useState(5);
+const [reviewComment, setReviewComment] = useState("");
+const [reviewSubmitting, setReviewSubmitting] = useState(false);
+const [ratedRideIds, setRatedRideIds] = useState([]);
+
   // Customer Support
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportReplies, setSupportReplies] = useState({});
@@ -1010,6 +1017,66 @@ async function cancelRide(rideId) {
       }
     ]
   );
+}
+
+async function openReviewForm(ride) {
+  try {
+    const { data, error } = await supabase
+      .from("reviews")
+      .select("id")
+      .eq("ride_id", ride.id)
+      .eq("customer_id", session.user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (data) {
+      setRatedRideIds((prev) => [...new Set([...prev, ride.id])]);
+      Alert.alert("Already Rated", "Aap is ride ko pehle hi rate kar chuke hain.");
+      return;
+    }
+
+    setReviewRating(5);
+    setReviewComment("");
+    setReviewingRideId(ride.id);
+  } catch (error) {
+    Alert.alert("Review Error", error.message);
+  }
+}
+
+async function submitRideReview(rideId) {
+  if (reviewSubmitting) return;
+
+  setReviewSubmitting(true);
+
+  try {
+    const { data, error } = await supabase.rpc(
+      "customer_submit_ride_review",
+      {
+        p_ride_id: rideId,
+        p_rating: reviewRating,
+        p_comment: reviewComment.trim() || null
+      }
+    );
+
+    if (error) throw error;
+
+    if (data !== true) {
+      Alert.alert("Already Rated", "Is ride ki rating pehle submit ho chuki hai.");
+      setReviewingRideId(null);
+      return;
+    }
+
+    setRatedRideIds((prev) => [...prev, rideId]);
+    setReviewingRideId(null);
+    setReviewComment("");
+
+    Alert.alert("Thank You!", "Aapki rating successfully submit ho gayi.");
+  } catch (error) {
+    Alert.alert("Rating Failed", error.message || "Rating submit nahi hui.");
+  } finally {
+    setReviewSubmitting(false);
+  }
 }
 
 async function bookRide() {
