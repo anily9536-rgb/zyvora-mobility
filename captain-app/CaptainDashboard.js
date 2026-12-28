@@ -322,7 +322,45 @@ const [captainReviews, setCaptainReviews] = useState([]);
           <Text style={styles.vehicle}>{profile.vehicle_type || "Not available"}</Text>
           <Text style={styles.muted}>{profile.vehicle_number || ""}</Text>
         </View>
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>CUSTOMER RATING</Text>
 
+          <Text style={styles.vehicle}>
+            {captainReviews.length
+              ? `${(
+                  captainReviews.reduce(
+                    (sum, review) => sum + Number(review.rating || 0),
+                    0
+                  ) / captainReviews.length
+                ).toFixed(1)} / 5`
+              : "NEW CAPTAIN"}
+          </Text>
+
+          <Text style={styles.muted}>
+            {captainReviews.length} customer review(s)
+          </Text>
+
+          {captainReviews.slice(0, 5).map((review) => (
+            <View
+              key={review.review_id}
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: "#E5E7EB",
+                paddingTop: 10,
+                marginTop: 10
+              }}
+            >
+              <Text style={{ color: "#F5A623", fontSize: 18 }}>
+                {"★".repeat(Number(review.rating || 0))}
+                {"☆".repeat(5 - Number(review.rating || 0))}
+              </Text>
+
+              <Text style={styles.muted}>
+                {review.comment || "No written comment"}
+              </Text>
+            </View>
+          ))}
+        </View>
         <View style={styles.card}>
           <Text style={styles.cardLabel}>CAPTAIN AVAILABILITY</Text>
           <Text style={styles.vehicle}>
