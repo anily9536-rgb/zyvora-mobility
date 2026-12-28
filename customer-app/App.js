@@ -216,6 +216,7 @@ export default function App() {
     }
   }, [session?.user?.id]);
 
+    // Customer Ride Status Auto Refresh
   useEffect(() => {
     if (!session?.user?.id) {
       setRides([]);
@@ -227,6 +228,10 @@ export default function App() {
     const interval = setInterval(() => {
       loadRides(true);
     }, 8000);
+
+    return () => clearInterval(interval);
+  }, [session?.user?.id, loadRides]);
+
   // ZYVORA Customer - Live Captain Location
   useEffect(() => {
     let cancelled = false;
@@ -270,8 +275,6 @@ export default function App() {
       clearInterval(interval);
     };
   }, [rides]);
-    return () => clearInterval(interval);
-  }, [session?.user?.id, loadRides]);
 
     // Customer Support - Auto Refresh Tickets and Replies
   useEffect(() => {
