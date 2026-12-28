@@ -171,7 +171,7 @@ const [estimatedFare, setEstimatedFare] = useState(null);
 const [fareLoading, setFareLoading] = useState(false);
     const [captainLocations, setCaptainLocations] = useState({});
   const [rides, setRides] = useState([]);
-
+const [cancellingRideId, setCancellingRideId] = useState(null);
   // Customer Support
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportReplies, setSupportReplies] = useState({});
@@ -958,6 +958,60 @@ async function calculateFare() {
   }
 }
   
+async function cancelRide(rideId) {
+  Alert.alert(
+    "Cancel Ride",
+    "Kya aap sach mein ye ride cancel karna chahte hain?",
+    [
+      {
+        text: "No",
+        style: "cancel"
+      },
+      {
+        text: "Yes, Cancel Ride",
+        style: "destructive",
+        onPress: async () => {
+          if (cancellingRideId) return;
+
+          setCancellingRideId(rideId);
+
+          try {
+            const { data, error } = await supabase.rpc(
+              "customer_cancel_ride",
+              { p_ride_id: rideId }
+            );
+
+            if (error) throw error;
+
+            if (data !== true) {
+              Alert.alert(
+                "Cannot Cancel",
+                "Ye ride ab cancel nahi ho sakti."
+              );
+              await loadRides(true);
+              return;
+            }
+
+            Alert.alert(
+              "Ride Cancelled",
+              "Aapki ride successfully cancel ho gayi hai."
+            );
+
+            await loadRides(true);
+          } catch (error) {
+            Alert.alert(
+              "Cancellation Error",
+              error.message || "Ride cancel nahi hui."
+            );
+          } finally {
+            setCancellingRideId(null);
+          }
+        }
+      }
+    ]
+  );
+}
+
 async function bookRide() {
   if (busy) return;
 
