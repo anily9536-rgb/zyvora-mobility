@@ -691,6 +691,46 @@ export default function App() {
     };
   }, [session, active]);
 
+  // Support Management - Load Replies
+  useEffect(() => {
+    if (!session || !selectedTicket?.id) {
+      setSupportReplies([]);
+      setReplyMessage("");
+      setReplyError("");
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadSupportReplies() {
+      setRepliesLoading(true);
+      setReplyError("");
+
+      const { data, error } = await supabase
+        .from("support_replies")
+        .select("id, ticket_id, admin_id, message, created_at")
+        .eq("ticket_id", selectedTicket.id)
+        .order("created_at", { ascending: true });
+
+      if (cancelled) return;
+
+      if (error) {
+        setReplyError(error.message);
+        setSupportReplies([]);
+      } else {
+        setSupportReplies(data || []);
+      }
+
+      setRepliesLoading(false);
+    }
+
+    loadSupportReplies();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, selectedTicket?.id]);
+
   // Support Management - Update Ticket Status
   async function updateSupportTicket(ticketId, newStatus) {
     const allowedStatuses = ["open", "in_progress", "closed"];
