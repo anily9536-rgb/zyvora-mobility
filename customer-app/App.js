@@ -950,12 +950,24 @@ async function calculateFare() {
     }
 
     const km = route.routes[0].distance / 1000;
-    const rate = FARE_RATES[selectedRide];
+        const { data: fareSetting, error: fareError } = await supabase
+      .from("ride_fare_settings")
+      .select("base_fare, per_km_fare, minimum_fare")
+      .eq("ride_type", selectedRide)
+      .single();
+
+    if (fareError || !fareSetting) {
+      throw new Error("Fare settings load nahi ho payi.");
+    }
+
+    const baseFare = Number(fareSetting.base_fare);
+    const perKmFare = Number(fareSetting.per_km_fare);
+    const minimumFare = Number(fareSetting.minimum_fare);
 
     setPickupCoordinates(start);
     setRouteDistanceKm(Number(km.toFixed(2)));
     setEstimatedFare(
-      Number(Math.max(rate.base, rate.base + km * rate.perKm).toFixed(2))
+      Number(Math.max(minimumFare, baseFare + km * perKmFare).toFixed(2))
     );
 
   } catch (error) {
