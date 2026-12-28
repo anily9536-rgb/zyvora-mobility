@@ -47,6 +47,15 @@ export default function App() {
   const [profilePhone, setProfilePhone] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
   const [showAccountSettings, setShowAccountSettings] = useState(false);
+    // ZYVORA Saved Addresses
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [addressesLoading, setAddressesLoading] = useState(false);
+  const [addressSaving, setAddressSaving] = useState(false);
+  const [showSavedAddresses, setShowSavedAddresses] = useState(false);
+  const [addressLabel, setAddressLabel] = useState("Home");
+  const [addressText, setAddressText] = useState("");
+  const [editingAddressId, setEditingAddressId] = useState(null);
+  const [defaultAddressId, setDefaultAddressId] = useState(null);
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [selectedRide, setSelectedRide] = useState("Bike");
