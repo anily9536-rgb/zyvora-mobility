@@ -2448,7 +2448,168 @@ export default function App() {
           </section>
         )}
 
-        !["overview", "customers", "captains", "rides", "payments", "support"].includes(active)
+        {active === "withdrawals" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Captain Withdrawal Management</h2>
+                <p>Review and manage captain payout requests.</p>
+              </div>
+              <strong>{captainWithdrawals.length} Requests</strong>
+            </div>
+
+            <div style={summaryGridStyle}>
+              <div style={summaryCardStyle}>
+                <strong>{captainWithdrawals.length}</strong>
+                <span>Total Requests</span>
+              </div>
+              <div style={summaryCardStyle}>
+                <strong>{captainWithdrawals.filter((item) => item.status === "pending").length}</strong>
+                <span>Pending</span>
+              </div>
+              <div style={summaryCardStyle}>
+                <strong>{captainWithdrawals.filter((item) => item.status === "paid").length}</strong>
+                <span>Paid</span>
+              </div>
+              <div style={summaryCardStyle}>
+                <strong>{captainWithdrawals.filter((item) => item.status === "rejected").length}</strong>
+                <span>Rejected</span>
+              </div>
+            </div>
+
+            {withdrawalsLoading && <p>Loading withdrawal requests...</p>}
+
+            {withdrawalsError && (
+              <div style={errorStyle}>
+                Withdrawal Error: {withdrawalsError}
+              </div>
+            )}
+
+            {!withdrawalsLoading && !withdrawalsError && (
+              <>
+                {captainWithdrawals.length === 0 ? (
+                  <div className="empty-state">
+                    <h3>No withdrawal requests</h3>
+                    <p>Captain requests will appear here.</p>
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gap: 16, marginTop: 18 }}>
+                    {captainWithdrawals.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          border: "1px solid #e2e8f0",
+                          borderRadius: 12,
+                          padding: 16,
+                          background: "#ffffff"
+                        }}
+                      >
+                        <div style={sectionTitleStyle}>
+                          <h3>{money(item.amount)}</h3>
+                          <strong style={{ color: statusColor(item.status) }}>
+                            {(item.status || "pending").toUpperCase()}
+                          </strong>
+                        </div>
+
+                        <p><strong>Captain:</strong> {item.captain?.full_name || "Unknown"}</p>
+                        <p><strong>Phone:</strong> {item.captain?.phone || "—"}</p>
+                        <p><strong>Email:</strong> {item.captain?.email || "—"}</p>
+                        <p><strong>UPI ID:</strong> {item.payout_address || "—"}</p>
+                        <p><strong>Requested:</strong> {dateTime(item.requested_at)}</p>
+
+                        {item.status === "pending" && (
+                          <>
+                            <input
+                              type="text"
+                              placeholder="Enter UPI UTR / Transfer Reference"
+                              value={withdrawalTransferRefs[item.id] || ""}
+                              onChange={(event) =>
+                                setWithdrawalTransferRefs((previous) => ({
+                                  ...previous,
+                                  [item.id]: event.target.value
+                                }))
+                              }
+                              style={{
+                                ...inputStyle,
+                                width: "100%",
+                                boxSizing: "border-box",
+                                marginTop: 10
+                              }}
+                            />
+
+                            <textarea
+                              placeholder="Admin note (optional)"
+                              value={withdrawalAdminNotes[item.id] || ""}
+                              onChange={(event) =>
+                                setWithdrawalAdminNotes((previous) => ({
+                                  ...previous,
+                                  [item.id]: event.target.value
+                                }))
+                              }
+                              rows={3}
+                              style={{
+                                ...inputStyle,
+                                width: "100%",
+                                boxSizing: "border-box",
+                                marginTop: 10
+                              }}
+                            />
+
+                            <div style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: 10,
+                              marginTop: 12
+                            }}>
+                              <button
+                                className="primary-button"
+                                disabled={updatingWithdrawal === item.id}
+                                onClick={() =>
+                                  reviewCaptainWithdrawal(item.id, "paid")
+                                }
+                              >
+                                {updatingWithdrawal === item.id
+                                  ? "Processing..."
+                                  : "Mark as Paid"}
+                              </button>
+
+                              <button
+                                className="outline-button"
+                                disabled={updatingWithdrawal === item.id}
+                                onClick={() =>
+                                  reviewCaptainWithdrawal(item.id, "rejected")
+                                }
+                              >
+                                Reject Request
+                              </button>
+                            </div>
+                          </>
+                        )}
+
+                        {item.transfer_reference && (
+                          <p>
+                            <strong>Transfer Reference:</strong>{" "}
+                            {item.transfer_reference}
+                          </p>
+                        )}
+
+                        {item.admin_note && (
+                          <p><strong>Admin Note:</strong> {item.admin_note}</p>
+                        )}
+
+                        {item.reviewed_at && (
+                          <p><strong>Reviewed:</strong> {dateTime(item.reviewed_at)}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        !["overview", "customers", "captains", "rides", "payments", "support", "withdrawals"].includes(active)
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
