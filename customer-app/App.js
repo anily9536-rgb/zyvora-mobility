@@ -1244,11 +1244,28 @@ async function sendSupportTicket() {
         <View style={styles.locationCard}>
           <Text style={styles.label}>PICKUP LOCATION</Text>
           <TextInput
-            value={pickup}
-            onChangeText={setPickup}
-            placeholder="Enter pickup location"
-            style={styles.input}
-          />
+  value={pickup}
+  onChangeText={(value) => {
+    setPickup(value);
+    setPickupCoordinates(null);
+  }}
+  placeholder="Enter pickup location"
+  style={styles.input}
+/>
+
+<TouchableOpacity
+  style={styles.gpsButton}
+  onPress={useCurrentLocation}
+  disabled={gpsLoading}
+>
+  {gpsLoading ? (
+    <ActivityIndicator color="#FFFFFF" />
+  ) : (
+    <Text style={styles.gpsButtonText}>
+      📍 Use Current Location
+    </Text>
+  )}
+</TouchableOpacity>
 
           <View style={styles.line} />
 
