@@ -11,6 +11,9 @@ const menuItems = [
   { id: "rides", label: "All Rides", icon: "↗" },
   { id: "payments", label: "Payments", icon: "₹" },
   { id: "support", label: "Support", icon: "?" },
+  
+  { id: "notifications", label: "Notifications", icon: "♧" },
+
     { id: "withdrawals", label: "Captain Withdrawals", icon: "₹" },
   { id: "settings", label: "Settings", icon: "⚙" }
 ];
@@ -125,6 +128,15 @@ export default function App() {
   const [repliesLoading, setRepliesLoading] = useState(false);
   const [sendingReply, setSendingReply] = useState(false);
   const [replyError, setReplyError] = useState("");
+
+  const [notificationCaptains, setNotificationCaptains] = useState([]);
+  const [notificationCaptainId, setNotificationCaptainId] = useState("all");
+  const [notificationTitle, setNotificationTitle] = useState("");
+  const [notificationMessage, setNotificationMessage] = useState("");
+  const [notificationType, setNotificationType] = useState("general");
+  const [notificationSending, setNotificationSending] = useState(false);
+  const [notificationError, setNotificationError] = useState("");
+  const [notificationSuccess, setNotificationSuccess] = useState("");
 
   const current = menuItems.find((item) => item.id === active);
 
@@ -705,6 +717,84 @@ export default function App() {
       cancelled = true;
     };
   }, [session, active, withdrawalRefresh]);
+  
+  // Captain Notification Management
+  useEffect(() => {
+    if (!session || active !== "notifications") return;
+
+    let cancelled = false;
+
+    async function loadNotificationCaptains() {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, phone")
+        .eq("role", "captain")
+        .order("full_name", { ascending: true });
+
+      if (cancelled) return;
+
+      if (error) {
+        setNotificationError(error.message);
+      } else {
+        setNotificationCaptains(data || []);
+      }
+    }
+
+    loadNotificationCaptains();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
+
+  async function sendCaptainNotification() {
+    const title = notificationTitle.trim();
+    const message = notificationMessage.trim();
+
+    if (!title || !message) {
+      setNotificationError("Title and message are required.");
+      return;
+    }
+
+    const recipients = notificationCaptainId === "all"
+      ? notificationCaptains
+      : notificationCaptains.filter(
+          (captain) => captain.id === notificationCaptainId
+        );
+
+    if (recipients.length === 0) {
+      setNotificationError("No captain selected or registered.");
+      return;
+    }
+
+    setNotificationSending(true);
+    setNotificationError("");
+    setNotificationSuccess("");
+
+    const rows = recipients.map((captain) => ({
+      captain_id: captain.id,
+      title,
+      message,
+      notification_type: notificationType
+    }));
+
+    const { error } = await supabase
+      .from("captain_notifications")
+      .insert(rows);
+
+    if (error) {
+      setNotificationError(error.message);
+    } else {
+      setNotificationSuccess(
+        `Notification sent to ${recipients.length} captain(s).`
+      );
+      setNotificationTitle("");
+      setNotificationMessage("");
+    }
+
+    setNotificationSending(false);
+  }
+
   // Support Management - Load Tickets
   useEffect(() => {
     if (!session || active !== "support") return;
@@ -2445,6 +2535,97 @@ export default function App() {
                 </p>
               </div>
             )}
+          </section>
+        )}
+
+        {active === "notifications" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Captain Notifications</h2>
+                <p>Send messages to one captain or all captains.</p>
+              </div>
+              <strong>{notificationCaptains.length} Captains</strong>
+            </div>
+
+            {notificationError && (
+              <div style={errorStyle}>{notificationError}</div>
+            )}
+
+            {notificationSuccess && (
+              <p style={{ color: "#15803d", fontWeight: 700 }}>
+                {notificationSuccess}
+              </p>
+            )}
+
+            <div style={{
+              display: "grid",
+              gap: 14,
+              maxWidth: 650,
+              marginTop: 20
+            }}>
+              <label>
+                Select Recipient
+                <select
+                  value={notificationCaptainId}
+                  onChange={(e) => setNotificationCaptainId(e.target.value)}
+                  style={inputStyle}
+                >
+                  <option value="all">All Captains</option>
+                  {notificationCaptains.map((captain) => (
+                    <option key={captain.id} value={captain.id}>
+                      {captain.full_name || captain.phone || captain.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Notification Type
+                <select
+                  value={notificationType}
+                  onChange={(e) => setNotificationType(e.target.value)}
+                  style={inputStyle}
+                >
+                  <option value="general">General</option>
+                  <option value="ride">Ride Update</option>
+                  <option value="payment">Payment</option>
+                  <option value="withdrawal">Withdrawal</option>
+                  <option value="admin">Admin Message</option>
+                </select>
+              </label>
+
+              <label>
+                Notification Title
+                <input
+                  value={notificationTitle}
+                  onChange={(e) => setNotificationTitle(e.target.value)}
+                  placeholder="Enter notification title"
+                  maxLength={100}
+                  style={inputStyle}
+                />
+              </label>
+
+              <label>
+                Message
+                <textarea
+                  value={notificationMessage}
+                  onChange={(e) => setNotificationMessage(e.target.value)}
+                  placeholder="Write your message..."
+                  maxLength={1000}
+                  rows={5}
+                  style={{ ...inputStyle, resize: "vertical" }}
+                />
+              </label>
+
+              <button
+                className="primary-button"
+                onClick={sendCaptainNotification}
+                disabled={notificationSending}
+              >
+                {notificationSending ? "SENDING..." : "SEND NOTIFICATION"}
+              </button>
+            </div>
           </section>
         )}
 
