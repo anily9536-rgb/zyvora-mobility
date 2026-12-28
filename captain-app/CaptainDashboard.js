@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
-  ActivityIndicator, Alert, StyleSheet, RefreshControl
+    ActivityIndicator, Alert, StyleSheet, RefreshControl, TextInput
 } from "react-native";
 import { supabase } from "./supabase";
 import * as Location from "expo-location";
@@ -18,6 +18,9 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [captainEarnings, setCaptainEarnings] = useState(null);
     const [captainWallet, setCaptainWallet] = useState(null);
   const [walletLoading, setWalletLoading] = useState(false);
+    const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawUpi, setWithdrawUpi] = useState("");
+  const [withdrawBusy, setWithdrawBusy] = useState(false);
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
