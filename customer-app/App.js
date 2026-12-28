@@ -957,59 +957,73 @@ async function calculateFare() {
     setFareLoading(false);
   }
 }
-  async function bookRide() {
-    if (busy) return;
+  
+async function bookRide() {
+  if (busy) return;
 
-    if (!pickup.trim() || !destination.trim()) {
-      Alert.alert("Locations Required", "Pickup aur drop location bharo.");
-      return;
-    }
-
-    if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
-      Alert.alert("Invalid Locations", "Pickup aur drop alag hone chahiye.");
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      const { data: userData, error: userError } =
-        await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
-      const user = userData?.user;
-      if (!user) throw new Error("Please login again.");
-
-      const { error } = await supabase
-  .from("rides")
-  .insert({
-    customer_id: user.id,
-    ride_type: selectedRide,
-    pickup_address: pickup.trim(),
-    drop_address: destination.trim(),
-    pickup_latitude: pickupCoordinates?.latitude ?? null,
-    pickup_longitude: pickupCoordinates?.longitude ?? null,
-    status: "requested"
-  });
-
-      if (error) throw error;
-
-      Alert.alert(
-        "Booking Requested",
-        "Aapki " + selectedRide + " ride request submit ho gayi hai."
-      );
-
-      setPickup("");
-setPickupCoordinates(null);
-setDestination("");
-      await loadRides(true);
-    } catch (error) {
-      Alert.alert("Booking Error", error.message || "Ride request nahi hui.");
-    } finally {
-      setBusy(false);
-    }
+  if (!pickup.trim() || !destination.trim()) {
+    Alert.alert("Locations Required", "Pickup aur drop location bharo.");
+    return;
   }
+
+  if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
+    Alert.alert("Invalid Locations", "Pickup aur drop alag hone chahiye.");
+    return;
+  }
+
+  if (estimatedFare == null || routeDistanceKm == null) {
+    Alert.alert(
+      "Calculate Fare",
+      "Booking se pehle estimated fare calculate karein."
+    );
+    return;
+  }
+
+  setBusy(true);
+
+  try {
+    const { data: userData, error: userError } =
+      await supabase.auth.getUser();
+
+    if (userError) throw userError;
+
+    const user = userData?.user;
+    if (!user) throw new Error("Please login again.");
+
+    const { error } = await supabase
+      .from("rides")
+      .insert({
+        customer_id: user.id,
+        ride_type: selectedRide,
+        pickup_address: pickup.trim(),
+        drop_address: destination.trim(),
+        pickup_latitude: pickupCoordinates?.latitude ?? null,
+        pickup_longitude: pickupCoordinates?.longitude ?? null,
+        estimated_fare: estimatedFare,
+        status: "requested"
+      });
+
+    if (error) throw error;
+
+    Alert.alert(
+      "Booking Requested",
+      "Aapki " + selectedRide + " ride request submit ho gayi hai."
+    );
+
+    setPickup("");
+    setPickupCoordinates(null);
+    setDestination("");
+    setEstimatedFare(null);
+    setRouteDistanceKm(null);
+
+    await loadRides(true);
+  } catch (error) {
+    Alert.alert("Booking Error", error.message || "Ride request nahi hui.");
+  } finally {
+    setBusy(false);
+  }
+}
+
 
   async function logout() {
     const { error } = await supabase.auth.signOut();
