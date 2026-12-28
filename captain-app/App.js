@@ -12,7 +12,7 @@ import {
   ActivityIndicator,
   Platform
 } from "react-native";
-
+"expo-constants": "~18.0.13",
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Notifications from "expo-notifications";
