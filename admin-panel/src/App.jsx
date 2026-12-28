@@ -30,6 +30,9 @@ const money = (amount) =>
 const dateTime = (value) =>
   value ? new Date(value).toLocaleString("en-IN") : "—";
 
+const dateOnly = (value) =>
+  value ? new Date(value).toLocaleDateString("en-IN") : "—";
+
 export default function App() {
   const [active, setActive] = useState("overview");
   const [session, setSession] = useState(null);
@@ -43,6 +46,12 @@ export default function App() {
   const [recentRides, setRecentRides] = useState([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [dashboardError, setDashboardError] = useState("");
+
+  const [customers, setCustomers] = useState([]);
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customersLoading, setCustomersLoading] = useState(false);
+  const [customersError, setCustomersError] = useState("");
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
 
   const current = menuItems.find((item) => item.id === active);
 
@@ -106,9 +115,7 @@ export default function App() {
       data: { subscription }
     } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setTimeout(() => {
-        if (activeEffect) {
-          verifyAdmin(newSession);
-        }
+        if (activeEffect) verifyAdmin(newSession);
       }, 0);
     });
 
@@ -118,6 +125,7 @@ export default function App() {
     };
   }, []);
 
+  // Dashboard live data
   useEffect(() => {
     if (!session) return;
 
@@ -127,31 +135,24 @@ export default function App() {
       setDashboardLoading(true);
       setDashboardError("");
 
-      const [customers, captains, rides, payments, recent] =
+      const [customerResult, captainResult, rideResult, paymentResult, recentResult] =
         await Promise.all([
-          supabase
-            .from("profiles")
+          supabase.from("profiles")
             .select("id", { count: "exact", head: true })
             .eq("role", "customer"),
 
-          supabase
-            .from("captain_profiles")
+          supabase.from("captain_profiles")
             .select("id", { count: "exact", head: true }),
 
-          supabase
-            .from("rides")
+          supabase.from("rides")
             .select("id", { count: "exact", head: true }),
 
-          supabase
-            .from("payments")
+          supabase.from("payments")
             .select("amount")
             .eq("payment_status", "paid"),
 
-          supabase
-            .from("rides")
-            .select(
-              "id, ride_type, pickup_address, drop_address, status, estimated_fare, final_fare, requested_at"
-            )
+          supabase.from("rides")
+            .select("id, ride_type, pickup_address, drop_address, status, estimated_fare, final_fare, requested_at")
             .order("requested_at", { ascending: false })
             .limit(5)
         ]);
@@ -159,11 +160,11 @@ export default function App() {
       if (cancelled) return;
 
       const failed = [
-        customers,
-        captains,
-        rides,
-        payments,
-        recent
+        customerResult,
+        captainResult,
+        rideResult,
+        paymentResult,
+        recentResult
       ].find((result) => result.error);
 
       if (failed) {
@@ -172,31 +173,19 @@ export default function App() {
         return;
       }
 
-      const revenue = (payments.data || []).reduce(
+      const revenue = (paymentResult.data || []).reduce(
         (total, payment) => total + Number(payment.amount || 0),
         0
       );
 
       setDashboardStats([
-        {
-          ...initialStats[0],
-          value: String(customers.count ?? 0)
-        },
-        {
-          ...initialStats[1],
-          value: String(captains.count ?? 0)
-        },
-        {
-          ...initialStats[2],
-          value: String(rides.count ?? 0)
-        },
-        {
-          ...initialStats[3],
-          value: money(revenue)
-        }
+        { ...initialStats[0], value: String(customerResult.count ?? 0) },
+        { ...initialStats[1], value: String(captainResult.count ?? 0) },
+        { ...initialStats[2], value: String(rideResult.count ?? 0) },
+        { ...initialStats[3], value: money(revenue) }
       ]);
 
-      setRecentRides(recent.data || []);
+      setRecentRides(recentResult.data || []);
       setDashboardLoading(false);
     }
 
@@ -206,6 +195,42 @@ export default function App() {
       cancelled = true;
     };
   }, [session]);
+
+  // Customers live list
+  useEffect(() => {
+    if (!session || active !== "customers") return;
+
+    let cancelled = false;
+
+    async function loadCustomers() {
+      setCustomersLoading(true);
+      setCustomersError("");
+
+      const { data, error: fetchError } = await supabase
+        .from("profiles")
+        .select("id, full_name, email, phone, created_at")
+        .eq("role", "customer")
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      if (cancelled) return;
+
+      if (fetchError) {
+        setCustomersError(fetchError.message);
+        setCustomers([]);
+      } else {
+        setCustomers(data || []);
+      }
+
+      setCustomersLoading(false);
+    }
+
+    loadCustomers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -237,9 +262,7 @@ export default function App() {
 
     const allowed = await verifyAdmin(data.session);
 
-    if (!allowed) {
-      setPassword("");
-    }
+    if (!allowed) setPassword("");
 
     setLoading(false);
   }
@@ -250,8 +273,22 @@ export default function App() {
     setPassword("");
     setActive("overview");
     setRecentRides([]);
+    setCustomers([]);
+    setSelectedCustomer(null);
     setDashboardStats(initialStats);
   }
+
+  const filteredCustomers = customers.filter((customer) => {
+    const search = customerSearch.trim().toLowerCase();
+
+    if (!search) return true;
+
+    return (
+      (customer.full_name || "").toLowerCase().includes(search) ||
+      (customer.email || "").toLowerCase().includes(search) ||
+      (customer.phone || "").toLowerCase().includes(search)
+    );
+  });
 
   if (checking) {
     return (
@@ -267,11 +304,8 @@ export default function App() {
       <div style={loginPageStyle}>
         <form onSubmit={handleLogin} style={loginCardStyle}>
           <div style={logoStyle}>Z</div>
-
           <h1 style={{ margin: "12px 0 4px" }}>ZYVORA</h1>
-          <p style={{ color: "#64748b", marginTop: 0 }}>
-            ADMIN PANEL
-          </p>
+          <p style={{ color: "#64748b", marginTop: 0 }}>ADMIN PANEL</p>
 
           <h2 style={{ marginTop: 30 }}>Admin Login</h2>
           <p style={{ color: "#64748b", fontSize: 14 }}>
@@ -344,10 +378,11 @@ export default function App() {
           {menuItems.map((item) => (
             <button
               key={item.id}
-              className={`menu-item ${
-                active === item.id ? "active" : ""
-              }`}
-              onClick={() => setActive(item.id)}
+              className={`menu-item ${active === item.id ? "active" : ""}`}
+              onClick={() => {
+                setActive(item.id);
+                setSelectedCustomer(null);
+              }}
             >
               <span className="menu-icon">{item.icon}</span>
               {item.label}
@@ -376,17 +411,13 @@ export default function App() {
               <span className="status-dot"></span>
               Admin Signed In
             </span>
-
-            <button
-              className="outline-button"
-              onClick={handleLogout}
-            >
+            <button className="outline-button" onClick={handleLogout}>
               Logout
             </button>
           </div>
         </header>
 
-        {active === "overview" ? (
+        {active === "overview" && (
           <>
             <section className="welcome-section">
               <div>
@@ -396,9 +427,7 @@ export default function App() {
               <div className="welcome-symbol">Z</div>
             </section>
 
-            {dashboardLoading && (
-              <p>Loading live dashboard data...</p>
-            )}
+            {dashboardLoading && <p>Loading live dashboard data...</p>}
 
             {dashboardError && (
               <div style={errorStyle}>
@@ -413,7 +442,6 @@ export default function App() {
                     <span>{stat.label}</span>
                     <div className="stat-icon">{stat.icon}</div>
                   </div>
-
                   <h3>{stat.value}</h3>
                   <p>{stat.note}</p>
                 </article>
@@ -426,7 +454,6 @@ export default function App() {
                   <h2>Recent Rides</h2>
                   <p>Latest ride bookings from Supabase.</p>
                 </div>
-
                 <button
                   className="outline-button"
                   onClick={() => setActive("rides")}
@@ -454,7 +481,6 @@ export default function App() {
                         <th style={cellStyle}>Date</th>
                       </tr>
                     </thead>
-
                     <tbody>
                       {recentRides.map((ride) => (
                         <tr key={ride.id}>
@@ -465,9 +491,7 @@ export default function App() {
                           <td style={cellStyle}>
                             {money(ride.final_fare ?? ride.estimated_fare)}
                           </td>
-                          <td style={cellStyle}>
-                            {dateTime(ride.requested_at)}
-                          </td>
+                          <td style={cellStyle}>{dateTime(ride.requested_at)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -476,7 +500,131 @@ export default function App() {
               )}
             </section>
           </>
-        ) : (
+        )}
+
+        {active === "customers" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Customer Management</h2>
+                <p>Registered customers from Supabase.</p>
+              </div>
+              <button
+                className="outline-button"
+                onClick={() => setActive("overview")}
+              >
+                Overview
+              </button>
+            </div>
+
+            <div style={{ margin: "18px 0" }}>
+              <input
+                type="search"
+                value={customerSearch}
+                onChange={(event) => setCustomerSearch(event.target.value)}
+                placeholder="Search name, email or phone..."
+                style={{ ...inputStyle, maxWidth: 500 }}
+              />
+            </div>
+
+            {customersLoading && <p>Loading customers...</p>}
+
+            {customersError && (
+              <div style={errorStyle}>
+                Customers load nahi ho paye: {customersError}
+              </div>
+            )}
+
+            {!customersLoading && !customersError && (
+              <>
+                <p style={{ color: "#64748b", fontSize: 13 }}>
+                  Showing {filteredCustomers.length} of {customers.length} loaded customers.
+                  Latest 200 records are loaded.
+                </p>
+
+                {filteredCustomers.length === 0 ? (
+                  <div className="empty-state">
+                    <div className="empty-icon">♙</div>
+                    <h3>No customers found</h3>
+                    <p>
+                      Search badal kar dekho ya jab naye customers register
+                      honge to yahan dikhai denge.
+                    </p>
+                  </div>
+                ) : (
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={tableStyle}>
+                      <thead>
+                        <tr>
+                          <th style={cellStyle}>Customer</th>
+                          <th style={cellStyle}>Email</th>
+                          <th style={cellStyle}>Phone</th>
+                          <th style={cellStyle}>Registered</th>
+                          <th style={cellStyle}>Details</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredCustomers.map((customer) => (
+                          <tr key={customer.id}>
+                            <td style={cellStyle}>
+                              {customer.full_name || "Name not provided"}
+                            </td>
+                            <td style={cellStyle}>
+                              {customer.email || "—"}
+                            </td>
+                            <td style={cellStyle}>
+                              {customer.phone || "—"}
+                            </td>
+                            <td style={cellStyle}>
+                              {dateOnly(customer.created_at)}
+                            </td>
+                            <td style={cellStyle}>
+                              <button
+                                className="outline-button"
+                                onClick={() =>
+                                  setSelectedCustomer(
+                                    selectedCustomer?.id === customer.id
+                                      ? null
+                                      : customer
+                                  )
+                                }
+                              >
+                                {selectedCustomer?.id === customer.id
+                                  ? "Close"
+                                  : "View"}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+
+            {selectedCustomer && (
+              <div style={detailCardStyle}>
+                <h3>Customer Details</h3>
+                <p><strong>Name:</strong> {selectedCustomer.full_name || "Not provided"}</p>
+                <p><strong>Email:</strong> {selectedCustomer.email || "Not provided"}</p>
+                <p><strong>Phone:</strong> {selectedCustomer.phone || "Not provided"}</p>
+                <p><strong>Registration:</strong> {dateTime(selectedCustomer.created_at)}</p>
+                <p style={{ overflowWrap: "anywhere" }}>
+                  <strong>Customer ID:</strong> {selectedCustomer.id}
+                </p>
+                <button
+                  className="outline-button"
+                  onClick={() => setSelectedCustomer(null)}
+                >
+                  Close Details
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {!["overview", "customers"].includes(active) && (
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
@@ -484,7 +632,6 @@ export default function App() {
               This management section is not connected yet.
               Its real database functions will be added next.
             </p>
-
             <button
               className="outline-button"
               onClick={() => setActive("overview")}
@@ -606,4 +753,13 @@ const cellStyle = {
   padding: "12px 10px",
   borderBottom: "1px solid #e2e8f0",
   whiteSpace: "nowrap"
+};
+
+const detailCardStyle = {
+  marginTop: 22,
+  padding: 20,
+  border: "1px solid #dbe3ed",
+  borderRadius: 12,
+  background: "#f8fafc",
+  overflowWrap: "anywhere"
 };
