@@ -412,6 +412,34 @@ async function sendSupportTicket() {
       setProfileSaving(false);
     }
   }
+    // Customer Password Reset
+  async function sendCustomerPasswordReset() {
+    const customerEmail = session?.user?.email;
+
+    if (!customerEmail) {
+      Alert.alert("Email Missing", "Account email nahi mila.");
+      return;
+    }
+
+    try {
+      setProfileSaving(true);
+
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        customerEmail
+      );
+
+      if (error) throw error;
+
+      Alert.alert(
+        "Password Reset Email Sent",
+        `Password reset link ${customerEmail} par bhej diya gaya hai.`
+      );
+    } catch (error) {
+      Alert.alert("Reset Error", error.message || "Reset email nahi bheja ja saka.");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
   async function bookRide() {
     if (busy) return;
 
