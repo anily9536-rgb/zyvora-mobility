@@ -1206,6 +1206,38 @@ export default function App() {
 
     setUpdatingCaptain(null);
   }
+    // Save Commission Settings
+  async function saveCommissionSettings() {
+    setCommissionSaving(true);
+    setCommissionError("");
+
+    for (const item of commissionSettings) {
+      const percentage = Number(item.commission_percent);
+
+      if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
+        setCommissionError("Commission 0 se 100 ke beech hona chahiye.");
+        setCommissionSaving(false);
+        return;
+      }
+
+      const { error } = await supabase
+        .from("ride_commission_settings")
+        .update({
+          commission_percent: percentage,
+          updated_at: new Date().toISOString()
+        })
+        .eq("ride_type", item.ride_type);
+
+      if (error) {
+        setCommissionError(error.message);
+        setCommissionSaving(false);
+        return;
+      }
+    }
+
+    setCommissionSaving(false);
+    window.alert("Commission settings successfully saved!");
+  }
   // Save Fare Settings
   async function saveFareSettings() {
     setFaresSaving(true);
