@@ -492,6 +492,116 @@ export default function App() {
     };
   }, [session, active]);
 
+  // Payments Management - Load Payments
+  useEffect(() => {
+    if (!session || active !== "payments") return;
+
+    let cancelled = false;
+
+    async function loadPayments() {
+      setPaymentsLoading(true);
+      setPaymentsError("");
+
+      const { data: paymentData, error: paymentError } = await supabase
+        .from("payments")
+        .select("id, ride_id, customer_id, captain_id, amount, payment_method, payment_status, provider_reference, created_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+
+      if (cancelled) return;
+
+      if (paymentError) {
+        setPaymentsError(paymentError.message);
+        setPayments([]);
+        setPaymentsLoading(false);
+        return;
+      }
+
+      const userIds = [
+        ...new Set(
+          (paymentData || [])
+            .flatMap((payment) => [
+              payment.customer_id,
+              payment.captain_id
+            ])
+            .filter(Boolean)
+        )
+      ];
+
+      const rideIds = [
+        ...new Set(
+          (paymentData || [])
+            .map((payment) => payment.ride_id)
+            .filter(Boolean)
+        )
+      ];
+
+      let profileMap = new Map();
+      let rideMap = new Map();
+
+      if (userIds.length > 0) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, full_name, phone, email")
+          .in("id", userIds);
+
+        if (cancelled) return;
+
+        if (error) {
+          setPaymentsError(error.message);
+          setPayments([]);
+          setPaymentsLoading(false);
+          return;
+        }
+
+        profileMap = new Map(
+          (data || []).map((profile) => [profile.id, profile])
+        );
+      }
+
+      if (rideIds.length > 0) {
+        const { data, error } = await supabase
+          .from("rides")
+          .select("id, ride_type, pickup_address, drop_address, status")
+          .in("id", rideIds);
+
+        if (cancelled) return;
+
+        if (error) {
+          setPaymentsError(error.message);
+          setPayments([]);
+          setPaymentsLoading(false);
+          return;
+        }
+
+        rideMap = new Map(
+          (data || []).map((ride) => [ride.id, ride])
+        );
+      }
+
+      const enrichedPayments = (paymentData || []).map((payment) => ({
+        ...payment,
+        customer: profileMap.get(payment.customer_id) || null,
+        captain: payment.captain_id
+          ? profileMap.get(payment.captain_id) || null
+          : null,
+        ride: rideMap.get(payment.ride_id) || null
+      }));
+
+      if (!cancelled) {
+        setPayments(enrichedPayments);
+        setPaymentsLoading(false);
+      }
+    }
+
+    loadPayments();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
+
+
   // Document review
   async function reviewDocument(documentId, newStatus) {
     const note = documentNotes[documentId] || "";
