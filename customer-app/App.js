@@ -134,6 +134,57 @@ export default function App() {
       mounted = false;
     };
   }, [session?.user?.id, session?.user?.email]);
+    // Load Customer Saved Addresses
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadSavedAddresses() {
+      const userId = session?.user?.id;
+
+      if (!userId) {
+        setSavedAddresses([]);
+        setDefaultAddressId(null);
+        return;
+      }
+
+      setAddressesLoading(true);
+
+      try {
+        const { data, error } = await supabase
+          .from("saved_addresses")
+          .select("id, label, address, is_default, latitude, longitude")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        if (mounted) {
+          const addresses = data || [];
+          setSavedAddresses(addresses);
+
+          const defaultAddress = addresses.find(
+            (item) => item.is_default
+          );
+
+          setDefaultAddressId(defaultAddress?.id || null);
+        }
+      } catch (error) {
+        if (mounted) {
+          Alert.alert("Saved Addresses", error.message);
+        }
+      } finally {
+        if (mounted) {
+          setAddressesLoading(false);
+        }
+      }
+    }
+
+    loadSavedAddresses();
+
+    return () => {
+      mounted = false;
+    };
+  }, [session?.user?.id]);
   const loadRides = useCallback(async (silent = false) => {
     const userId = session?.user?.id;
     if (!userId) {
