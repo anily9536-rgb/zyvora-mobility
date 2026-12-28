@@ -28,6 +28,10 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [withdrawBusy, setWithdrawBusy] = useState(false);
     const [withdrawalHistory, setWithdrawalHistory] = useState([]);
  const [walletTransactions, setWalletTransactions] = useState([]);
+  
+  const [notifications, setNotifications] = useState([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -104,6 +108,19 @@ const [captainReviews, setCaptainReviews] = useState([]);
       if (transactionError) throw transactionError;
 
       setWalletTransactions(transactionData || []);
+      
+      const { data: notificationData, error: notificationError } =
+        await supabase
+          .from("captain_notifications")
+          .select("id, title, message, notification_type, is_read, created_at")
+          .eq("captain_id", captainId)
+          .order("created_at", { ascending: false })
+          .limit(30);
+
+      if (notificationError) throw notificationError;
+
+      setNotifications(notificationData || []);
+
       setWalletLoading(false);
       if (captain.verification_status !== "approved") {
         setCurrentRide(null);
@@ -194,6 +211,28 @@ const [captainReviews, setCaptainReviews] = useState([]);
       );
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  const markNotificationRead = async (notificationId) => {
+    try {
+      const { error } = await supabase
+        .from("captain_notifications")
+        .update({ is_read: true })
+        .eq("id", notificationId)
+        .eq("captain_id", captainId);
+
+      if (error) throw error;
+
+      setNotifications((previous) =>
+        previous.map((item) =>
+          item.id === notificationId
+            ? { ...item, is_read: true }
+            : item
+        )
+      );
+    } catch (error) {
+      Alert.alert("Notification Error", error.message);
     }
   };
 
@@ -465,6 +504,80 @@ const [captainReviews, setCaptainReviews] = useState([]);
         }
       >
         <Text style={styles.welcome}>Welcome, Captain!</Text>
+
+        <View style={styles.card}>
+          <TouchableOpacity
+            onPress={() => setShowNotifications(!showNotifications)}
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center"
+            }}
+          >
+            <Text style={styles.sectionTitle}>
+              🔔 NOTIFICATIONS
+            </Text>
+
+            <Text style={{
+              color: "#087F73",
+              fontWeight: "900"
+            }}>
+              {notifications.filter((item) => !item.is_read).length} NEW
+            </Text>
+          </TouchableOpacity>
+
+          {showNotifications && (
+            <View style={{ marginTop: 12 }}>
+              {notifications.length === 0 ? (
+                <Text style={styles.muted}>
+                  No notifications yet.
+                </Text>
+              ) : (
+                notifications.map((item) => (
+                  <View
+                    key={item.id}
+                    style={{
+                      padding: 12,
+                      marginTop: 10,
+                      borderRadius: 10,
+                      backgroundColor: item.is_read
+                        ? "#F3F6FA"
+                        : "#E5F5F2"
+                    }}
+                  >
+                    <Text style={{
+                      color: "#172B3B",
+                      fontWeight: "900"
+                    }}>
+                      {item.title}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      {item.message}
+                    </Text>
+
+                    {!item.is_read && (
+                      <TouchableOpacity
+                        onPress={() => markNotificationRead(item.id)}
+                        style={{
+                          alignSelf: "flex-start",
+                          marginTop: 10
+                        }}
+                      >
+                        <Text style={{
+                          color: "#087F73",
+                          fontWeight: "900"
+                        }}>
+                          MARK AS READ
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ))
+              )}
+            </View>
+          )}
+        </View>
 
         {accountProfile && (
           <View style={styles.card}>
