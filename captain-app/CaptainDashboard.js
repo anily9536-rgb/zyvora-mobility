@@ -14,6 +14,8 @@ export default function CaptainDashboard({ session, onLogout }) {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
 
+const [captainReviews, setCaptainReviews] = useState([]);
+
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -32,6 +34,13 @@ export default function CaptainDashboard({ session, onLogout }) {
 
       if (profileError) throw profileError;
       setProfile(captain);
+
+      const { data: reviewData, error: reviewError } =
+        await supabase.rpc("captain_get_my_reviews");
+
+      if (reviewError) throw reviewError;
+
+      setCaptainReviews(reviewData || []);
 
       if (captain.verification_status !== "approved") {
         setCurrentRide(null);
