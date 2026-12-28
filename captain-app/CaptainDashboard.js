@@ -160,6 +160,44 @@ const [captainReviews, setCaptainReviews] = useState([]);
     loadDashboard();
   }, [loadDashboard]);
   
+  // ZYVORA Captain Realtime Notifications
+  useEffect(() => {
+    if (!captainId) return;
+
+    const notificationChannel = supabase
+      .channel(`captain-notifications-${captainId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "captain_notifications",
+          filter: `captain_id=eq.${captainId}`,
+        },
+        (payload) => {
+          const newNotification = payload.new;
+
+          setNotifications((previous) => {
+            if (previous.some((item) => item.id === newNotification.id)) {
+              return previous;
+            }
+
+            return [newNotification, ...previous].slice(0, 30);
+          });
+
+          Alert.alert(
+            newNotification.title || "ZYVORA Notification",
+            newNotification.message || "You have a new notification."
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(notificationChannel);
+    };
+  }, [captainId]);
+
   const saveCaptainProfile = async () => {
     const cleanName = profileName.trim();
     const cleanPhone = profilePhone.trim();
