@@ -7,7 +7,7 @@ const SUPABASE_URL = "https://pqxbczglvgyxwepilijp.supabase.co";
 
 // Yahan apni Supabase Publishable Key paste karo.
 // Secret ya Service Role key mat dalna.
-const SUPABASE_ANON_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+const SUPABASE_ANON_KEY = "sb_publishable_px-rNa9kRfqPl0ktS3pYTg_7auZXdVM";
 
 const ExpoSecureStoreAdapter = {
   getItem: (key) => SecureStore.getItemAsync(key),
