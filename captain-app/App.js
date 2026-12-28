@@ -8,23 +8,28 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  Alert
+  Alert,
+  ActivityIndicator
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import { supabase } from "./supabase";
 
 const documentList = [
-  { key: "aadhaarFront", title: "Aadhaar Card - Front Photo", type: "gallery" },
-  { key: "aadhaarBack", title: "Aadhaar Card - Back Photo", type: "gallery" },
-  { key: "pan", title: "PAN Card Photo", type: "gallery" },
-  { key: "rc", title: "Vehicle RC Photo", type: "gallery" },
-  { key: "puc", title: "PUC Certificate Photo", type: "gallery" },
-  { key: "dl", title: "Driving Licence Photo", type: "gallery" },
-  { key: "selfie", title: "Captain Selfie", type: "camera" },
-  { key: "bikeFront", title: "Bike Front Photo", type: "gallery" },
-  { key: "bikeBack", title: "Bike Back Photo", type: "gallery" }
+  { key: "aadhaarFront", type: "aadhaar_front", title: "Aadhaar Front", camera: false },
+  { key: "aadhaarBack", type: "aadhaar_back", title: "Aadhaar Back", camera: false },
+  { key: "pan", type: "pan_card", title: "PAN Card", camera: false },
+  { key: "rc", type: "vehicle_rc", title: "Vehicle RC", camera: false },
+  { key: "puc", type: "puc", title: "PUC Certificate", camera: false },
+  { key: "dl", type: "driving_licence", title: "Driving Licence", camera: false },
+  { key: "selfie", type: "captain_selfie", title: "Captain Selfie", camera: true },
+  { key: "bikeFront", type: "vehicle_front", title: "Vehicle Front Photo", camera: false },
+  { key: "bikeBack", type: "vehicle_back", title: "Vehicle Back Photo", camera: false }
 ];
 
+const BUCKET = "zyvora-captain-documents";
+
 export default function App() {
+  const [mode, setMode] = useState("register");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -33,20 +38,18 @@ export default function App() {
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [licenseNumber, setLicenseNumber] = useState("");
   const [documents, setDocuments] = useState({});
+  const [busy, setBusy] = useState(false);
 
-  const pickDocument = async (key, type) => {
+  const pickDocument = async (item) => {
     try {
       let result;
 
-      if (type === "camera") {
+      if (item.camera) {
         const permission =
           await ImagePicker.requestCameraPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert(
-            "Camera Permission",
-            "Please allow camera access to take your selfie."
-          );
+          Alert.alert("Permission Required", "Camera permission is required.");
           return;
         }
 
@@ -61,10 +64,7 @@ export default function App() {
           await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert(
-            "Gallery Permission",
-            "Please allow gallery access to select your photo."
-          );
+          Alert.alert("Permission Required", "Gallery permission is required.");
           return;
         }
 
@@ -76,17 +76,17 @@ export default function App() {
       }
 
       if (!result.canceled && result.assets?.length) {
-        setDocuments((previous) => ({
-          ...previous,
-          [key]: result.assets[0]
+        setDocuments((old) => ({
+          ...old,
+          [item.key]: result.assets[0]
         }));
       }
     } catch (error) {
-      Alert.alert("Error", "Unable to select or capture photo.");
+      Alert.alert("Photo Error", error.message || "Unable to select photo.");
     }
   };
 
-  const checkForm = () => {
+  const validateForm = () => {
     if (
       !name.trim() ||
       !phone.trim() ||
@@ -95,42 +95,172 @@ export default function App() {
       !vehicleNumber.trim() ||
       !licenseNumber.trim()
     ) {
-      Alert.alert("Missing Details", "Please fill in all registration details.");
-      return;
+      throw new Error("Please complete all personal and vehicle details.");
     }
 
     if (!/^[0-9]{10}$/.test(phone.trim())) {
-      Alert.alert("Invalid Mobile", "Enter a valid 10-digit mobile number.");
-      return;
+      throw new Error("Enter a valid 10-digit mobile number.");
     }
 
     if (password.length < 8) {
-      Alert.alert("Weak Password", "Password must contain at least 8 characters.");
-      return;
+      throw new Error("Password must contain at least 8 characters.");
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert("Invalid Email", "Please enter a valid email address.");
-      return;
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+      throw new Error("Enter a valid email address.");
     }
 
-    const missing = documentList.filter(
-      (item) => !documents[item.key]
+    const missing = documentList.filter((item) => !documents[item.key]);
+
+    if (missing.length) {
+      throw new Error(
+        "Please select all 9 photos:\\n" +
+        missing.map((item) => item.title).join(", ")
+      );
+    }
+  };
+
+  const completeRegistration = async () => {
+    const {
+      data: { user },
+      error: userError
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      throw new Error("Please sign in before continuing.");
+    }
+
+    const { error: registrationError } = await supabase.rpc(
+      "register_zyvora_captain",
+      {
+        p_full_name: name.trim(),
+        p_phone: phone.trim(),
+        p_vehicle_type: vehicleType,
+        p_vehicle_number: vehicleNumber.trim().toUpperCase(),
+        p_license_number: licenseNumber.trim().toUpperCase()
+      }
     );
 
-    if (missing.length > 0) {
-      Alert.alert(
-        "Documents Required",
-        "Please complete all 9 photo uploads:\n\n" +
-          missing.map((item) => "• " + item.title).join("\n")
-      );
-      return;
+    if (registrationError) {
+      throw registrationError;
+    }
+
+    const uploadedDocuments = [];
+
+    for (const item of documentList) {
+      const asset = documents[item.key];
+
+      if (!asset?.uri) {
+        throw new Error("Missing photo: " + item.title);
+      }
+
+      const response = await fetch(asset.uri);
+      const fileBlob = await response.blob();
+
+      const mimeType = asset.mimeType || "image/jpeg";
+      const extension =
+        mimeType === "image/png" ? "png" :
+        mimeType === "image/webp" ? "webp" : "jpg";
+
+      const path =
+        user.id + "/" + item.type + "-" +
+        Date.now() + "-" + Math.random().toString(36).slice(2, 8) +
+        "." + extension;
+
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, fileBlob, {
+          contentType: mimeType,
+          upsert: false
+        });
+
+      if (uploadError) {
+        throw new Error(item.title + " upload failed: " + uploadError.message);
+      }
+
+      uploadedDocuments.push({
+        captain_id: user.id,
+        document_type: item.type,
+        storage_path: path,
+        review_status: "pending"
+      });
+    }
+
+    const { error: documentError } = await supabase
+      .from("captain_documents")
+      .insert(uploadedDocuments);
+
+    if (documentError) {
+      throw documentError;
     }
 
     Alert.alert(
-      "Registration Ready",
-      "All details and 9 photos have been selected.\n\nSecure registration and document upload will be connected in the next step. Nothing has been submitted or uploaded yet."
+      "Registration Submitted",
+      "Your details and all 9 documents have been uploaded securely. Your account is pending Admin verification."
     );
+
+    setDocuments({});
+    setMode("login");
+  };
+
+  const register = async () => {
+    if (busy) return;
+
+    try {
+      validateForm();
+      setBusy(true);
+
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: {
+          data: {
+            full_name: name.trim()
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        await completeRegistration();
+      } else {
+        setMode("login");
+        Alert.alert(
+          "Verify Your Email",
+          "Your account has been created. Confirm your email, then return here and sign in with the same details and selected documents to finish registration."
+        );
+      }
+    } catch (error) {
+      Alert.alert("Registration Error", error.message || "Registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loginAndContinue = async () => {
+    if (busy) return;
+
+    try {
+      if (!email.trim() || !password) {
+        throw new Error("Enter your registered email and password.");
+      }
+
+      setBusy(true);
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password
+      });
+
+      if (error) throw error;
+
+      await completeRegistration();
+    } catch (error) {
+      Alert.alert("Login / Upload Error", error.message || "Unable to continue.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -140,39 +270,31 @@ export default function App() {
       <View style={styles.header}>
         <View>
           <Text style={styles.logo}>ZYVORA</Text>
-          <Text style={styles.subtitle}>
-            CAPTAIN PARTNER REGISTRATION
-          </Text>
+          <Text style={styles.subtitle}>CAPTAIN PARTNER</Text>
         </View>
-        <View style={styles.headerBadge}>
-          <Text style={styles.headerBadgeText}>CAPTAIN</Text>
-        </View>
+        <Text style={styles.badge}>CAPTAIN</Text>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.heading}>Become a Captain</Text>
-        <Text style={styles.description}>
-          Join ZYVORA and start your journey. Complete your details
-          and upload all required documents for verification.
+        <Text style={styles.heading}>
+          {mode === "register" ? "Become a Captain" : "Complete Your Registration"}
         </Text>
 
-        <View style={styles.progressCard}>
-          <Text style={styles.progressTitle}>Registration Checklist</Text>
-          <Text style={styles.progressText}>
-            Personal details + Vehicle details + 9 photos
-          </Text>
-        </View>
+        <Text style={styles.description}>
+          {mode === "register"
+            ? "Create your account and submit your documents for verification."
+            : "Sign in with your registered email and password to continue your registration."}
+        </Text>
 
-        <Text style={styles.sectionTitle}>01. Personal Details</Text>
+        <Text style={styles.section}>01. Personal Details</Text>
 
         <Text style={styles.label}>Full Name *</Text>
         <TextInput
           style={styles.input}
-          placeholder="Enter your full name"
+          placeholder="Enter full name"
           value={name}
           onChangeText={setName}
           autoCapitalize="words"
@@ -191,14 +313,14 @@ export default function App() {
         <Text style={styles.label}>Email Address *</Text>
         <TextInput
           style={styles.input}
-          placeholder="Enter your email"
+          placeholder="Enter email"
           keyboardType="email-address"
           autoCapitalize="none"
           value={email}
           onChangeText={setEmail}
         />
 
-        <Text style={styles.label}>Create Password *</Text>
+        <Text style={styles.label}>Password *</Text>
         <TextInput
           style={styles.input}
           placeholder="Minimum 8 characters"
@@ -207,9 +329,9 @@ export default function App() {
           onChangeText={setPassword}
         />
 
-        <Text style={styles.sectionTitle}>02. Vehicle Details</Text>
+        <Text style={styles.section}>02. Vehicle Details</Text>
 
-        <Text style={styles.label}>Select Vehicle Type *</Text>
+        <Text style={styles.label}>Vehicle Type *</Text>
         <View style={styles.vehicleRow}>
           {["Bike", "Auto", "Cab"].map((type) => (
             <TouchableOpacity
@@ -220,12 +342,7 @@ export default function App() {
               ]}
               onPress={() => setVehicleType(type)}
             >
-              <Text
-                style={[
-                  styles.vehicleText,
-                  vehicleType === type && styles.vehicleTextSelected
-                ]}
-              >
+              <Text style={vehicleType === type ? styles.selectedText : styles.vehicleText}>
                 {type}
               </Text>
             </TouchableOpacity>
@@ -250,65 +367,65 @@ export default function App() {
           onChangeText={setLicenseNumber}
         />
 
-        <Text style={styles.sectionTitle}>03. Identity Documents</Text>
-        <Text style={styles.description}>
-          Upload clear and readable photos of your identity and
-          vehicle documents.
-        </Text>
+        <Text style={styles.section}>03. Upload 9 Required Photos</Text>
 
-        {documentList.slice(0, 6).map((item, index) => (
-          <DocumentUpload
-            key={item.key}
-            item={item}
-            index={index + 1}
-            selected={!!documents[item.key]}
-            onPress={() => pickDocument(item.key, item.type)}
-          />
-        ))}
+        {documentList.map((item, index) => (
+          <View style={styles.documentCard} key={item.key}>
+            <Text style={styles.documentTitle}>
+              {index + 1}. {item.title}
+            </Text>
 
-        <Text style={styles.sectionTitle}>04. Selfie Verification</Text>
-        <Text style={styles.description}>
-          Take a clear front-facing selfie. Keep your face visible.
-        </Text>
+            <Text style={styles.status}>
+              {documents[item.key] ? "Photo selected ✓" : "Photo not selected"}
+            </Text>
 
-        <DocumentUpload
-          item={documentList[6]}
-          index={7}
-          selected={!!documents.selfie}
-          onPress={() => pickDocument("selfie", "camera")}
-        />
-
-        <Text style={styles.sectionTitle}>05. Vehicle Photos</Text>
-        <Text style={styles.description}>
-          Upload clear photos showing the front and back of your vehicle.
-        </Text>
-
-        {documentList.slice(7).map((item, index) => (
-          <DocumentUpload
-            key={item.key}
-            item={item}
-            index={index + 8}
-            selected={!!documents[item.key]}
-            onPress={() => pickDocument(item.key, item.type)}
-          />
+            <TouchableOpacity
+              style={styles.uploadButton}
+              onPress={() => pickDocument(item)}
+              disabled={busy}
+            >
+              <Text style={styles.uploadText}>
+                {documents[item.key]
+                  ? "CHANGE PHOTO"
+                  : item.camera
+                    ? "OPEN FRONT CAMERA"
+                    : "SELECT PHOTO"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         ))}
 
         <View style={styles.privacyBox}>
-          <Text style={styles.privacyTitle}>Document Security</Text>
+          <Text style={styles.privacyTitle}>Private Document Security</Text>
           <Text style={styles.privacyText}>
-            Your Aadhaar, PAN, licence and vehicle documents must
-            be stored in private storage. Only authorised verification
-            staff should be able to access them.
+            Your identity documents are uploaded to a private storage bucket.
+            They are not intended for public access.
           </Text>
         </View>
 
         <TouchableOpacity
-          style={styles.submitButton}
-          onPress={checkForm}
-          activeOpacity={0.85}
+          style={[styles.submitButton, busy && styles.disabledButton]}
+          onPress={mode === "register" ? register : loginAndContinue}
+          disabled={busy}
         >
-          <Text style={styles.submitText}>
-            CHECK REGISTRATION DETAILS
+          {busy ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.submitText}>
+              {mode === "register" ? "CREATE ACCOUNT & SUBMIT" : "LOGIN & COMPLETE UPLOAD"}
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.modeButton}
+          disabled={busy}
+          onPress={() => setMode(mode === "register" ? "login" : "register")}
+        >
+          <Text style={styles.modeText}>
+            {mode === "register"
+              ? "Already registered? Login"
+              : "New Captain? Create Account"}
           </Text>
         </TouchableOpacity>
 
@@ -320,51 +437,8 @@ export default function App() {
   );
 }
 
-function DocumentUpload({ item, index, selected, onPress }) {
-  return (
-    <View style={styles.documentCard}>
-      <View style={styles.documentTop}>
-        <View style={styles.numberCircle}>
-          <Text style={styles.numberText}>{index}</Text>
-        </View>
-
-        <View style={styles.documentInfo}>
-          <Text style={styles.documentTitle}>{item.title}</Text>
-          <Text
-            style={[
-              styles.documentStatus,
-              selected && styles.selectedStatus
-            ]}
-          >
-            {selected ? "Photo selected ✓" : "Photo not selected"}
-          </Text>
-        </View>
-      </View>
-
-      <TouchableOpacity
-        style={[
-          styles.uploadButton,
-          selected && styles.uploadedButton
-        ]}
-        onPress={onPress}
-      >
-        <Text style={styles.uploadButtonText}>
-          {selected
-            ? "CHANGE PHOTO"
-            : item.type === "camera"
-              ? "OPEN FRONT CAMERA"
-              : "UPLOAD PHOTO"}
-        </Text>
-      </TouchableOpacity>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F3F6FA"
-  },
+  container: { flex: 1, backgroundColor: "#F3F6FA" },
   header: {
     backgroundColor: "#102C3D",
     paddingHorizontal: 21,
@@ -374,90 +448,30 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center"
   },
-  logo: {
-    color: "#FFFFFF",
-    fontSize: 27,
-    fontWeight: "900",
-    letterSpacing: 3
-  },
-  subtitle: {
-    color: "#9DDCD4",
-    fontSize: 10,
-    marginTop: 5,
-    letterSpacing: 1.2
-  },
-  headerBadge: {
+  logo: { color: "#FFFFFF", fontSize: 27, fontWeight: "900", letterSpacing: 3 },
+  subtitle: { color: "#9DDCD4", fontSize: 11, marginTop: 5 },
+  badge: {
     backgroundColor: "#DDF6F0",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20
-  },
-  headerBadgeText: {
     color: "#087F73",
-    fontSize: 10,
+    padding: 10,
+    borderRadius: 20,
     fontWeight: "900"
   },
-  content: {
-    padding: 19,
-    paddingBottom: 45
-  },
-  heading: {
-    color: "#172B3B",
-    fontSize: 25,
-    fontWeight: "900",
-    marginTop: 5
-  },
-  description: {
-    color: "#82909E",
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 7,
-    marginBottom: 13
-  },
-  progressCard: {
-    backgroundColor: "#E4F4F0",
-    borderRadius: 12,
-    padding: 15,
-    marginTop: 10
-  },
-  progressTitle: {
-    color: "#087F73",
-    fontSize: 14,
-    fontWeight: "900"
-  },
-  progressText: {
-    color: "#52736D",
-    fontSize: 12,
-    marginTop: 5
-  },
-  sectionTitle: {
-    color: "#087F73",
-    fontSize: 18,
-    fontWeight: "900",
-    marginTop: 25,
-    marginBottom: 10
-  },
-  label: {
-    color: "#344454",
-    fontSize: 13,
-    fontWeight: "700",
-    marginBottom: 7,
-    marginTop: 12
-  },
+  content: { padding: 19, paddingBottom: 45 },
+  heading: { color: "#172B3B", fontSize: 25, fontWeight: "900", marginTop: 5 },
+  description: { color: "#82909E", fontSize: 13, lineHeight: 20, marginTop: 8 },
+  section: { color: "#087F73", fontSize: 18, fontWeight: "900", marginTop: 25 },
+  label: { color: "#344454", fontSize: 13, fontWeight: "700", marginTop: 14, marginBottom: 7 },
   input: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#DCE3E9",
     borderRadius: 11,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    padding: 14,
     fontSize: 14,
     color: "#172B3B"
   },
-  vehicleRow: {
-    flexDirection: "row",
-    gap: 10
-  },
+  vehicleRow: { flexDirection: "row", gap: 10, marginTop: 10 },
   vehicleButton: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -467,92 +481,30 @@ const styles = StyleSheet.create({
     padding: 14,
     alignItems: "center"
   },
-  vehicleSelected: {
-    backgroundColor: "#DDF6F0",
-    borderColor: "#12A58F"
-  },
-  vehicleText: {
-    color: "#526170",
-    fontWeight: "800"
-  },
-  vehicleTextSelected: {
-    color: "#087F73"
-  },
+  vehicleSelected: { backgroundColor: "#DDF6F0", borderColor: "#12A58F" },
+  vehicleText: { color: "#526170", fontWeight: "800" },
+  selectedText: { color: "#087F73", fontWeight: "900" },
   documentCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 14,
-    marginTop: 11,
+    marginTop: 12,
     borderWidth: 1,
     borderColor: "#E2E8ED"
   },
-  documentTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 13
-  },
-  numberCircle: {
-    height: 34,
-    width: 34,
-    borderRadius: 17,
-    backgroundColor: "#E4F4F0",
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 11
-  },
-  numberText: {
-    color: "#087F73",
-    fontWeight: "900"
-  },
-  documentInfo: {
-    flex: 1
-  },
-  documentTitle: {
-    color: "#26394A",
-    fontSize: 13,
-    fontWeight: "800"
-  },
-  documentStatus: {
-    color: "#82909E",
-    fontSize: 11,
-    marginTop: 5
-  },
-  selectedStatus: {
-    color: "#087F73",
-    fontWeight: "800"
-  },
+  documentTitle: { color: "#26394A", fontSize: 14, fontWeight: "800" },
+  status: { color: "#82909E", fontSize: 12, marginTop: 7 },
   uploadButton: {
     backgroundColor: "#102C3D",
     borderRadius: 9,
     padding: 13,
-    alignItems: "center"
+    alignItems: "center",
+    marginTop: 12
   },
-  uploadedButton: {
-    backgroundColor: "#087F73"
-  },
-  uploadButtonText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 0.4
-  },
-  privacyBox: {
-    backgroundColor: "#E8F5F2",
-    borderRadius: 12,
-    padding: 15,
-    marginTop: 23
-  },
-  privacyTitle: {
-    color: "#087F73",
-    fontWeight: "900",
-    fontSize: 14
-  },
-  privacyText: {
-    color: "#526B69",
-    fontSize: 12,
-    lineHeight: 19,
-    marginTop: 6
-  },
+  uploadText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  privacyBox: { backgroundColor: "#E8F5F2", borderRadius: 12, padding: 15, marginTop: 22 },
+  privacyTitle: { color: "#087F73", fontWeight: "900", fontSize: 14 },
+  privacyText: { color: "#526B69", fontSize: 12, lineHeight: 19, marginTop: 6 },
   submitButton: {
     backgroundColor: "#12A58F",
     borderRadius: 11,
@@ -560,16 +512,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 22
   },
-  submitText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "900",
-    letterSpacing: 0.5
-  },
-  footer: {
-    color: "#9AA5AF",
-    fontSize: 11,
-    textAlign: "center",
-    marginTop: 25
-  }
+  disabledButton: { opacity: 0.6 },
+  submitText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
+  modeButton: { alignItems: "center", padding: 16 },
+  modeText: { color: "#087F73", fontWeight: "800" },
+  footer: { color: "#9AA5AF", fontSize: 11, textAlign: "center", marginTop: 15 }
 });
