@@ -1167,7 +1167,32 @@ export default function App() {
 
     setUpdatingCaptain(null);
   }
+  // Save Fare Settings
+  async function saveFareSettings() {
+    setFaresSaving(true);
+    setFaresError("");
 
+    for (const fare of fareSettings) {
+      const { error } = await supabase
+        .from("ride_fare_settings")
+        .update({
+          base_fare: Number(fare.base_fare),
+          per_km_fare: Number(fare.per_km_fare),
+          minimum_fare: Number(fare.minimum_fare),
+          updated_at: new Date().toISOString()
+        })
+        .eq("ride_type", fare.ride_type);
+
+      if (error) {
+        setFaresError(error.message);
+        setFaresSaving(false);
+        return;
+      }
+    }
+
+    setFaresSaving(false);
+    window.alert("Fare settings successfully saved!");
+  }
   async function handleLogin(event) {
     event.preventDefault();
     setError("");
