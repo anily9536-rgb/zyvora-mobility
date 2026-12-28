@@ -419,6 +419,37 @@ const [captainReviews, setCaptainReviews] = useState([]);
           </Text>
         </View>
         </View>
+                    <View style={styles.card}>
+          <Text style={styles.cardLabel}>MY WALLET</Text>
+
+          {walletLoading ? (
+            <ActivityIndicator color="#12A58F" />
+          ) : (
+            <>
+              <Text style={styles.vehicle}>
+                ₹{Number(captainWallet?.wallet_balance || 0).toFixed(2)}
+              </Text>
+              <Text style={styles.muted}>TOTAL WALLET BALANCE</Text>
+
+              <View style={{
+                borderTopWidth: 1,
+                borderTopColor: "#E5E7EB",
+                marginTop: 14,
+                paddingTop: 12
+              }}>
+                <Text style={styles.cardLabel}>AVAILABLE TO WITHDRAW</Text>
+                <Text style={styles.vehicle}>
+                  ₹{Number(captainWallet?.available_balance || 0).toFixed(2)}
+                </Text>
+              </View>
+
+              <Text style={styles.muted}>
+                Locked amount: ₹
+                {Number(captainWallet?.locked_balance || 0).toFixed(2)}
+              </Text>
+            </>
+          )}
+        </View>
         <View style={styles.card}>
           <Text style={styles.cardLabel}>CAPTAIN AVAILABILITY</Text>
           <Text style={styles.vehicle}>
