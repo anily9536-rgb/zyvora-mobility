@@ -1825,6 +1825,106 @@ async function bookRide() {
                 </Text>
               )}
 
+{ride.status === "completed" && (
+  <View style={{
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: "#FFF8E7",
+    borderRadius: 10
+  }}>
+    {ratedRideIds.includes(ride.id) ? (
+      <Text style={{ color: "#16723B", fontWeight: "bold" }}>
+        ✓ RATING SUBMITTED
+      </Text>
+    ) : reviewingRideId === ride.id ? (
+      <View>
+        <Text style={{ fontWeight: "bold", fontSize: 16 }}>
+          Rate Your Captain
+        </Text>
+
+        <View style={{
+          flexDirection: "row",
+          justifyContent: "center",
+          marginVertical: 12
+        }}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <TouchableOpacity
+              key={star}
+              onPress={() => setReviewRating(star)}
+              style={{ padding: 5 }}
+            >
+              <Text style={{
+                fontSize: 30,
+                color: star <= reviewRating ? "#F5A623" : "#BBBBBB"
+              }}>
+                ★
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <TextInput
+          value={reviewComment}
+          onChangeText={setReviewComment}
+          placeholder="Write your feedback (optional)"
+          multiline
+          maxLength={500}
+          style={{
+            minHeight: 75,
+            borderWidth: 1,
+            borderColor: "#DDDDDD",
+            borderRadius: 8,
+            padding: 10,
+            backgroundColor: "#FFFFFF",
+            textAlignVertical: "top"
+          }}
+        />
+
+        <TouchableOpacity
+          onPress={() => submitRideReview(ride.id)}
+          disabled={reviewSubmitting}
+          style={{
+            backgroundColor: "#111827",
+            padding: 12,
+            borderRadius: 8,
+            alignItems: "center",
+            marginTop: 10
+          }}
+        >
+          {reviewSubmitting ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+              SUBMIT RATING
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setReviewingRideId(null)}
+          style={{ padding: 10, alignItems: "center" }}
+        >
+          <Text>Cancel</Text>
+        </TouchableOpacity>
+      </View>
+    ) : (
+      <TouchableOpacity
+        onPress={() => openReviewForm(ride)}
+        style={{
+          backgroundColor: "#F5A623",
+          padding: 12,
+          borderRadius: 8,
+          alignItems: "center"
+        }}
+      >
+        <Text style={{ color: "#222222", fontWeight: "bold" }}>
+          ★ RATE YOUR CAPTAIN
+        </Text>
+      </TouchableOpacity>
+    )}
+  </View>
+)}
+
               {["requested", "accepted", "arriving"].includes(ride.status) && (
                 <TouchableOpacity
                   style={{
