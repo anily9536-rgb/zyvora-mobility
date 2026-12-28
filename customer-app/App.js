@@ -973,6 +973,199 @@ async function sendSupportTicket() {
             </View>
           )}
         </View>
+                    {/* ZYVORA Saved Addresses */}
+        <View style={{ marginHorizontal: 16, marginBottom: 18 }}>
+          <TouchableOpacity
+            onPress={() => setShowSavedAddresses(!showSavedAddresses)}
+            style={{
+              backgroundColor: "#173B50",
+              padding: 16,
+              borderRadius: 14,
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center"
+            }}
+          >
+            <View>
+              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
+                Saved Addresses
+              </Text>
+              <Text style={{ color: "#B8D0DC", marginTop: 4 }}>
+                {savedAddresses.length} address saved
+              </Text>
+            </View>
+            <Text style={{ color: "#FFFFFF", fontSize: 20 }}>
+              {showSavedAddresses ? "−" : "+"}
+            </Text>
+          </TouchableOpacity>
+
+          {showSavedAddresses && (
+            <View style={{
+              backgroundColor: "#FFFFFF",
+              padding: 15,
+              borderRadius: 14,
+              marginTop: 10,
+              borderWidth: 1,
+              borderColor: "#DCE6EC"
+            }}>
+              <Text style={styles.sectionTitle}>
+                {editingAddressId ? "Edit Address" : "Add New Address"}
+              </Text>
+
+              <Text style={styles.label}>ADDRESS TYPE</Text>
+              <View style={{ flexDirection: "row", gap: 8, marginBottom: 14 }}>
+                {["Home", "Work", "Other"].map((label) => (
+                  <TouchableOpacity
+                    key={label}
+                    onPress={() => setAddressLabel(label)}
+                    style={{
+                      flex: 1,
+                      padding: 11,
+                      borderRadius: 9,
+                      alignItems: "center",
+                      backgroundColor: addressLabel === label ? "#173B50" : "#EAF1F5"
+                    }}
+                  >
+                    <Text style={{
+                      color: addressLabel === label ? "#FFFFFF" : "#173B50",
+                      fontWeight: "bold"
+                    }}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.label}>FULL ADDRESS</Text>
+              <TextInput
+                value={addressText}
+                onChangeText={setAddressText}
+                placeholder="Enter complete address"
+                multiline
+                style={[styles.input, { minHeight: 85, textAlignVertical: "top" }]}
+              />
+
+              <TouchableOpacity
+                onPress={saveCustomerAddress}
+                disabled={addressSaving}
+                style={{
+                  backgroundColor: "#173B50",
+                  padding: 15,
+                  borderRadius: 10,
+                  alignItems: "center",
+                  marginTop: 10,
+                  opacity: addressSaving ? 0.6 : 1
+                }}
+              >
+                {addressSaving ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+                    {editingAddressId ? "Update Address" : "Save Address"}
+                  </Text>
+                )}
+              </TouchableOpacity>
+
+              {editingAddressId && (
+                <TouchableOpacity
+                  onPress={() => {
+                    setEditingAddressId(null);
+                    setAddressText("");
+                    setAddressLabel("Home");
+                  }}
+                  style={{ padding: 12, alignItems: "center" }}
+                >
+                  <Text style={{ color: "#B42318", fontWeight: "bold" }}>
+                    Cancel Editing
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <View style={{ height: 1, backgroundColor: "#DCE6EC", marginVertical: 18 }} />
+
+              <Text style={styles.sectionTitle}>My Saved Addresses</Text>
+
+              {addressesLoading ? (
+                <ActivityIndicator size="large" color="#173B50" />
+              ) : savedAddresses.length === 0 ? (
+                <Text style={styles.muted}>Abhi koi address save nahi hai.</Text>
+              ) : (
+                savedAddresses.map((item) => (
+                  <View
+                    key={item.id}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#DCE6EC",
+                      borderRadius: 11,
+                      padding: 12,
+                      marginTop: 10
+                    }}
+                  >
+                    <View style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center"
+                    }}>
+                      <Text style={{ color: "#173B50", fontWeight: "bold", fontSize: 15 }}>
+                        {item.label}
+                      </Text>
+                      {item.is_default && (
+                        <Text style={{ color: "#16803C", fontWeight: "bold" }}>
+                          DEFAULT
+                        </Text>
+                      )}
+                    </View>
+
+                    <Text style={{ color: "#444444", marginTop: 7 }}>
+                      {item.address}
+                    </Text>
+
+                    <TouchableOpacity
+                      onPress={() => {
+                        setPickup(item.address);
+                        setShowSavedAddresses(false);
+                        Alert.alert("Pickup Selected", "Saved address pickup location mein set ho gaya.");
+                      }}
+                      style={{
+                        backgroundColor: "#173B50",
+                        padding: 11,
+                        borderRadius: 8,
+                        alignItems: "center",
+                        marginTop: 12
+                      }}
+                    >
+                      <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+                        Use for Pickup
+                      </Text>
+                    </TouchableOpacity>
+
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 12 }}>
+                      {!item.is_default && (
+                        <TouchableOpacity onPress={() => makeDefaultAddress(item.id)}>
+                          <Text style={{ color: "#16803C", fontWeight: "bold" }}>
+                            Set Default
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+
+                      <TouchableOpacity onPress={() => editCustomerAddress(item)}>
+                        <Text style={{ color: "#1769AA", fontWeight: "bold" }}>
+                          Edit
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity onPress={() => deleteCustomerAddress(item.id)}>
+                        <Text style={{ color: "#B42318", fontWeight: "bold" }}>
+                          Delete
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))
+              )}
+            </View>
+          )}
+        </View>
         <View style={styles.locationCard}>
           <Text style={styles.label}>PICKUP LOCATION</Text>
           <TextInput
