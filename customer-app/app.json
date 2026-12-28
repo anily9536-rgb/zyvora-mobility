@@ -1,0 +1,28 @@
+
+{
+  "expo": {
+    "name": "ZYVORA",
+    "slug": "zyvora",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "zyvora",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.zyvora.customer",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.zyvora.customer"
+    },
+    "plugins": [
+      "expo-location",
+      "expo-notifications",
+      "expo-secure-store"
+    ]
+  }
+}
