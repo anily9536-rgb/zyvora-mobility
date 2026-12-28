@@ -1,0 +1,17 @@
+
+{
+  "name": "zyvora-mobility",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZYVORA Ride Booking Platform",
+  "workspaces": [
+    "customer-app",
+    "captain-app",
+    "admin-panel"
+  ],
+  "scripts": {
+    "customer": "npm run start --workspace=customer-app",
+    "captain": "npm run start --workspace=captain-app",
+    "admin": "npm run dev --workspace=admin-panel"
+  }
+}
