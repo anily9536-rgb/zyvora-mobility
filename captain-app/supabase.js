@@ -3,13 +3,13 @@ import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+const SUPABASE_URL = "sb_publishable_px-rNa9kRfqPl0ktS3pYTg_7auZXdVM";
+const SUPABASE_ANON_KEY = "sb_publishable_px-rNa9kRfqPl0ktS3pYTg_7auZXdVM";
 
 const ExpoSecureStoreAdapter = {
   getItem: (key) => SecureStore.getItemAsync(key),
   setItem: (key, value) => SecureStore.setItemAsync(key, value),
-  removeItem: (key) => SecureStore.deleteItemAsync(key)
+  removeItem: (key) => SecureStore.deleteItemAsync(key),
 };
 
 export const supabase = createClient(
@@ -20,7 +20,7 @@ export const supabase = createClient(
       storage: ExpoSecureStoreAdapter,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: false
-    }
+      detectSessionInUrl: false,
+    },
   }
 );
