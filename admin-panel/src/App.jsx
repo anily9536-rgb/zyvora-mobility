@@ -2633,6 +2633,68 @@ export default function App() {
             )}
           </section>
         )}
+                {active === "commission" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Commission Management</h2>
+                <p>Har ride par ZYVORA ka commission percentage set karein.</p>
+              </div>
+            </div>
+
+            {commissionLoading && <p>Loading commission settings...</p>}
+
+            {commissionError && (
+              <p style={{ color: "red" }}>{commissionError}</p>
+            )}
+
+            {!commissionLoading && commissionSettings.length === 0 && (
+              <p>Commission settings nahi mili.</p>
+            )}
+
+            {commissionSettings.map((item, index) => (
+              <div
+                key={item.ride_type}
+                style={{
+                  border: "1px solid #dbe3ed",
+                  borderRadius: 10,
+                  padding: 15,
+                  marginTop: 12
+                }}
+              >
+                <h3>{item.ride_type}</h3>
+
+                <label>ZYVORA Commission (%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={item.commission_percent}
+                  onChange={(e) => {
+                    const updated = [...commissionSettings];
+                    updated[index] = {
+                      ...updated[index],
+                      commission_percent: e.target.value
+                    };
+                    setCommissionSettings(updated);
+                  }}
+                />
+              </div>
+            ))}
+
+            {!commissionLoading && commissionSettings.length > 0 && (
+              <button
+                className="primary-button"
+                onClick={saveCommissionSettings}
+                disabled={commissionSaving}
+                style={{ marginTop: 18 }}
+              >
+                {commissionSaving ? "Saving..." : "Save Commission Settings"}
+              </button>
+            )}
+          </section>
+        )}
         {active === "payments" && (
           <section className="content-card">
             <div className="section-title">
