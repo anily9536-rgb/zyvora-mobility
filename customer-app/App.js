@@ -945,7 +945,46 @@ async function handleLocationSearch(query, type) {
   }
 }
 // ZYVORA Location, Route and Database Fare Engine
+function selectSuggestedLocation(item, type) {
+  if (!item || !item.name || !isValidCoordinates(item)) {
+    showAppMessage(
+      "Invalid Location",
+      "Please dobara location suggestion select karein."
+    );
+    return;
+  }
 
+  const coordinates = {
+    latitude: Number(item.latitude),
+    longitude: Number(item.longitude)
+  };
+
+  if (type === "pickup") {
+    setPickup(item.name);
+    setPickupCoordinates(coordinates);
+    setPickupSuggestions([]);
+
+    if (pickupSearchTimer.current) {
+      clearTimeout(pickupSearchTimer.current);
+      pickupSearchTimer.current = null;
+    }
+  } else if (type === "drop") {
+    setDestination(item.name);
+    setDestinationCoordinates(coordinates);
+    setDropSuggestions([]);
+
+    if (dropSearchTimer.current) {
+      clearTimeout(dropSearchTimer.current);
+      dropSearchTimer.current = null;
+    }
+  } else {
+    return;
+  }
+
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+  setLocationSearchLoading("");
+}
 async function fetchJsonWithTimeout(url, timeoutMs = 12000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
