@@ -22,10 +22,6 @@ import Constants from "expo-constants";
 import { supabase } from "./supabase";
 import CaptainDashboard from "./CaptainDashboard";
 
-
-import { supabase } from "./supabase";
-import CaptainDashboard from "./CaptainDashboard";
-
 // Show remote notifications while the app is open.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
