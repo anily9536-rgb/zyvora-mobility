@@ -997,6 +997,7 @@ function selectSuggestedLocation(item, type) {
   }
   Alert.alert(title, message);
 }
+
 async function calculateFare() {
   if (fareLoading) return;
 
@@ -1014,11 +1015,16 @@ async function calculateFare() {
 
   try {
     const start =
-      pickupCoordinates?.latitude && pickupCoordinates?.longitude
+      pickupCoordinates?.latitude != null &&
+      pickupCoordinates?.longitude != null
         ? pickupCoordinates
         : await getCoordinatesFromAddress(pickup.trim());
 
-    const end = await getCoordinatesFromAddress(destination.trim());
+    const end =
+      destinationCoordinates?.latitude != null &&
+      destinationCoordinates?.longitude != null
+        ? destinationCoordinates
+        : await getCoordinatesFromAddress(destination.trim());
 
     const url =
       "https://router.project-osrm.org/route/v1/driving/" +
@@ -1055,9 +1061,13 @@ async function calculateFare() {
     const minimumFare = Number(fareSetting.minimum_fare);
 
     setPickupCoordinates(start);
+    setDestinationCoordinates(end);
     setRouteDistanceKm(Number(km.toFixed(2)));
+
     setEstimatedFare(
-      Number(Math.max(minimumFare, baseFare + km * perKmFare).toFixed(2))
+      Number(
+        Math.max(minimumFare, baseFare + km * perKmFare).toFixed(2)
+      )
     );
 
   } catch (error) {
@@ -1066,6 +1076,7 @@ async function calculateFare() {
     setFareLoading(false);
   }
 }
+
 async function cancelRide(rideId) {
   const proceedWithCancellation = async () => {
     if (cancellingRideId) return;
