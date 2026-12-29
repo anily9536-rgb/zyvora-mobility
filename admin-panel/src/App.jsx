@@ -688,6 +688,40 @@ export default function App() {
       cancelled = true;
     };
   }, [session, active]);
+    // Company Commission Ledger - Load Records
+  useEffect(() => {
+    if (!session || active !== "commission-ledger") return;
+
+    let cancelled = false;
+
+    async function loadCommissionLedger() {
+      setCommissionLedgerLoading(true);
+      setCommissionLedgerError("");
+
+      const { data, error } = await supabase
+        .from("zyvora_commission_ledger")
+        .select("id, ride_id, captain_id, ride_type, gross_fare, commission_percent, commission_amount, captain_earning, created_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+
+      if (cancelled) return;
+
+      if (error) {
+        setCommissionLedgerError(error.message);
+        setCommissionLedger([]);
+      } else {
+        setCommissionLedger(data || []);
+      }
+
+      setCommissionLedgerLoading(false);
+    }
+
+    loadCommissionLedger();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
   // Fare Management - Load Fare Settings
   useEffect(() => {
     if (!session || active !== "fares") return;
