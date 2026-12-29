@@ -843,24 +843,11 @@ async function calculateFare() {
   try {
     let start = pickupCoordinates;
 
-    if (!start?.latitude || !start?.longitude) {
-      const found = await Location.geocodeAsync(pickup.trim());
-      if (!found?.length) throw new Error("Pickup location nahi mili.");
+    const start = pickupCoordinates?.latitude && pickupCoordinates?.longitude
+  ? pickupCoordinates
+  : await getCoordinatesFromAddress(pickup.trim());
 
-      start = {
-        latitude: found[0].latitude,
-        longitude: found[0].longitude
-      };
-    }
-
-    const foundDrop = await Location.geocodeAsync(destination.trim());
-
-    if (!foundDrop?.length) throw new Error("Drop location nahi mili.");
-
-    const end = {
-      latitude: foundDrop[0].latitude,
-      longitude: foundDrop[0].longitude
-    };
+const end = await getCoordinatesFromAddress(destination.trim());
 
     const url =
       "https://router.project-osrm.org/route/v1/driving/" +
