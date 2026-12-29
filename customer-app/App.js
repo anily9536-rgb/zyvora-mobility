@@ -800,7 +800,34 @@ const FARE_RATES = {
   Auto: { base: 30, perKm: 12 },
   Cab: { base: 50, perKm: 16 }
 };
+async function getCoordinatesFromAddress(address) {
+  if (Platform.OS === "web") {
+    const response = await fetch(
+      "https://photon.komoot.io/api/?q=" + encodeURIComponent(address) + "&limit=1"
+    );
 
+    if (!response.ok) throw new Error("Location service unavailable.");
+
+    const result = await response.json();
+    const coordinates = result.features?.[0]?.geometry?.coordinates;
+
+    if (!coordinates) throw new Error("Location nahi mili: " + address);
+
+    return {
+      longitude: coordinates[0],
+      latitude: coordinates[1]
+    };
+  }
+
+  const results = await Location.geocodeAsync(address);
+
+  if (!results?.length) throw new Error("Location nahi mili: " + address);
+
+  return {
+    latitude: results[0].latitude,
+    longitude: results[0].longitude
+  };
+}
 async function calculateFare() {
   if (fareLoading) return;
 
