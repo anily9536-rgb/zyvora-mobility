@@ -838,7 +838,10 @@ async function calculateFare() {
   if (fareLoading) return;
 
   if (!pickup.trim() || !destination.trim()) {
-    showAppMessage("Locations Required", "Pickup aur drop location bharo.");
+    showAppMessage(
+      "Locations Required",
+      "Pickup aur drop location bharo."
+    );
     return;
   }
 
@@ -847,13 +850,12 @@ async function calculateFare() {
   setRouteDistanceKm(null);
 
   try {
+    const start =
+      pickupCoordinates?.latitude && pickupCoordinates?.longitude
+        ? pickupCoordinates
+        : await getCoordinatesFromAddress(pickup.trim());
 
-
-    const start = pickupCoordinates?.latitude && pickupCoordinates?.longitude
-  ? pickupCoordinates
-  : await getCoordinatesFromAddress(pickup.trim());
-
-const end = await getCoordinatesFromAddress(destination.trim());
+    const end = await getCoordinatesFromAddress(destination.trim());
 
     const url =
       "https://router.project-osrm.org/route/v1/driving/" +
@@ -862,7 +864,10 @@ const end = await getCoordinatesFromAddress(destination.trim());
       "?overview=false";
 
     const response = await fetch(url);
-    if (!response.ok) throw new Error("Route service unavailable.");
+
+    if (!response.ok) {
+      throw new Error("Route service unavailable.");
+    }
 
     const route = await response.json();
 
@@ -871,7 +876,8 @@ const end = await getCoordinatesFromAddress(destination.trim());
     }
 
     const km = route.routes[0].distance / 1000;
-        const { data: fareSetting, error: fareError } = await supabase
+
+    const { data: fareSetting, error: fareError } = await supabase
       .from("ride_fare_settings")
       .select("base_fare, per_km_fare, minimum_fare")
       .eq("ride_type", selectedRide)
@@ -892,12 +898,11 @@ const end = await getCoordinatesFromAddress(destination.trim());
     );
 
   } catch (error) {
-    Alert.alert("Fare Error", error.message);
+    showAppMessage("Fare Error", error.message);
   } finally {
     setFareLoading(false);
   }
 }
-  
 async function cancelRide(rideId) {
   const proceedWithCancellation = async () => {
     if (cancellingRideId) return;
