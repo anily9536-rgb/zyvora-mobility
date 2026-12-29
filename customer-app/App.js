@@ -1925,10 +1925,29 @@ async function bookRide() {
 
                     <TouchableOpacity
                       onPress={() => {
-                        setPickup(item.address);
-                        setShowSavedAddresses(false);
-                        Alert.alert("Pickup Selected", "Saved address pickup location mein set ho gaya.");
-                      }}
+  setPickup(item.address);
+
+  const savedCoordinates = {
+    latitude: Number(item.latitude),
+    longitude: Number(item.longitude)
+  };
+
+  if (isValidCoordinates(savedCoordinates)) {
+    setPickupCoordinates(savedCoordinates);
+  } else {
+    setPickupCoordinates(null);
+  }
+
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+  setPickupSuggestions([]);
+  setShowSavedAddresses(false);
+
+  Alert.alert(
+    "Pickup Selected",
+    "Saved address pickup location mein set ho gaya."
+  );
+}}
                       style={{
                         backgroundColor: "#173B50",
                         padding: 11,
