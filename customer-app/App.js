@@ -63,8 +63,17 @@ export default function App() {
    // ZYVORA Current GPS Location
   const [gpsLoading, setGpsLoading] = useState(false);
   const [pickupCoordinates, setPickupCoordinates] = useState(null);
-  const [pickup, setPickup] = useState("");
-  const [destination, setDestination] = useState("");
+const [destinationCoordinates, setDestinationCoordinates] = useState(null);
+
+const [pickup, setPickup] = useState("");
+const [destination, setDestination] = useState("");
+
+const [pickupSuggestions, setPickupSuggestions] = useState([]);
+const [dropSuggestions, setDropSuggestions] = useState([]);
+
+const [locationSearchLoading, setLocationSearchLoading] = useState("");
+const pickupSearchTimer = useRef(null);
+const dropSearchTimer = useRef(null);
   const [selectedRide, setSelectedRide] = useState("Bike");
   const [routeDistanceKm, setRouteDistanceKm] = useState(null);
 const [estimatedFare, setEstimatedFare] = useState(null);
