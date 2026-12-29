@@ -1,6 +1,8 @@
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
+    Alert,
+  Platform,
   View,
   Text,
   TextInput,
