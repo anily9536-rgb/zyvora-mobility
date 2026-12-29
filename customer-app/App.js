@@ -734,6 +734,8 @@ async function sendSupportTicket() {
   }
 
   // Delete Saved Address
+  
+  // Delete Saved Address
   function deleteCustomerAddress(addressId) {
     Alert.alert(
       "Delete Address",
@@ -746,6 +748,11 @@ async function sendSupportTicket() {
           onPress: async () => {
             const userId = session?.user?.id;
 
+            if (!userId) {
+              Alert.alert("Login Required", "Pehle login karo.");
+              return;
+            }
+
             try {
               const { error } = await supabase
                 .from("saved_addresses")
@@ -755,23 +762,69 @@ async function sendSupportTicket() {
 
               if (error) throw error;
 
-              setSavedAddresses((previous) =>
-                previous.filter((item) => item.id !== addressId)
+              const remainingAddresses = savedAddresses.filter(
+                (item) => item.id !== addressId
               );
 
-              if (defaultAddressId === addressId) {
+              setSavedAddresses(remainingAddresses);
+
+              const wasDefault =
+                defaultAddressId === addressId ||
+                savedAddresses.some(
+                  (item) =>
+                    item.id === addressId && item.is_default === true
+                );
+
+              if (wasDefault) {
                 setDefaultAddressId(null);
+
+                if (remainingAddresses.length > 0) {
+                  const nextAddress = remainingAddresses[0];
+
+                  const { error: defaultError } = await supabase
+                    .from("saved_addresses")
+                    .update({
+                      is_default: true,
+                      updated_at: new Date().toISOString()
+                    })
+                    .eq("id", nextAddress.id)
+                    .eq("user_id", userId);
+
+                  if (defaultError) {
+                    Alert.alert(
+                      "Address Deleted",
+                      "Address delete ho gaya, lekin naya default set nahi hua. Dobara default select karein."
+                    );
+                    return;
+                  }
+
+                  setSavedAddresses((previous) =>
+                    previous.map((item) => ({
+                      ...item,
+                      is_default: item.id === nextAddress.id
+                    }))
+                  );
+
+                  setDefaultAddressId(nextAddress.id);
+                }
               }
 
               Alert.alert("Success", "Address delete ho gaya.");
             } catch (error) {
-              Alert.alert("Delete Error", error.message);
+              Alert.alert(
+                "Delete Error",
+                error.message || "Address delete nahi ho paya."
+              );
             }
           }
         }
       ]
     );
   }
+
+            
+
+              
       async function useCurrentLocation() {
     if (gpsLoading) return;
 
