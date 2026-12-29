@@ -1005,42 +1005,6 @@ function selectSuggestedLocation(item, type) {
 }
 
 
-async function calculateFare() {
-  if (fareLoading) return;
-
-  if (!pickup.trim() || !destination.trim()) {
-    showAppMessage(
-      "Locations Required",
-      "Pickup aur drop location bharo."
-    );
-    return;
-  }
-
-  setFareLoading(true);
-  setEstimatedFare(null);
-  setRouteDistanceKm(null);
-
-  try {
-    let start;
-    let end;
-
-    try {
-      start =
-        pickupCoordinates?.latitude != null &&
-        pickupCoordinates?.longitude != null
-          ? pickupCoordinates
-          : await getCoordinatesFromAddress(pickup.trim());
-    } catch (error) {
-      throw new Error(
-        "Pickup location error: " + error.message
-      );
-    }
-
-    try {
-      end =
-        destinationCoordinates?.latitude != null &&
-        destinationCoordinates?.longitude != null
-          ? destinationCoordinates
 
 // ZYVORA Location, Route and Database Fare Engine
 
