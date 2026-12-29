@@ -1035,17 +1035,17 @@ async function bookRide() {
   if (busy) return;
 
   if (!pickup.trim() || !destination.trim()) {
-    Alert.alert("Locations Required", "Pickup aur drop location bharo.");
+    showAppMessage("Locations Required", "Pickup aur drop location bharo.");
     return;
   }
 
   if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
-    Alert.alert("Invalid Locations", "Pickup aur drop alag hone chahiye.");
+    showAppMessage("Invalid Locations", "Pickup aur drop alag hone chahiye.");
     return;
   }
 
   if (estimatedFare == null || routeDistanceKm == null) {
-    Alert.alert(
+    showAppMessage(
       "Calculate Fare",
       "Booking se pehle estimated fare calculate karein."
     );
@@ -1078,7 +1078,7 @@ async function bookRide() {
 
     if (error) throw error;
 
-    Alert.alert(
+    showAppMessage(
       "Booking Requested",
       "Aapki " + selectedRide + " ride request submit ho gayi hai."
     );
@@ -1090,8 +1090,12 @@ async function bookRide() {
     setRouteDistanceKm(null);
 
     await loadRides(true);
+
   } catch (error) {
-    Alert.alert("Booking Error", error.message || "Ride request nahi hui.");
+    showAppMessage(
+      "Booking Error",
+      error.message || "Ride request nahi hui."
+    );
   } finally {
     setBusy(false);
   }
