@@ -2734,6 +2734,83 @@ export default function App() {
             )}
           </section>
         )}
+                {active === "commission-ledger" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Company Commission Ledger</h2>
+                <p>ZYVORA ki har completed ride se company ki earning.</p>
+              </div>
+              <strong>{commissionLedger.length} Records</strong>
+            </div>
+
+            {commissionLedgerLoading && <p>Loading commission ledger...</p>}
+
+            {commissionLedgerError && (
+              <p style={{ color: "red" }}>{commissionLedgerError}</p>
+            )}
+
+            <div style={summaryGridStyle}>
+              <div style={summaryCardStyle}>
+                <strong>
+                  ₹{commissionLedger.reduce(
+                    (sum, item) => sum + Number(item.commission_amount || 0), 0
+                  ).toFixed(2)}
+                </strong>
+                <span>Total Company Commission</span>
+              </div>
+
+              <div style={summaryCardStyle}>
+                <strong>
+                  ₹{commissionLedger.reduce(
+                    (sum, item) => sum + Number(item.gross_fare || 0), 0
+                  ).toFixed(2)}
+                </strong>
+                <span>Total Ride Fare</span>
+              </div>
+
+              <div style={summaryCardStyle}>
+                <strong>{commissionLedger.length}</strong>
+                <span>Completed Rides</span>
+              </div>
+            </div>
+
+            {!commissionLedgerLoading && commissionLedger.length === 0 && (
+              <p>Abhi koi company commission record nahi hai.</p>
+            )}
+
+            {commissionLedger.length > 0 && (
+              <div style={{ overflowX: "auto", marginTop: 18 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Ride Type</th>
+                      <th>Gross Fare</th>
+                      <th>Commission %</th>
+                      <th>Company Commission</th>
+                      <th>Captain Earning</th>
+                      <th>Ride ID</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {commissionLedger.map((item) => (
+                      <tr key={item.id}>
+                        <td>{new Date(item.created_at).toLocaleString("en-IN")}</td>
+                        <td>{item.ride_type}</td>
+                        <td>₹{Number(item.gross_fare || 0).toFixed(2)}</td>
+                        <td>{item.commission_percent}%</td>
+                        <td>₹{Number(item.commission_amount || 0).toFixed(2)}</td>
+                        <td>₹{Number(item.captain_earning || 0).toFixed(2)}</td>
+                        <td>{item.ride_id}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
         {active === "payments" && (
           <section className="content-card">
             <div className="section-title">
