@@ -1,4 +1,5 @@
 
+
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -12,11 +13,15 @@ import {
   ActivityIndicator,
   Platform
 } from "react-native";
-"expo-constants": "~18.0.13",
+
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
+
+import { supabase } from "./supabase";
+import CaptainDashboard from "./CaptainDashboard";
+
 
 import { supabase } from "./supabase";
 import CaptainDashboard from "./CaptainDashboard";
