@@ -1041,58 +1041,278 @@ async function calculateFare() {
         destinationCoordinates?.latitude != null &&
         destinationCoordinates?.longitude != null
           ? destinationCoordinates
-          : await getCoordinatesFromAddress(destination.trim());
-    } catch (error) {
-      throw new Error(
-        "Drop location error: " + error.message
-      );
+
+// ZYVORA Location, Route and Database Fare Engine
+
+async function fetchJsonWithTimeout(url, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error("Service HTTP " + response.status);
     }
 
-    let route;
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-    const url =
+function isValidCoordinates(point) {
+  return (
+    point &&
+    Number.isFinite(Number(point.latitude)) &&
+    Number.isFinite(Number(point.longitude)) &&
+    Number(point.latitude) >= -90 &&
+    Number(point.latitude) <= 90 &&
+    Number(point.longitude) >= -180 &&
+    Number(point.longitude) <= 180
+  );
+}
+
+async function getCoordinatesFromAddress(address) {
+  const cleanAddress = String(address || "").trim();
+
+  if (!cleanAddress) {
+    throw new Error("Society ya location ka naam bharo.");
+  }
+
+  if (Platform.OS !== "web") {
+    const results = await Location.geocodeAsync(
+      cleanAddress + ", Ahmedabad, Gujarat, India"
+    );
+
+    const place = results?.[0];
+
+    if (!place) {
+      throw new Error("Location nahi mili. Area aur city ka naam check karo.");
+    }
+
+    const point = {
+      latitude: Number(place.latitude),
+      longitude: Number(place.longitude)
+    };
+
+    if (!isValidCoordinates(point)) {
+      throw new Error("Location ke coordinates valid nahi hain.");
+    }
+
+    return point;
+  }
+
+  const searchQuery = cleanAddress + ", Ahmedabad, Gujarat, India";
+
+  // First geocoder: Photon
+  try {
+    const params = new URLSearchParams({
+      q: searchQuery,
+      lat: "23.0225",
+      lon: "72.5714",
+      limit: "5",
+      lang: "en",
+      countrycode: "IN"
+    });
+
+    const result = await fetchJsonWithTimeout(
+      "https://photon.komoot.io/api/?" + params.toString()
+    );
+
+    const features = result.features || [];
+
+    const place =
+      features.find(item => {
+        const p = item.properties || {};
+        const cityText = [
+          p.city,
+          p.county,
+          p.district,
+          p.state
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        return (
+          cityText.includes("ahmedabad") ||
+          cityText.includes("gujarat")
+        );
+      }) || features[0];
+
+    const coordinates = place?.geometry?.coordinates;
+
+    if (coordinates?.length === 2) {
+      const point = {
+        latitude: Number(coordinates[1]),
+        longitude: Number(coordinates[0])
+      };
+
+      if (isValidCoordinates(point)) return point;
+    }
+  } catch (error) {
+    console.log("Photon geocoder unavailable:", error.message);
+  }
+
+  // Backup geocoder: OpenStreetMap Nominatim
+  try {
+    const params = new URLSearchParams({
+      format: "jsonv2",
+      q: searchQuery,
+      limit: "5",
+      countrycodes: "in",
+      viewbox: "72.35,23.25,72.85,22.85"
+    });
+
+    const results = await fetchJsonWithTimeout(
+      "https://nominatim.openstreetmap.org/search?" +
+      params.toString()
+    );
+
+    const place = results?.[0];
+
+    if (place) {
+      const point = {
+        latitude: Number(place.lat),
+        longitude: Number(place.lon)
+      };
+
+      if (isValidCoordinates(point)) return point;
+    }
+  } catch (error) {
+    console.log("Backup geocoder unavailable:", error.message);
+  }
+
+  throw new Error(
+    "Location search service abhi available nahi hai. " +
+    "Society, area aur Ahmedabad ka naam check karke dobara try karo."
+  );
+}
+
+async function calculateFare() {
+  if (fareLoading) return;
+
+  if (!pickup.trim() || !destination.trim()) {
+    showAppMessage(
+      "Locations Required",
+      "Pickup aur drop location bharo."
+    );
+    return;
+  }
+
+  setFareLoading(true);
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+
+  try {
+    let start = pickupCoordinates;
+    let end = destinationCoordinates;
+
+    if (!isValidCoordinates(start)) {
+      start = await getCoordinatesFromAddress(pickup.trim());
+    }
+
+    if (!isValidCoordinates(end)) {
+      end = await getCoordinatesFromAddress(destination.trim());
+    }
+
+    if (
+      Math.abs(start.latitude - end.latitude) < 0.000001 &&
+      Math.abs(start.longitude - end.longitude) < 0.000001
+    ) {
+      throw new Error("Pickup aur drop location alag honi chahiye.");
+    }
+
+    const routeUrls = [
       "https://router.project-osrm.org/route/v1/driving/" +
       start.longitude + "," + start.latitude + ";" +
       end.longitude + "," + end.latitude +
-      "?overview=false";
+      "?overview=false",
 
-    try {
-      const response = await fetch(url);
+      "https://routing.openstreetmap.de/routed-car/route/v1/driving/" +
+      start.longitude + "," + start.latitude + ";" +
+      end.longitude + "," + end.latitude +
+      "?overview=false"
+    ];
 
-      if (!response.ok) {
-        throw new Error("HTTP " + response.status);
+    let route = null;
+    let routeError = null;
+
+    for (const routeUrl of routeUrls) {
+      try {
+        const result = await fetchJsonWithTimeout(routeUrl);
+
+        if (
+          result.code === "Ok" &&
+          result.routes?.length &&
+          Number(result.routes[0].distance) > 0
+        ) {
+          route = result;
+          break;
+        }
+
+        routeError = new Error("Road route nahi mila.");
+      } catch (error) {
+        routeError = error;
+        console.log("Route provider failed:", error.message);
       }
+    }
 
-      route = await response.json();
-    } catch (error) {
+    if (!route) {
       throw new Error(
-        "Route server connect nahi ho raha. " +
-        "Internet ya route service check karo. " +
-        error.message
+        "Dono route services abhi connect nahi ho rahi hain. " +
+        "Thodi der baad dobara Calculate Fare dabao. " +
+        (routeError?.message || "")
       );
     }
 
-    if (route.code !== "Ok" || !route.routes?.length) {
-      throw new Error("Is pickup aur drop ke beech road route nahi mila.");
+    const km = Number(route.routes[0].distance) / 1000;
+
+    if (!Number.isFinite(km) || km <= 0) {
+      throw new Error("Road distance valid nahi mila.");
     }
 
-    const km = route.routes[0].distance / 1000;
+    // Always read current fare from Supabase
+    const { data: rate, error: fareError } = await supabase
+      .from("ride_fare_settings")
+      .select("base_fare, per_km_fare, minimum_fare")
+      .eq("ride_type", selectedRide)
+      .maybeSingle();
 
-    const rate = FARE_RATES[selectedRide];
+    if (fareError) throw fareError;
 
     if (!rate) {
-      throw new Error("Selected ride ka fare rate nahi mila.");
+      throw new Error(
+        selectedRide + " ka fare database mein set nahi hai."
+      );
     }
 
-    const fare = Math.max(
-      rate.base,
-      rate.base + km * rate.perKm
+    const baseFare = Number(rate.base_fare);
+    const perKmFare = Number(rate.per_km_fare);
+    const minimumFare = Number(rate.minimum_fare);
+
+    if (
+      !Number.isFinite(baseFare) ||
+      !Number.isFinite(perKmFare) ||
+      !Number.isFinite(minimumFare) ||
+      baseFare < 0 ||
+      perKmFare < 0 ||
+      minimumFare < 0
+    ) {
+      throw new Error("Database fare settings valid nahi hain.");
+    }
+
+    const calculatedFare = Math.max(
+      minimumFare,
+      baseFare + km * perKmFare
     );
 
     setPickupCoordinates(start);
     setDestinationCoordinates(end);
     setRouteDistanceKm(Number(km.toFixed(2)));
-    setEstimatedFare(Number(fare.toFixed(2)));
+    setEstimatedFare(Number(calculatedFare.toFixed(2)));
 
   } catch (error) {
     showAppMessage(
@@ -1103,6 +1323,7 @@ async function calculateFare() {
     setFareLoading(false);
   }
 }
+
 
 
 async function cancelRide(rideId) {
