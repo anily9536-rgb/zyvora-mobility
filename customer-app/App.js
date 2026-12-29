@@ -823,35 +823,24 @@ async function sendSupportTicket() {
   }
 
 
+
 async function searchLocationSuggestions(query) {
   const cleanQuery = String(query || "").trim();
 
-  if (cleanQuery.length < 3) {
-    return [];
-  }
+  if (cleanQuery.length < 3) return [];
 
   const searchText =
     cleanQuery + ", Ahmedabad, Gujarat, India";
 
-  const url =
+  const response = await fetchJsonWithTimeout(
     "https://photon.komoot.io/api/?q=" +
     encodeURIComponent(searchText) +
-    "&limit=6";
+    "&limit=15&lat=23.0225&lon=72.5714"
+  );
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      Accept: "application/json"
-    }
-  });
+  const features = response.features || [];
 
-  if (!response.ok) {
-    throw new Error("Location search service unavailable.");
-  }
-
-  const result = await response.json();
-
-  return (result.features || [])
+  return features
     .map((item, index) => {
       const coordinates = item.geometry?.coordinates || [];
       const p = item.properties || {};
@@ -866,18 +855,22 @@ async function searchLocationSuggestions(query) {
           p.state
         ]
           .filter(Boolean)
-          .filter((v, i, a) => a.indexOf(v) === i)
+          .filter((value, i, array) => array.indexOf(value) === i)
           .join(", "),
         latitude: Number(coordinates[1]),
         longitude: Number(coordinates[0])
       };
     })
-    .filter(item =>
-      Number.isFinite(item.latitude) &&
-      Number.isFinite(item.longitude) &&
-      item.name
+    .filter((item) =>
+      item.name &&
+      isValidCoordinates(item) &&
+      item.latitude >= 22.75 &&
+      item.latitude <= 23.35 &&
+      item.longitude >= 72.25 &&
+      item.longitude <= 72.95
     );
 }
+
 
 async function handleLocationSearch(query, type) {
   const isPickup = type === "pickup";
@@ -970,84 +963,124 @@ function isValidCoordinates(point) {
   );
 }
 
+
 async function getCoordinatesFromAddress(address) {
   const cleanAddress = String(address || "").trim();
 
-  if (!cleanAddress) {
-    throw new Error("Society ya location ka naam bharo.");
+  if (cleanAddress.length < 3) {
+    throw new Error("Society, area ya building ka naam bharo.");
   }
 
+  function isAhmedabadPoint(point) {
+    return (
+      isValidCoordinates(point) &&
+      point.latitude >= 22.75 &&
+      point.latitude <= 23.35 &&
+      point.longitude >= 72.25 &&
+      point.longitude <= 72.95
+    );
+  }
+
+  const searchQuery =
+    cleanAddress + ", Ahmedabad, Gujarat, India";
+
+  // Native mobile geocoder
   if (Platform.OS !== "web") {
-    const results = await Location.geocodeAsync(
-      cleanAddress + ", Ahmedabad, Gujarat, India"
+    const results = await Location.geocodeAsync(searchQuery);
+
+    const place = (results || []).find((item) =>
+      isAhmedabadPoint({
+        latitude: Number(item.latitude),
+        longitude: Number(item.longitude)
+      })
     );
 
-    const place = results?.[0];
-
     if (!place) {
-      throw new Error("Location nahi mili. Area aur city ka naam check karo.");
+      throw new Error(
+        "Ahmedabad mein location nahi mili. Society aur area ka naam check karo."
+      );
     }
 
-    const point = {
+    return {
       latitude: Number(place.latitude),
       longitude: Number(place.longitude)
     };
-
-    if (!isValidCoordinates(point)) {
-      throw new Error("Location ke coordinates valid nahi hain.");
-    }
-
-    return point;
   }
 
-  const searchQuery = cleanAddress + ", Ahmedabad, Gujarat, India";
-
-  // First geocoder: Photon
+  // Photon geocoder
   try {
     const params = new URLSearchParams({
       q: searchQuery,
       lat: "23.0225",
       lon: "72.5714",
-      limit: "5",
-      lang: "en",
-      countrycode: "IN"
+      limit: "15",
+      lang: "en"
     });
 
     const result = await fetchJsonWithTimeout(
       "https://photon.komoot.io/api/?" + params.toString()
     );
 
-    const features = result.features || [];
+    const place = (result.features || []).find((item) => {
+      const coordinates = item.geometry?.coordinates || [];
 
-    const place =
-      features.find(item => {
-        const p = item.properties || {};
-        const cityText = [
-          p.city,
-          p.county,
-          p.district,
-          p.state
-        ].filter(Boolean).join(" ").toLowerCase();
-
-        return (
-          cityText.includes("ahmedabad") ||
-          cityText.includes("gujarat")
-        );
-      }) || features[0];
+      return isAhmedabadPoint({
+        latitude: Number(coordinates[1]),
+        longitude: Number(coordinates[0])
+      });
+    });
 
     const coordinates = place?.geometry?.coordinates;
 
     if (coordinates?.length === 2) {
-      const point = {
+      return {
         latitude: Number(coordinates[1]),
         longitude: Number(coordinates[0])
       };
-
-      if (isValidCoordinates(point)) return point;
     }
   } catch (error) {
-    console.log("Photon geocoder unavailable:", error.message);
+    console.log("Photon geocoder error:", error.message);
   }
+
+  // Backup geocoder
+  try {
+    const params = new URLSearchParams({
+      format: "jsonv2",
+      q: searchQuery,
+      limit: "10",
+      countrycodes: "in",
+      viewbox: "72.25,23.35,72.95,22.75",
+      bounded: "1",
+      addressdetails: "1"
+    });
+
+    const results = await fetchJsonWithTimeout(
+      "https://nominatim.openstreetmap.org/search?" +
+      params.toString()
+    );
+
+    const place = (results || []).find((item) =>
+      isAhmedabadPoint({
+        latitude: Number(item.lat),
+        longitude: Number(item.lon)
+      })
+    );
+
+    if (place) {
+      return {
+        latitude: Number(place.lat),
+        longitude: Number(place.lon)
+      };
+    }
+  } catch (error) {
+    console.log("Nominatim geocoder error:", error.message);
+  }
+
+  throw new Error(
+    "Ahmedabad mein location nahi mili. " +
+    "Society + area + Ahmedabad likho aur suggestion select karo."
+  );
+}
 
   // Backup geocoder: OpenStreetMap Nominatim
   try {
