@@ -1723,6 +1723,7 @@ async function bookRide() {
           )}
         </View>
         
+        
         <View style={styles.locationCard}>
           <Text style={styles.label}>PICKUP LOCATION</Text>
 
@@ -1733,10 +1734,54 @@ async function bookRide() {
               setPickupCoordinates(null);
               setEstimatedFare(null);
               setRouteDistanceKm(null);
+              setPickupSuggestions([]);
+
+              if (pickupSearchTimer.current) {
+                clearTimeout(pickupSearchTimer.current);
+              }
+
+              if (value.trim().length >= 3) {
+                pickupSearchTimer.current = setTimeout(() => {
+                  handleLocationSearch(value, "pickup");
+                }, 500);
+              }
             }}
-            placeholder="Enter pickup location"
+            placeholder="Society, building, area or address"
             style={styles.input}
           />
+
+          {locationSearchLoading === "pickup" && (
+            <ActivityIndicator color="#173B50" style={{ margin: 8 }} />
+          )}
+
+          {pickupSuggestions.length > 0 && (
+            <View style={{
+              backgroundColor: "#FFFFFF",
+              borderWidth: 1,
+              borderColor: "#DCE6EC",
+              borderRadius: 10,
+              marginBottom: 10
+            }}>
+              {pickupSuggestions.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  onPress={() => selectSuggestedLocation(item, "pickup")}
+                  style={{
+                    padding: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: "#E8EEF2"
+                  }}
+                >
+                  <Text style={{ color: "#173B50", fontWeight: "bold" }}>
+                    📍 {item.name}
+                  </Text>
+                  <Text style={{ color: "#687782", fontSize: 12, marginTop: 3 }}>
+                    Select pickup location
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           <TouchableOpacity
             style={styles.gpsButton}
@@ -1764,13 +1809,59 @@ async function bookRide() {
             value={destination}
             onChangeText={(value) => {
               setDestination(value);
+              setDestinationCoordinates(null);
               setEstimatedFare(null);
               setRouteDistanceKm(null);
+              setDropSuggestions([]);
+
+              if (dropSearchTimer.current) {
+                clearTimeout(dropSearchTimer.current);
+              }
+
+              if (value.trim().length >= 3) {
+                dropSearchTimer.current = setTimeout(() => {
+                  handleLocationSearch(value, "drop");
+                }, 500);
+              }
             }}
-            placeholder="Where do you want to go?"
+            placeholder="Society, building, area or destination"
             style={styles.input}
           />
+
+          {locationSearchLoading === "drop" && (
+            <ActivityIndicator color="#173B50" style={{ margin: 8 }} />
+          )}
+
+          {dropSuggestions.length > 0 && (
+            <View style={{
+              backgroundColor: "#FFFFFF",
+              borderWidth: 1,
+              borderColor: "#DCE6EC",
+              borderRadius: 10,
+              marginBottom: 10
+            }}>
+              {dropSuggestions.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  onPress={() => selectSuggestedLocation(item, "drop")}
+                  style={{
+                    padding: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: "#E8EEF2"
+                  }}
+                >
+                  <Text style={{ color: "#173B50", fontWeight: "bold" }}>
+                    📍 {item.name}
+                  </Text>
+                  <Text style={{ color: "#687782", fontSize: 12, marginTop: 3 }}>
+                    Select drop location
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         </View>
+
 
         <Text style={styles.sectionTitle}>Choose your ride</Text>
 
