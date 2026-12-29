@@ -1517,6 +1517,7 @@ async function submitRideReview(rideId) {
 }
 
 
+
 async function bookRide() {
   if (busy) return;
 
@@ -1557,29 +1558,36 @@ async function bookRide() {
 
     if (userError) throw userError;
 
-    const user = userData?.user;
-    if (!user) throw new Error("Please login again.");
+    if (!userData?.user) {
+      throw new Error("Please login again.");
+    }
 
-    const { error } = await supabase
-      .from("rides")
-      .insert({
-        customer_id: user.id,
-        ride_type: selectedRide,
-        pickup_address: pickup.trim(),
-        drop_address: destination.trim(),
-        pickup_latitude: Number(pickupCoordinates.latitude),
-        pickup_longitude: Number(pickupCoordinates.longitude),
-        drop_latitude: Number(destinationCoordinates.latitude),
-        drop_longitude: Number(destinationCoordinates.longitude),
-        estimated_fare: estimatedFare,
-        status: "requested"
-      });
+    const { data, error } = await supabase.functions.invoke(
+      "create-ride",
+      {
+        body: {
+          ride_type: selectedRide,
+          pickup_address: pickup.trim(),
+          drop_address: destination.trim(),
+          pickup_latitude: Number(pickupCoordinates.latitude),
+          pickup_longitude: Number(pickupCoordinates.longitude),
+          drop_latitude: Number(destinationCoordinates.latitude),
+          drop_longitude: Number(destinationCoordinates.longitude)
+        }
+      }
+    );
 
     if (error) throw error;
 
+    if (!data?.success || !data?.ride?.id) {
+      throw new Error(data?.error || "Ride booking failed.");
+    }
+
     showAppMessage(
       "Booking Requested",
-      "Aapki " + selectedRide + " ride request submit ho gayi hai."
+      "Aapki " + selectedRide +
+      " ride request submit ho gayi hai. Server calculated fare: ₹" +
+      Number(data.estimated_fare).toFixed(2)
     );
 
     setPickup("");
@@ -1600,9 +1608,6 @@ async function bookRide() {
     setBusy(false);
   }
 }
-
-
-
   async function logout() {
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert("Logout Error", error.message);
