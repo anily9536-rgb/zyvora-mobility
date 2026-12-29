@@ -892,14 +892,64 @@ const end = await getCoordinatesFromAddress(destination.trim());
     );
 
   } catch (error) {
-    showAppMessage("Fare Error", error.message);
+    Alert.alert("Fare Error", error.message);
   } finally {
     setFareLoading(false);
   }
 }
   
 async function cancelRide(rideId) {
-  showAppMessage( 
+  const proceedWithCancellation = async () => {
+    if (cancellingRideId) return;
+
+    setCancellingRideId(rideId);
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "customer_cancel_ride",
+        { p_ride_id: rideId }
+      );
+
+      if (error) throw error;
+
+      if (data !== true) {
+        showAppMessage(
+          "Cannot Cancel",
+          "Ye ride ab cancel nahi ho sakti."
+        );
+        await loadRides(true);
+        return;
+      }
+
+      showAppMessage(
+        "Ride Cancelled",
+        "Aapki ride successfully cancel ho gayi hai."
+      );
+
+      await loadRides(true);
+    } catch (error) {
+      showAppMessage(
+        "Cancellation Error",
+        error.message || "Ride cancel nahi hui."
+      );
+    } finally {
+      setCancellingRideId(null);
+    }
+  };
+
+  if (Platform.OS === "web") {
+    const confirmed = window.confirm(
+      "Kya aap sach mein ye ride cancel karna chahte hain?"
+    );
+
+    if (confirmed) {
+      await proceedWithCancellation();
+    }
+
+    return;
+  }
+
+  Alert.alert(
     "Cancel Ride",
     "Kya aap sach mein ye ride cancel karna chahte hain?",
     [
@@ -910,43 +960,7 @@ async function cancelRide(rideId) {
       {
         text: "Yes, Cancel Ride",
         style: "destructive",
-        onPress: async () => {
-          if (cancellingRideId) return;
-
-          setCancellingRideId(rideId);
-
-          try {
-            const { data, error } = await supabase.rpc(
-              "customer_cancel_ride",
-              { p_ride_id: rideId }
-            );
-
-            if (error) throw error;
-
-            if (data !== true) {
-              Alert.alert(
-                "Cannot Cancel",
-                "Ye ride ab cancel nahi ho sakti."
-              );
-              await loadRides(true);
-              return;
-            }
-
-            Alert.alert(
-              "Ride Cancelled",
-              "Aapki ride successfully cancel ho gayi hai."
-            );
-
-            await loadRides(true);
-          } catch (error) {
-            Alert.alert(
-              "Cancellation Error",
-              error.message || "Ride cancel nahi hui."
-            );
-          } finally {
-            setCancellingRideId(null);
-          }
-        }
+        onPress: proceedWithCancellation
       }
     ]
   );
