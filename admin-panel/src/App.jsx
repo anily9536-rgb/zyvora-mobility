@@ -12,6 +12,7 @@ const menuItems = [
   { id: "payments", label: "Payments", icon: "₹" },
   { id: "fares", label: "Fare Management", icon: "₹" },
   { id: "commission", label: "Commission Management", icon: "%" },
+ { id: "commission-ledger", label: "Company Commission Ledger", icon: "₹" },
   { id: "support", label: "Support", icon: "?" },
   
   { id: "notifications", label: "Notifications", icon: "♧" },
