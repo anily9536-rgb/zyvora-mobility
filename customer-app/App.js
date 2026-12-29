@@ -800,41 +800,74 @@ const FARE_RATES = {
   Cab: { base: 50, perKm: 16 }
 };
 
+
 async function getCoordinatesFromAddress(address) {
   const cleanAddress = String(address || "").trim();
 
   if (!cleanAddress) {
-    throw new Error("Location address empty hai.");
+    throw new Error("Society ya location ka naam bharo.");
   }
 
   if (Platform.OS === "web") {
-    const url =
-      "https://geocoding-api.open-meteo.com/v1/search?name=" +
-      encodeURIComponent(cleanAddress) +
-      "&count=1&language=en&format=json";
+    const searchQueries = [
+      cleanAddress,
+      cleanAddress + ", Ahmedabad, Gujarat, India"
+    ];
 
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/json"
+    let place = null;
+
+    for (const searchQuery of searchQueries) {
+      const params = new URLSearchParams({
+        q: searchQuery,
+        lat: "23.0225",
+        lon: "72.5714",
+        zoom: "12",
+        limit: "5",
+        lang: "en",
+        countrycode: "IN"
+      });
+
+      const response = await fetch(
+        "https://photon.komoot.io/api/?" + params.toString(),
+        {
+          headers: {
+            Accept: "application/json"
+          }
+        }
+      );
+
+      if (!response.ok) {
+        continue;
       }
-    });
 
-    if (!response.ok) {
-      throw new Error("Location service abhi available nahi hai.");
+      const result = await response.json();
+
+      const features = result.features || [];
+
+      place =
+        features.find((item) => {
+          const props = item.properties || {};
+          return (
+            props.city?.toLowerCase().includes("ahmedabad") ||
+            props.county?.toLowerCase().includes("ahmedabad") ||
+            props.state?.toLowerCase().includes("gujarat")
+          );
+        }) || features[0];
+
+      if (place) break;
     }
 
-    const result = await response.json();
-    const place = result.results?.[0];
-
-    if (!place) {
+    if (!place?.geometry?.coordinates) {
       throw new Error(
-        "Location nahi mili. Area aur city ka naam likhein."
+        "Society nahi mili. Society name ke saath area aur Ahmedabad bhi likhein."
       );
     }
 
+    const coordinates = place.geometry.coordinates;
+
     return {
-      latitude: Number(place.latitude),
-      longitude: Number(place.longitude)
+      latitude: Number(coordinates[1]),
+      longitude: Number(coordinates[0])
     };
   }
 
@@ -850,6 +883,7 @@ async function getCoordinatesFromAddress(address) {
     longitude: Number(place.longitude)
   };
 }
+
 
     function showAppMessage(title, message) {
   if (Platform.OS === "web") {
