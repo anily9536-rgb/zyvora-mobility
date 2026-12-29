@@ -119,6 +119,10 @@ export default function App() {
   const [commissionLoading, setCommissionLoading] = useState(false);
   const [commissionSaving, setCommissionSaving] = useState(false);
   const [commissionError, setCommissionError] = useState("");
+    // Company Commission Ledger
+  const [commissionLedger, setCommissionLedger] = useState([]);
+  const [commissionLedgerLoading, setCommissionLedgerLoading] = useState(false);
+  const [commissionLedgerError, setCommissionLedgerError] = useState("");
     // Captain Withdrawal Management
   const [captainWithdrawals, setCaptainWithdrawals] = useState([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
