@@ -3,11 +3,11 @@
   "name": "zyvora-captain",
   "version": "1.0.0",
   "private": true,
-  "main": "expo/AppEntry",
+  "main": "index.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "ios": "expo start --ios"
+    "ios": "expo start"
   },
   "dependencies": {
     "expo": "~54.0.0",
