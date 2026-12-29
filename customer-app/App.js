@@ -799,34 +799,58 @@ const FARE_RATES = {
   Auto: { base: 30, perKm: 12 },
   Cab: { base: 50, perKm: 16 }
 };
-async function getCoordinatesFromAddress(address) {
-  if (Platform.OS === "web") {
-    const response = await fetch(
-      "https://photon.komoot.io/api/?q=" + encodeURIComponent(address) + "&limit=1"
-    );
 
-    if (!response.ok) throw new Error("Location service unavailable.");
+async function getCoordinatesFromAddress(address) {
+  const cleanAddress = String(address || "").trim();
+
+  if (!cleanAddress) {
+    throw new Error("Location address empty hai.");
+  }
+
+  if (Platform.OS === "web") {
+    const url =
+      "https://geocoding-api.open-meteo.com/v1/search?name=" +
+      encodeURIComponent(cleanAddress) +
+      "&count=1&language=en&format=json";
+
+    const response = await fetch(url, {
+      headers: {
+        Accept: "application/json"
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error("Location service abhi available nahi hai.");
+    }
 
     const result = await response.json();
-    const coordinates = result.features?.[0]?.geometry?.coordinates;
+    const place = result.results?.[0];
 
-    if (!coordinates) throw new Error("Location nahi mili: " + address);
+    if (!place) {
+      throw new Error(
+        "Location nahi mili. Area aur city ka naam likhein."
+      );
+    }
 
     return {
-      longitude: coordinates[0],
-      latitude: coordinates[1]
+      latitude: Number(place.latitude),
+      longitude: Number(place.longitude)
     };
   }
 
-  const results = await Location.geocodeAsync(address);
+  const results = await Location.geocodeAsync(cleanAddress);
+  const place = results?.[0];
 
-  if (!results?.length) throw new Error("Location nahi mili: " + address);
+  if (!place) {
+    throw new Error("Location nahi mili.");
+  }
 
   return {
-    latitude: results[0].latitude,
-    longitude: results[0].longitude
+    latitude: Number(place.latitude),
+    longitude: Number(place.longitude)
   };
 }
+
     function showAppMessage(title, message) {
   if (Platform.OS === "web") {
     window.alert(title + "\n\n" + message);
