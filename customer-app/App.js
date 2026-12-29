@@ -1004,7 +1004,6 @@ function selectSuggestedLocation(item, type) {
   Alert.alert(title, message);
 }
 
-async function calculateFare() {
 
 async function calculateFare() {
   if (fareLoading) return;
