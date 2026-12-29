@@ -1418,6 +1418,7 @@ async function submitRideReview(rideId) {
   }
 }
 
+
 async function bookRide() {
   if (busy) return;
 
@@ -1435,6 +1436,17 @@ async function bookRide() {
     showAppMessage(
       "Calculate Fare",
       "Booking se pehle estimated fare calculate karein."
+    );
+    return;
+  }
+
+  if (
+    !isValidCoordinates(pickupCoordinates) ||
+    !isValidCoordinates(destinationCoordinates)
+  ) {
+    showAppMessage(
+      "Location Error",
+      "Pickup aur drop dono ki valid location dobara select karke fare calculate karein."
     );
     return;
   }
@@ -1457,8 +1469,10 @@ async function bookRide() {
         ride_type: selectedRide,
         pickup_address: pickup.trim(),
         drop_address: destination.trim(),
-        pickup_latitude: pickupCoordinates?.latitude ?? null,
-        pickup_longitude: pickupCoordinates?.longitude ?? null,
+        pickup_latitude: Number(pickupCoordinates.latitude),
+        pickup_longitude: Number(pickupCoordinates.longitude),
+        drop_latitude: Number(destinationCoordinates.latitude),
+        drop_longitude: Number(destinationCoordinates.longitude),
         estimated_fare: estimatedFare,
         status: "requested"
       });
@@ -1473,6 +1487,7 @@ async function bookRide() {
     setPickup("");
     setPickupCoordinates(null);
     setDestination("");
+    setDestinationCoordinates(null);
     setEstimatedFare(null);
     setRouteDistanceKm(null);
 
@@ -1487,6 +1502,7 @@ async function bookRide() {
     setBusy(false);
   }
 }
+
 
 
   async function logout() {
