@@ -1409,6 +1409,180 @@ async function calculateFare() {
       throw new Error("LOCATION_CHANGED");
     }
 
+
+async function calculateFare() {
+  if (fareLoading) return;
+
+  const snapshot = {
+    pickup: String(fareInputsRef.current.pickup || "").trim(),
+    destination: String(fareInputsRef.current.destination || "").trim(),
+    selectedRide: fareInputsRef.current.selectedRide,
+    pickupCoordinates: fareInputsRef.current.pickupCoordinates
+      ? { ...fareInputsRef.current.pickupCoordinates }
+      : null,
+    destinationCoordinates: fareInputsRef.current.destinationCoordinates
+      ? { ...fareInputsRef.current.destinationCoordinates }
+      : null
+  };
+
+  function inputsAreUnchanged() {
+    const current = fareInputsRef.current;
+
+    const sameCoordinates = (a, b) => {
+      if (!a && !b) return true;
+      if (!a || !b) return false;
+
+      return (
+        Number(a.latitude) === Number(b.latitude) &&
+        Number(a.longitude) === Number(b.longitude)
+      );
+    };
+
+    return (
+      String(current.pickup || "").trim() === snapshot.pickup &&
+      String(current.destination || "").trim() === snapshot.destination &&
+      current.selectedRide === snapshot.selectedRide &&
+      sameCoordinates(current.pickupCoordinates, snapshot.pickupCoordinates) &&
+      sameCoordinates(current.destinationCoordinates, snapshot.destinationCoordinates)
+    );
+  }
+
+  if (!snapshot.pickup || !snapshot.destination) {
+    showAppMessage(
+      "Locations Required",
+      "Pickup aur drop location bharo."
+    );
+    return;
+  }
+
+  setFareLoading(true);
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+
+  try {
+    let start = snapshot.pickupCoordinates;
+    let end = snapshot.destinationCoordinates;
+
+    if (!isValidCoordinates(start)) {
+      start = await getCoordinatesFromAddress(snapshot.pickup);
+    }
+
+    if (!isValidCoordinates(end)) {
+      end = await getCoordinatesFromAddress(snapshot.destination);
+    }
+
+    if (!inputsAreUnchanged()) {
+      throw new Error("LOCATION_CHANGED");
+    }
+
+    if (
+      Math.abs(start.latitude - end.latitude) < 0.000001 &&
+      Math.abs(start.longitude - end.longitude) < 0.000001
+    ) {
+      throw new Error("Pickup aur drop location alag honi chahiye.");
+    }
+
+    const routeUrls = [
+      "https://router.project-osrm.org/route/v1/driving/" +
+      start.longitude + "," + start.latitude + ";" +
+      end.longitude + "," + end.latitude +
+      "?overview=false",
+
+      "https://routing.openstreetmap.de/routed-car/route/v1/driving/" +
+      start.longitude + "," + start.latitude + ";" +
+      end.longitude + "," + end.latitude +
+      "?overview=false"
+    ];
+
+    let route = null;
+    let routeError = null;
+
+    for (const routeUrl of routeUrls) {
+      if (!inputsAreUnchanged()) {
+        throw new Error("LOCATION_CHANGED");
+      }
+
+      try {
+        const result = await fetchJsonWithTimeout(routeUrl);
+
+        if (!inputsAreUnchanged()) {
+          throw new Error("LOCATION_CHANGED");
+        }
+
+        if (
+          result.code === "Ok" &&
+          result.routes?.length &&
+          Number(result.routes[0].distance) > 0
+        ) {
+          route = result;
+          break;
+        }
+
+        routeError = new Error("Road route nahi mila.");
+      } catch (error) {
+        if (error.message === "LOCATION_CHANGED") throw error;
+
+        routeError = error;
+        console.log("Route provider failed:", error.message);
+      }
+    }
+
+    if (!route) {
+      throw new Error(
+        "Dono route services abhi connect nahi ho rahi hain. " +
+        "Thodi der baad dobara Calculate Fare dabao. " +
+        (routeError?.message || "")
+      );
+    }
+
+    const km = Number(route.routes[0].distance) / 1000;
+
+    if (!Number.isFinite(km) || km <= 0) {
+      throw new Error("Road distance valid nahi mila.");
+    }
+
+    const { data: rate, error: fareError } = await supabase
+      .from("ride_fare_settings")
+      .select("base_fare, per_km_fare, minimum_fare")
+      .eq("ride_type", snapshot.selectedRide)
+      .maybeSingle();
+
+    if (!inputsAreUnchanged()) {
+      throw new Error("LOCATION_CHANGED");
+    }
+
+    if (fareError) throw fareError;
+
+    if (!rate) {
+      throw new Error(
+        snapshot.selectedRide + " ka fare database mein set nahi hai."
+      );
+    }
+
+    const baseFare = Number(rate.base_fare);
+    const perKmFare = Number(rate.per_km_fare);
+    const minimumFare = Number(rate.minimum_fare);
+
+    if (
+      !Number.isFinite(baseFare) ||
+      !Number.isFinite(perKmFare) ||
+      !Number.isFinite(minimumFare) ||
+      baseFare < 0 ||
+      perKmFare < 0 ||
+      minimumFare < 0
+    ) {
+      throw new Error("Database fare settings valid nahi hain.");
+    }
+
+    const calculatedFare = Math.max(
+      minimumFare,
+      baseFare + km * perKmFare
+    );
+
+    if (!inputsAreUnchanged()) {
+      throw new Error("LOCATION_CHANGED");
+    }
+
     setPickupCoordinates(start);
     setDestinationCoordinates(end);
     setRouteDistanceKm(Number(km.toFixed(2)));
@@ -1418,6 +1592,10 @@ async function calculateFare() {
     if (error.message === "LOCATION_CHANGED") {
       setEstimatedFare(null);
       setRouteDistanceKm(null);
+      showAppMessage(
+        "Location Changed",
+        "Pickup, drop ya ride type badal gaya. Dobara Calculate Fare dabao."
+      );
     } else if (inputsAreUnchanged()) {
       showAppMessage(
         "Fare Error",
@@ -1428,8 +1606,6 @@ async function calculateFare() {
     setFareLoading(false);
   }
 }
-
-
 
 async function cancelRide(rideId) {
   const proceedWithCancellation = async () => {
