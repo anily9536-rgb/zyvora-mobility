@@ -573,13 +573,7 @@ async function sendSupportTicket() {
     }
   }
 
-  // Edit Saved Address
-  function editCustomerAddress(item) {
-    setEditingAddressId(item.id);
-    setAddressLabel(item.label);
-    setAddressText(item.address);
-    setShowSavedAddresses(true);
-  }
+  
   // Save or Update Customer Address with Coordinates
   async function saveCustomerAddress() {
     const userId = session?.user?.id;
