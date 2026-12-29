@@ -893,7 +893,103 @@ async function getCoordinatesFromAddress(address) {
   };
 }
 
+async function searchLocationSuggestions(query) {
+  const cleanQuery = query.trim();
 
+  if (cleanQuery.length < 3) {
+    return [];
+  }
+
+  const params = new URLSearchParams({
+    q: cleanQuery + ", Ahmedabad, Gujarat, India",
+    lat: "23.0225",
+    lon: "72.5714",
+    zoom: "12",
+    limit: "6",
+    lang: "en"
+  });
+
+  const response = await fetch(
+    "https://photon.komoot.io/api/?" + params.toString(),
+    {
+      headers: {
+        Accept: "application/json"
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Location search service unavailable.");
+  }
+
+  const result = await response.json();
+
+  return (result.features || []).map((item, index) => {
+    const coordinates = item.geometry?.coordinates || [];
+    const p = item.properties || {};
+
+    return {
+      id: String(index) + "-" + String(coordinates[0]),
+      name: [
+        p.name,
+        p.street,
+        p.district,
+        p.city,
+        p.state
+      ].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", "),
+      latitude: Number(coordinates[1]),
+      longitude: Number(coordinates[0])
+    };
+  }).filter(item =>
+    Number.isFinite(item.latitude) &&
+    Number.isFinite(item.longitude) &&
+    item.name
+  );
+}
+
+async function handleLocationSearch(query, type) {
+  const isPickup = type === "pickup";
+  const setSuggestions = isPickup
+    ? setPickupSuggestions
+    : setDropSuggestions;
+
+  if (query.trim().length < 3) {
+    setSuggestions([]);
+    return;
+  }
+
+  setLocationSearchLoading(type);
+
+  try {
+    const results = await searchLocationSuggestions(query);
+    setSuggestions(results);
+  } catch (error) {
+    setSuggestions([]);
+  } finally {
+    setLocationSearchLoading("");
+  }
+}
+
+function selectSuggestedLocation(item, type) {
+  if (type === "pickup") {
+    setPickup(item.name);
+    setPickupCoordinates({
+      latitude: item.latitude,
+      longitude: item.longitude
+    });
+    setPickupSuggestions([]);
+  } else {
+    setDestination(item.name);
+    setDestinationCoordinates({
+      latitude: item.latitude,
+      longitude: item.longitude
+    });
+    setDropSuggestions([]);
+  }
+
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+}
     function showAppMessage(title, message) {
   if (Platform.OS === "web") {
     window.alert(title + "\n\n" + message);
