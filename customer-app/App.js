@@ -828,6 +828,13 @@ async function getCoordinatesFromAddress(address) {
     longitude: results[0].longitude
   };
 }
+    function showAppMessage(title, message) {
+  if (Platform.OS === "web") {
+    window.alert(title + "\n\n" + message);
+    return;
+  }
+  showAppMessage(title, message);
+}
 async function calculateFare() {
   if (fareLoading) return;
 
@@ -893,7 +900,7 @@ const end = await getCoordinatesFromAddress(destination.trim());
 }
   
 async function cancelRide(rideId) {
-  Alert.alert(
+  showAppMessage( 
     "Cancel Ride",
     "Kya aap sach mein ye ride cancel karna chahte hain?",
     [
