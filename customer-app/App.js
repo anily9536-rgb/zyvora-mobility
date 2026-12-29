@@ -1198,39 +1198,7 @@ async function getCoordinatesFromAddress(address) {
 }
 
   // Backup geocoder: OpenStreetMap Nominatim
-  try {
-    const params = new URLSearchParams({
-      format: "jsonv2",
-      q: searchQuery,
-      limit: "5",
-      countrycodes: "in",
-      viewbox: "72.35,23.25,72.85,22.85"
-    });
-
-    const results = await fetchJsonWithTimeout(
-      "https://nominatim.openstreetmap.org/search?" +
-      params.toString()
-    );
-
-    const place = results?.[0];
-
-    if (place) {
-      const point = {
-        latitude: Number(place.lat),
-        longitude: Number(place.lon)
-      };
-
-      if (isValidCoordinates(point)) return point;
-    }
-  } catch (error) {
-    console.log("Backup geocoder unavailable:", error.message);
-  }
-
-  throw new Error(
-    "Location search service abhi available nahi hai. " +
-    "Society, area aur Ahmedabad ka naam check karke dobara try karo."
-  );
-}
+  
 
 async function calculateFare() {
   if (fareLoading) return;
