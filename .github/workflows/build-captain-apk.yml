@@ -20,12 +20,41 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Captain app dependencies
+      - name: Install dependencies
         working-directory: captain-app
         run: npm install --no-audit --no-fund
 
-      - name: Build Android APK with Expo EAS
+      - name: Build APK
         working-directory: captain-app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive
+
+      - name: Find latest build
+        id: latest
+        working-directory: captain-app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@latest build:list --platform android --limit 1 --json > builds.json
+          BUILD_ID=$(node -e "const d=JSON.parse(require('fs').readFileSync('builds.json'));const b=Array.isArray(d)?d[0]:d.builds?.[0];if(!b?.id)process.exit(1);console.log(b.id)")
+          echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Download APK
+        working-directory: captain-app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@latest build:download --build-id "${{ steps.latest.outputs.build_id }}" --non-interactive
+          APK=$(find . -type f -name '*.apk' | head -n 1)
+          test -n "$APK"
+          mkdir -p ../apk-output
+          cp "$APK" ../apk-output/ZYVORA-Captain.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZYVORA-Captain-APK
+          path: apk-output/ZYVORA-Captain.apk
+          if-no-files-found: error
+          retention-days: 14
