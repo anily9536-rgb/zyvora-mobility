@@ -841,7 +841,7 @@ async function calculateFare() {
   setRouteDistanceKm(null);
 
   try {
-    let start = pickupCoordinates;
+
 
     const start = pickupCoordinates?.latitude && pickupCoordinates?.longitude
   ? pickupCoordinates
