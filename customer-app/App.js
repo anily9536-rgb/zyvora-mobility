@@ -1005,6 +1005,8 @@ function selectSuggestedLocation(item, type) {
 }
 
 async function calculateFare() {
+
+async function calculateFare() {
   if (fareLoading) return;
 
   if (!pickup.trim() || !destination.trim()) {
@@ -1020,17 +1022,34 @@ async function calculateFare() {
   setRouteDistanceKm(null);
 
   try {
-    const start =
-      pickupCoordinates?.latitude != null &&
-      pickupCoordinates?.longitude != null
-        ? pickupCoordinates
-        : await getCoordinatesFromAddress(pickup.trim());
+    let start;
+    let end;
 
-    const end =
-      destinationCoordinates?.latitude != null &&
-      destinationCoordinates?.longitude != null
-        ? destinationCoordinates
-        : await getCoordinatesFromAddress(destination.trim());
+    try {
+      start =
+        pickupCoordinates?.latitude != null &&
+        pickupCoordinates?.longitude != null
+          ? pickupCoordinates
+          : await getCoordinatesFromAddress(pickup.trim());
+    } catch (error) {
+      throw new Error(
+        "Pickup location error: " + error.message
+      );
+    }
+
+    try {
+      end =
+        destinationCoordinates?.latitude != null &&
+        destinationCoordinates?.longitude != null
+          ? destinationCoordinates
+          : await getCoordinatesFromAddress(destination.trim());
+    } catch (error) {
+      throw new Error(
+        "Drop location error: " + error.message
+      );
+    }
+
+    let route;
 
     const url =
       "https://router.project-osrm.org/route/v1/driving/" +
@@ -1038,50 +1057,54 @@ async function calculateFare() {
       end.longitude + "," + end.latitude +
       "?overview=false";
 
-    const response = await fetch(url);
+    try {
+      const response = await fetch(url);
 
-    if (!response.ok) {
-      throw new Error("Route service unavailable.");
+      if (!response.ok) {
+        throw new Error("HTTP " + response.status);
+      }
+
+      route = await response.json();
+    } catch (error) {
+      throw new Error(
+        "Route server connect nahi ho raha. " +
+        "Internet ya route service check karo. " +
+        error.message
+      );
     }
 
-    const route = await response.json();
-
     if (route.code !== "Ok" || !route.routes?.length) {
-      throw new Error("Route nahi mil paya.");
+      throw new Error("Is pickup aur drop ke beech road route nahi mila.");
     }
 
     const km = route.routes[0].distance / 1000;
 
-    const { data: fareSetting, error: fareError } = await supabase
-      .from("ride_fare_settings")
-      .select("base_fare, per_km_fare, minimum_fare")
-      .eq("ride_type", selectedRide)
-      .single();
+    const rate = FARE_RATES[selectedRide];
 
-    if (fareError || !fareSetting) {
-      throw new Error("Fare settings load nahi ho payi.");
+    if (!rate) {
+      throw new Error("Selected ride ka fare rate nahi mila.");
     }
 
-    const baseFare = Number(fareSetting.base_fare);
-    const perKmFare = Number(fareSetting.per_km_fare);
-    const minimumFare = Number(fareSetting.minimum_fare);
+    const fare = Math.max(
+      rate.base,
+      rate.base + km * rate.perKm
+    );
 
     setPickupCoordinates(start);
     setDestinationCoordinates(end);
     setRouteDistanceKm(Number(km.toFixed(2)));
-
-    setEstimatedFare(
-      Number(
-        Math.max(minimumFare, baseFare + km * perKmFare).toFixed(2)
-      )
-    );
+    setEstimatedFare(Number(fare.toFixed(2)));
 
   } catch (error) {
-    showAppMessage("Fare Error", error.message);
+    showAppMessage(
+      "Fare Error",
+      error.message || "Fare calculate nahi ho paya."
+    );
   } finally {
     setFareLoading(false);
   }
 }
+
 
 async function cancelRide(rideId) {
   const proceedWithCancellation = async () => {
