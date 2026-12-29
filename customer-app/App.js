@@ -652,6 +652,102 @@ async function sendSupportTicket() {
     setAddressText(item.address);
     setShowSavedAddresses(true);
   }
+  // Save or Update Customer Address with Coordinates
+  async function saveCustomerAddress() {
+    const userId = session?.user?.id;
+    const address = addressText.trim();
+
+    if (!userId) {
+      Alert.alert("Login Required", "Pehle login karo.");
+      return;
+    }
+
+    if (address.length < 5) {
+      Alert.alert("Address Required", "Pura address enter karo.");
+      return;
+    }
+
+    try {
+      setAddressSaving(true);
+
+      // Address ke exact coordinates find karo
+      const coordinates = await getCoordinatesFromAddress(address);
+
+      if (!isValidCoordinates(coordinates)) {
+        throw new Error("Address ke valid coordinates nahi mile.");
+      }
+
+      const addressData = {
+        label: addressLabel,
+        address,
+        latitude: Number(coordinates.latitude),
+        longitude: Number(coordinates.longitude),
+        updated_at: new Date().toISOString()
+      };
+
+      if (editingAddressId) {
+        const { data, error } = await supabase
+          .from("saved_addresses")
+          .update(addressData)
+          .eq("id", editingAddressId)
+          .eq("user_id", userId)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setSavedAddresses((previous) =>
+          previous.map((item) =>
+            item.id === editingAddressId ? data : item
+          )
+        );
+      } else {
+        const makeDefault = savedAddresses.length === 0;
+
+        const { data, error } = await supabase
+          .from("saved_addresses")
+          .insert({
+            user_id: userId,
+            ...addressData,
+            is_default: makeDefault
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setSavedAddresses((previous) => [data, ...previous]);
+
+        if (makeDefault) {
+          setDefaultAddressId(data.id);
+        }
+      }
+
+      setAddressText("");
+      setAddressLabel("Home");
+      setEditingAddressId(null);
+
+      Alert.alert(
+        "Success",
+        "Address aur location coordinates save ho gaye."
+      );
+    } catch (error) {
+      Alert.alert(
+        "Address Error",
+        error.message || "Address save nahi ho paya."
+      );
+    } finally {
+      setAddressSaving(false);
+    }
+  }
+
+  // Edit Saved Address
+  function editCustomerAddress(item) {
+    setEditingAddressId(item.id);
+    setAddressLabel(item.label || "Home");
+    setAddressText(item.address || "");
+    setShowSavedAddresses(true);
+  }
 
   // Set Default Address
   async function makeDefaultAddress(addressId) {
@@ -685,6 +781,7 @@ async function sendSupportTicket() {
       );
 
       setDefaultAddressId(addressId);
+
       Alert.alert("Success", "Default address update ho gaya.");
     } catch (error) {
       Alert.alert("Default Address Error", error.message);
