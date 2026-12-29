@@ -1,0 +1,254 @@
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin"
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json"
+    }
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405);
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+
+    if (!authHeader?.startsWith("Bearer ")) {
+      return json({ error: "Login required" }, 401);
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: {
+        headers: { Authorization: authHeader }
+      }
+    });
+
+    const { data: userData, error: authError } =
+      await userClient.auth.getUser();
+
+    if (authError || !userData.user) {
+      return json({ error: "Invalid login session" }, 401);
+    }
+
+    const adminClient = createClient(
+      supabaseUrl,
+      serviceKey
+    );
+
+    const userId = userData.user.id;
+
+    const { data: profile, error: profileError } =
+      await adminClient
+        .from("profiles")
+        .select("role")
+        .eq("id", userId)
+        .single();
+
+    if (profileError || profile?.role !== "customer") {
+      return json({ error: "Customer account required" }, 403);
+    }
+
+    const body = await req.json();
+
+    const rideType = String(body.ride_type || "");
+    const pickupAddress = String(body.pickup_address || "").trim();
+    const dropAddress = String(body.drop_address || "").trim();
+
+    const pickupLat = Number(body.pickup_latitude);
+    const pickupLng = Number(body.pickup_longitude);
+    const dropLat = Number(body.drop_latitude);
+    const dropLng = Number(body.drop_longitude);
+
+    if (!["Bike", "Auto", "Cab"].includes(rideType)) {
+      return json({ error: "Invalid ride type" }, 400);
+    }
+
+    if (
+      !pickupAddress ||
+      !dropAddress ||
+      pickupAddress.length > 300 ||
+      dropAddress.length > 300
+    ) {
+      return json({ error: "Invalid pickup or drop address" }, 400);
+    }
+
+    const coordinates = [
+      pickupLat,
+      pickupLng,
+      dropLat,
+      dropLng
+    ];
+
+    if (!coordinates.every(Number.isFinite)) {
+      return json({ error: "Invalid location coordinates" }, 400);
+    }
+
+    // Ahmedabad region validation
+    const validLocation = (lat: number, lng: number) =>
+      lat >= 22.75 &&
+      lat <= 23.35 &&
+      lng >= 72.25 &&
+      lng <= 72.95;
+
+    if (
+      !validLocation(pickupLat, pickupLng) ||
+      !validLocation(dropLat, dropLng)
+    ) {
+      return json({
+        error: "Pickup aur drop Ahmedabad service area mein hone chahiye."
+      }, 400);
+    }
+
+    if (
+      Math.abs(pickupLat - dropLat) < 0.000001 &&
+      Math.abs(pickupLng - dropLng) < 0.000001
+    ) {
+      return json({
+        error: "Pickup aur drop alag hone chahiye."
+      }, 400);
+    }
+
+    const routeUrls = [
+      "https://router.project-osrm.org/route/v1/driving/" +
+      `${pickupLng},${pickupLat};${dropLng},${dropLat}` +
+      "?overview=false",
+
+      "https://routing.openstreetmap.de/routed-car/route/v1/driving/" +
+      `${pickupLng},${pickupLat};${dropLng},${dropLat}` +
+      "?overview=false"
+    ];
+
+    let distanceMeters = 0;
+
+    for (const routeUrl of routeUrls) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(
+          () => controller.abort(),
+          12000
+        );
+
+        const response = await fetch(routeUrl, {
+          signal: controller.signal
+        });
+
+        clearTimeout(timeout);
+
+        if (!response.ok) continue;
+
+        const routeData = await response.json();
+        const distance = Number(routeData.routes?.[0]?.distance);
+
+        if (
+          routeData.code === "Ok" &&
+          Number.isFinite(distance) &&
+          distance > 0
+        ) {
+          distanceMeters = distance;
+          break;
+        }
+      } catch {
+        continue;
+      }
+    }
+
+    if (!distanceMeters) {
+      return json({
+        error: "Road route nahi mila. Thodi der baad dobara try karein."
+      }, 502);
+    }
+
+    const distanceKm = distanceMeters / 1000;
+
+    const { data: rate, error: rateError } =
+      await adminClient
+        .from("ride_fare_settings")
+        .select("base_fare, per_km_fare, minimum_fare")
+        .eq("ride_type", rideType)
+        .single();
+
+    if (rateError || !rate) {
+      return json({ error: "Fare settings unavailable" }, 500);
+    }
+
+    const baseFare = Number(rate.base_fare);
+    const perKmFare = Number(rate.per_km_fare);
+    const minimumFare = Number(rate.minimum_fare);
+
+    if (
+      !Number.isFinite(baseFare) ||
+      !Number.isFinite(perKmFare) ||
+      !Number.isFinite(minimumFare) ||
+      baseFare < 0 ||
+      perKmFare < 0 ||
+      minimumFare < 0
+    ) {
+      return json({ error: "Invalid fare settings" }, 500);
+    }
+
+    const estimatedFare = Number(
+      Math.max(
+        minimumFare,
+        baseFare + distanceKm * perKmFare
+      ).toFixed(2)
+    );
+
+    const { data: ride, error: insertError } =
+      await adminClient
+        .from("rides")
+        .insert({
+          customer_id: userId,
+          ride_type: rideType,
+          pickup_address: pickupAddress,
+          drop_address: dropAddress,
+          pickup_latitude: pickupLat,
+          pickup_longitude: pickupLng,
+          drop_latitude: dropLat,
+          drop_longitude: dropLng,
+          estimated_fare: estimatedFare,
+          status: "requested"
+        })
+        .select("id, ride_type, estimated_fare, status")
+        .single();
+
+    if (insertError) {
+      throw insertError;
+    }
+
+    return json({
+      success: true,
+      ride,
+      distance_km: Number(distanceKm.toFixed(2)),
+      estimated_fare: estimatedFare
+    });
+
+  } catch (error) {
+    return json({
+      error: error instanceof Error
+        ? error.message
+        : "Ride booking failed"
+    }, 500);
+  }
+});
