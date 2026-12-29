@@ -920,10 +920,14 @@ async function handleLocationSearch(query, type) {
 
   if (cleanQuery.length < 3) {
     setSuggestions([]);
+    setLocationSearchLoading("");
     return;
   }
 
-  if (getCurrentQuery() !== cleanQuery) return;
+  if (getCurrentQuery() !== cleanQuery) {
+    setLocationSearchLoading("");
+    return;
+  }
 
   setLocationSearchLoading(type);
 
@@ -944,6 +948,9 @@ async function handleLocationSearch(query, type) {
     }
   }
 }
+    
+
+    
 // ZYVORA Location, Route and Database Fare Engine
 function selectSuggestedLocation(item, type) {
   if (!item || !item.name || !isValidCoordinates(item)) {
