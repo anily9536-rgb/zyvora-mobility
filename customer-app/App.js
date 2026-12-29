@@ -833,13 +833,13 @@ async function getCoordinatesFromAddress(address) {
     window.alert(title + "\n\n" + message);
     return;
   }
-  showAppMessage(title, message);
+  Alert.alert(title, message);
 }
 async function calculateFare() {
   if (fareLoading) return;
 
   if (!pickup.trim() || !destination.trim()) {
-    Alert.alert("Locations Required", "Pickup aur drop location bharo.");
+    showAppMessage("Locations Required", "Pickup aur drop location bharo.");
     return;
   }
 
@@ -893,7 +893,7 @@ const end = await getCoordinatesFromAddress(destination.trim());
     );
 
   } catch (error) {
-    Alert.alert("Fare Error", error.message);
+    showAppMessage("Fare Error", error.message);
   } finally {
     setFareLoading(false);
   }
