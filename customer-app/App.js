@@ -78,6 +78,29 @@ const dropSearchTimer = useRef(null);
   const [routeDistanceKm, setRouteDistanceKm] = useState(null);
 const [estimatedFare, setEstimatedFare] = useState(null);
 const [fareLoading, setFareLoading] = useState(false);
+  const fareInputsRef = useRef({
+  pickup,
+  destination,
+  selectedRide,
+  pickupCoordinates,
+  destinationCoordinates
+});
+
+useEffect(() => {
+  fareInputsRef.current = {
+    pickup,
+    destination,
+    selectedRide,
+    pickupCoordinates,
+    destinationCoordinates
+  };
+}, [
+  pickup,
+  destination,
+  selectedRide,
+  pickupCoordinates,
+  destinationCoordinates
+]);
     const [captainLocations, setCaptainLocations] = useState({});
   const [rides, setRides] = useState([]);
 const [cancellingRideId, setCancellingRideId] = useState(null);
