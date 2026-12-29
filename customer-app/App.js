@@ -30,7 +30,7 @@ const statusLabels = {
   completed: "RIDE COMPLETED",
   cancelled: "RIDE CANCELLED"
 };
-function CaptainLiveMap({ location }) {
+
 
 export default function App() {
   const [session, setSession] = useState(null);
