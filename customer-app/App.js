@@ -772,11 +772,18 @@ async function sendSupportTicket() {
       ]
     );
   }
-    // ZYVORA: Get Current GPS Pickup Location
-  async function useCurrentLocation() {
+      async function useCurrentLocation() {
     if (gpsLoading) return;
 
     setGpsLoading(true);
+    setEstimatedFare(null);
+    setRouteDistanceKm(null);
+    setPickupSuggestions([]);
+
+    if (pickupSearchTimer.current) {
+      clearTimeout(pickupSearchTimer.current);
+      pickupSearchTimer.current = null;
+    }
 
     try {
       const { status } =
@@ -834,7 +841,10 @@ async function sendSupportTicket() {
       setPickup(address);
       setPickupCoordinates({ latitude, longitude });
 
-      Alert.alert("Location Found", "Current pickup location set ho gayi.");
+      Alert.alert(
+        "Location Found",
+        "Current pickup location set ho gayi."
+      );
     } catch (error) {
       Alert.alert(
         "Location Error",
@@ -844,9 +854,6 @@ async function sendSupportTicket() {
       setGpsLoading(false);
     }
   }
-
-
-
 async function searchLocationSuggestions(query) {
   const cleanQuery = String(query || "").trim();
 
@@ -894,7 +901,6 @@ async function searchLocationSuggestions(query) {
     );
 }
 
-
 async function handleLocationSearch(query, type) {
   const isPickup = type === "pickup";
 
@@ -902,55 +908,42 @@ async function handleLocationSearch(query, type) {
     ? setPickupSuggestions
     : setDropSuggestions;
 
-  if (query.trim().length < 3) {
+  const getCurrentQuery = () => {
+    const current = fareInputsRef.current;
+
+    return String(
+      isPickup ? current.pickup : current.destination
+    ).trim();
+  };
+
+  const cleanQuery = String(query || "").trim();
+
+  if (cleanQuery.length < 3) {
     setSuggestions([]);
     return;
   }
+
+  if (getCurrentQuery() !== cleanQuery) return;
 
   setLocationSearchLoading(type);
 
   try {
-    const results = await searchLocationSuggestions(query);
+    const results = await searchLocationSuggestions(cleanQuery);
+
+    if (getCurrentQuery() !== cleanQuery) return;
+
     setSuggestions(results);
   } catch (error) {
+    if (getCurrentQuery() !== cleanQuery) return;
+
     console.log("Location search error:", error);
     setSuggestions([]);
   } finally {
-    setLocationSearchLoading("");
+    if (getCurrentQuery() === cleanQuery) {
+      setLocationSearchLoading("");
+    }
   }
 }
-
-
-function selectSuggestedLocation(item, type) {
-  if (type === "pickup") {
-    setPickup(item.name);
-    setPickupCoordinates({
-      latitude: item.latitude,
-      longitude: item.longitude
-    });
-    setPickupSuggestions([]);
-  } else {
-    setDestination(item.name);
-    setDestinationCoordinates({
-      latitude: item.latitude,
-      longitude: item.longitude
-    });
-    setDropSuggestions([]);
-  }
-
-  setEstimatedFare(null);
-  setRouteDistanceKm(null);
-}
-    function showAppMessage(title, message) {
-  if (Platform.OS === "web") {
-    window.alert(title + "\n\n" + message);
-    return;
-  }
-  Alert.alert(title, message);
-}
-
-
-
 // ZYVORA Location, Route and Database Fare Engine
 
 async function fetchJsonWithTimeout(url, timeoutMs = 12000) {
