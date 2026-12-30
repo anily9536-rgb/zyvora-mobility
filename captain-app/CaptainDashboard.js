@@ -1389,7 +1389,84 @@ const [captainReviews, setCaptainReviews] = useState([]);
             </View>
           ))
         )}
+        <View style={styles.rideCard}>
+          <TouchableOpacity
+            onPress={() =>
+              setShowEmergencyAlertHistory(!showEmergencyAlertHistory)
+            }
+            style={{
+              backgroundColor: "#102C3D",
+              padding: 14,
+              borderRadius: 10
+            }}
+          >
+            <Text style={{
+              color: "#FFFFFF",
+              fontWeight: "900",
+              textAlign: "center"
+            }}>
+              {showEmergencyAlertHistory
+                ? "HIDE SOS HISTORY"
+                : "VIEW SOS ALERT HISTORY"}
+            </Text>
+          </TouchableOpacity>
 
+          {showEmergencyAlertHistory && (
+            <View style={{ marginTop: 14 }}>
+              <Text style={styles.rideTitle}>PAST SOS ALERTS</Text>
+
+              {emergencyAlertHistory.length === 0 ? (
+                <Text style={styles.empty}>No SOS history found.</Text>
+              ) : (
+                emergencyAlertHistory.map((alert) => (
+                  <View
+                    key={alert.id}
+                    style={{
+                      backgroundColor: "#FEF2F2",
+                      borderWidth: 1,
+                      borderColor: "#FCA5A5",
+                      borderRadius: 10,
+                      padding: 12,
+                      marginTop: 10
+                    }}
+                  >
+                    <Text style={{ color: "#991B1B", fontWeight: "900" }}>
+                      SOS — {alert.status?.toUpperCase()}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      Message: {alert.message || "Emergency"}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      Received: {alert.created_at
+                        ? new Date(alert.created_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      Acknowledged: {alert.acknowledged_at
+                        ? new Date(alert.acknowledged_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      Cancelled: {alert.cancelled_at
+                        ? new Date(alert.cancelled_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={styles.muted}>
+                      Resolved: {alert.resolved_at
+                        ? new Date(alert.resolved_at).toLocaleString()
+                        : "—"}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          )}
+        </View>
         <Text style={styles.footer}>
           ZYVORA Captain · Every Ride. Every Journey.
         </Text>
