@@ -3673,7 +3673,8 @@ export default function App() {
           "payments",
           "support",
           "withdrawals",
-          "notifications"
+                    "notifications",
+          "settings"
         ].includes(active) && (
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
