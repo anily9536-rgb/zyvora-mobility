@@ -1123,12 +1123,12 @@ export default function App() {
     }
   }
     // Load ZYVORA Emergency SOS Alerts
-  async function loadEmergencyAlerts() {
+    async function loadEmergencyAlerts() {
     setEmergencyAlertsLoading(true);
     setEmergencyAlertsError("");
 
     try {
-      const { data, error } = await supabase
+      const { data: alerts, error } = await supabase
         .from("zyvora_emergency_alerts")
         .select("*")
         .order("created_at", { ascending: false })
@@ -1136,7 +1136,62 @@ export default function App() {
 
       if (error) throw error;
 
-      setEmergencyAlerts(data || []);
+      const rideIds = [
+        ...new Set((alerts || []).map((alert) => alert.ride_id).filter(Boolean))
+      ];
+
+      let rideMap = new Map();
+
+      if (rideIds.length > 0) {
+        const { data: rideData, error: rideError } = await supabase
+          .from("rides")
+          .select("id, captain_id")
+          .in("id", rideIds);
+
+        if (rideError) throw rideError;
+
+        rideMap = new Map(
+          (rideData || []).map((ride) => [ride.id, ride])
+        );
+      }
+
+      const userIds = [
+        ...new Set([
+          ...(alerts || []).map((alert) => alert.customer_id),
+          ...Array.from(rideMap.values()).map((ride) => ride.captain_id)
+        ].filter(Boolean))
+      ];
+
+      let profileMap = new Map();
+
+      if (userIds.length > 0) {
+        const { data: profiles, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, full_name, phone, role")
+          .in("id", userIds);
+
+        if (profileError) throw profileError;
+
+        profileMap = new Map(
+          (profiles || []).map((profile) => [profile.id, profile])
+        );
+      }
+
+      const enrichedAlerts = (alerts || []).map((alert) => {
+        const ride = rideMap.get(alert.ride_id);
+        const customer = profileMap.get(alert.customer_id);
+        const captain = profileMap.get(ride?.captain_id);
+
+        return {
+          ...alert,
+          customer_name: customer?.full_name || "Not available",
+          customer_phone: customer?.phone || "Not provided",
+          captain_name: captain?.full_name || "Not assigned",
+          captain_phone: captain?.phone || "Not available"
+        };
+      });
+
+      setEmergencyAlerts(enrichedAlerts);
     } catch (error) {
       setEmergencyAlertsError(
         error.message || "Emergency alerts load nahi ho paye."
