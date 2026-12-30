@@ -1145,6 +1145,20 @@ export default function App() {
       setEmergencyAlertsLoading(false);
     }
   }
+  
+  // Automatic Emergency SOS Alert Refresh
+  useEffect(() => {
+    if (!session || active !== "notifications") return;
+
+    loadEmergencyAlerts();
+
+    const interval = setInterval(() => {
+      loadEmergencyAlerts();
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [session, active]);
+
   // Support Management - Load Tickets
   useEffect(() => {
     if (!session || active !== "support") return;
