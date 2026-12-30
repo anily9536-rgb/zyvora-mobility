@@ -187,6 +187,10 @@ export default function App() {
   const [customerNotificationSending, setCustomerNotificationSending] = useState(false);
   const [customerNotificationError, setCustomerNotificationError] = useState("");
   const [customerNotificationSuccess, setCustomerNotificationSuccess] = useState("");
+    // Emergency SOS Alerts
+  const [emergencyAlerts, setEmergencyAlerts] = useState([]);
+  const [emergencyAlertsLoading, setEmergencyAlertsLoading] = useState(false);
+  const [emergencyAlertsError, setEmergencyAlertsError] = useState("");
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
@@ -1116,6 +1120,29 @@ export default function App() {
       setReceiptError(error instanceof Error ? error.message : "Receipt check failed.");
     } finally {
       setReceiptChecking(false);
+    }
+  }
+    // Load ZYVORA Emergency SOS Alerts
+  async function loadEmergencyAlerts() {
+    setEmergencyAlertsLoading(true);
+    setEmergencyAlertsError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("zyvora_emergency_alerts")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      if (error) throw error;
+
+      setEmergencyAlerts(data || []);
+    } catch (error) {
+      setEmergencyAlertsError(
+        error.message || "Emergency alerts load nahi ho paye."
+      );
+    } finally {
+      setEmergencyAlertsLoading(false);
     }
   }
   // Support Management - Load Tickets
@@ -3592,6 +3619,107 @@ export default function App() {
                 </button>
               </div>
             </div>
+            
+            {/* ZYVORA Emergency SOS Alerts */}
+            <div style={{
+              border: "2px solid #DC2626",
+              borderRadius: 12,
+              padding: 16,
+              marginTop: 30
+            }}>
+              <div className="section-title">
+                <div>
+                  <h2 style={{ color: "#B91C1C" }}>
+                    🆘 Emergency SOS Alerts
+                  </h2>
+                  <p>Customer emergency alerts and available GPS locations.</p>
+                </div>
+                <strong>{emergencyAlerts.length} Alerts</strong>
+              </div>
+
+              <button
+                className="primary-button"
+                onClick={loadEmergencyAlerts}
+                disabled={emergencyAlertsLoading}
+              >
+                {emergencyAlertsLoading
+                  ? "LOADING..."
+                  : "REFRESH EMERGENCY ALERTS"}
+              </button>
+
+              {emergencyAlertsError && (
+                <div style={errorStyle}>
+                  {emergencyAlertsError}
+                </div>
+              )}
+
+              {!emergencyAlertsLoading && emergencyAlerts.length === 0 && (
+                <p style={{ color: "#64748b", marginTop: 16 }}>
+                  No emergency alerts found.
+                </p>
+              )}
+
+              <div style={{
+                display: "grid",
+                gap: 14,
+                marginTop: 18
+              }}>
+                {emergencyAlerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    style={{
+                      border: "1px solid #FCA5A5",
+                      borderRadius: 10,
+                      padding: 14,
+                      background: "#FFF7F7"
+                    }}
+                  >
+                    <strong style={{ color: "#B91C1C" }}>
+                      🆘 {alert.alert_type?.toUpperCase() || "SOS"}
+                    </strong>
+
+                    <p><strong>Alert ID:</strong> {alert.id}</p>
+                    <p><strong>Customer ID:</strong> {alert.customer_id}</p>
+                    <p><strong>Ride ID:</strong> {alert.ride_id || "—"}</p>
+                    <p><strong>Message:</strong> {alert.message}</p>
+                    <p>
+                      <strong>Status:</strong>{" "}
+                      {alert.status?.toUpperCase()}
+                    </p>
+                    <p>
+                      <strong>Received:</strong>{" "}
+                      {dateTime(alert.created_at)}
+                    </p>
+
+                    <p>
+                      <strong>Latitude:</strong>{" "}
+                      {alert.latitude ?? "Not available"}
+                    </p>
+                    <p>
+                      <strong>Longitude:</strong>{" "}
+                      {alert.longitude ?? "Not available"}
+                    </p>
+
+                    {alert.latitude != null && alert.longitude != null && (
+                      <a
+                        href={`https://www.google.com/maps?q=${alert.latitude},${alert.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: "inline-block",
+                          marginTop: 8,
+                          color: "#1D4ED8",
+                          fontWeight: 700
+                        }}
+                      >
+                        OPEN CUSTOMER LOCATION IN MAP
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
           </section>
         )}
 
