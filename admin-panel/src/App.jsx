@@ -1366,6 +1366,46 @@ export default function App() {
     setFaresSaving(false);
     window.alert("Fare settings successfully saved!");
   }
+    // Save Platform Settings
+  async function savePlatformSettings() {
+    setPlatformSettingsSaving(true);
+    setPlatformSettingsError("");
+    setPlatformSettingsSuccess("");
+
+    const cleanSettings = {
+      app_name: platformSettings.app_name.trim() || "ZYVORA",
+      support_phone: platformSettings.support_phone.trim(),
+      support_email: platformSettings.support_email.trim(),
+      maintenance_mode: Boolean(platformSettings.maintenance_mode),
+      maintenance_message: platformSettings.maintenance_message.trim()
+    };
+
+    if (
+      cleanSettings.support_email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanSettings.support_email)
+    ) {
+      setPlatformSettingsError("Valid support email address enter karein.");
+      setPlatformSettingsSaving(false);
+      return;
+    }
+
+    const { error } = await supabase
+      .from("zyvora_platform_settings")
+      .update({
+        ...cleanSettings,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", 1);
+
+    if (error) {
+      setPlatformSettingsError(error.message);
+    } else {
+      setPlatformSettings(cleanSettings);
+      setPlatformSettingsSuccess("Platform settings successfully saved.");
+    }
+
+    setPlatformSettingsSaving(false);
+  }
   async function handleLogin(event) {
     event.preventDefault();
     setError("");
