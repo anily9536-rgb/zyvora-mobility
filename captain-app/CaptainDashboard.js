@@ -164,7 +164,41 @@ const [captainReviews, setCaptainReviews] = useState([]);
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
-  
+    // Load Active Ride Customer Contact
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadActiveCustomerContact() {
+      if (!currentRide?.id) {
+        setActiveCustomerContact(null);
+        return;
+      }
+
+      const { data, error } = await supabase.rpc(
+        "captain_get_active_customer_contact",
+        {
+          p_ride_id: currentRide.id
+        }
+      );
+
+      if (cancelled) return;
+
+      if (error) {
+        setActiveCustomerContact(null);
+        console.log("Customer contact error:", error.message);
+        return;
+      }
+
+      const contact = Array.isArray(data) ? data[0] : data;
+      setActiveCustomerContact(contact || null);
+    }
+
+    loadActiveCustomerContact();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentRide?.id, currentRide?.status]);
   // ZYVORA Captain Realtime Notifications
   useEffect(() => {
     if (!captainId) return;
