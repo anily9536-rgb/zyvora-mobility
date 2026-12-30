@@ -3785,7 +3785,20 @@ export default function App() {
                   No emergency alerts found.
                 </p>
               )}
-
+              {!emergencyAlertsLoading &&
+                emergencyAlerts.length > 0 &&
+                !emergencyAlerts.some((alert) =>
+                  emergencyAlertFilter === "all" ||
+                  alert.status === emergencyAlertFilter
+                ) && (
+                  <p style={{
+                    color: "#64748b",
+                    marginTop: 16,
+                    fontWeight: 700
+                  }}>
+                    No alerts found for this status.
+                  </p>
+                )}
               <div style={{
                 display: "grid",
                 gap: 14,
