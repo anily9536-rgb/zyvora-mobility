@@ -3820,6 +3820,22 @@ export default function App() {
                   </button>
                 ))}
               </div>
+                            <input
+                type="text"
+                value={emergencyAlertSearch}
+                onChange={(e) => setEmergencyAlertSearch(e.target.value)}
+                placeholder="Search Customer Name, Phone or Ride ID..."
+                style={{
+                  width: "100%",
+                  padding: 12,
+                  marginTop: 14,
+                  marginBottom: 12,
+                  border: "1px solid #CBD5E1",
+                  borderRadius: 8,
+                  fontSize: 14,
+                  boxSizing: "border-box"
+                }}
+              />
               {emergencyAlertsError && (
                 <div style={errorStyle}>
                   {emergencyAlertsError}
