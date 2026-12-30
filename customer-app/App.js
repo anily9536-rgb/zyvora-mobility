@@ -1651,9 +1651,20 @@ async function bookRide() {
         <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
 
         <View style={styles.authHeader}>
-          <Text style={styles.logo}>ZYVORA</Text>
-          <Text style={styles.tagline}>Every Ride. Every Journey.</Text>
-        </View>
+  <View style={styles.customerLogoOuter}>
+    <View style={styles.customerLogoInner}>
+      <Text style={styles.customerLogoZ}>Z</Text>
+    </View>
+  </View>
+
+  <Text style={styles.customerBrand}>ZYVORA</Text>
+  <Text style={styles.customerBrandTag}>
+    EVERY RIDE. EVERY JOURNEY.
+  </Text>
+  <Text style={styles.tagline}>
+    Premium Ride Experience
+  </Text>
+</View>
 
         <ScrollView contentContainerStyle={styles.authContent}>
           <Text style={styles.heading}>
