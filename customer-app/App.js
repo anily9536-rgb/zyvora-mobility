@@ -172,6 +172,66 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
       mounted = false;
     };
   }, []);
+    // ZYVORA Customer Push Notification Registration
+  useEffect(() => {
+    let mounted = true;
+
+    async function registerCustomerPushToken() {
+      if (!session?.user?.id) return;
+
+      try {
+        const Notifications = await import("expo-notifications");
+        const Device = await import("expo-device");
+
+        if (!Device.isDevice) return;
+
+        const permission =
+          await Notifications.getPermissionsAsync();
+
+        let finalStatus = permission.status;
+
+        if (finalStatus !== "granted") {
+          const requested =
+            await Notifications.requestPermissionsAsync();
+
+          finalStatus = requested.status;
+        }
+
+        if (finalStatus !== "granted") return;
+
+        const tokenResult =
+          await Notifications.getExpoPushTokenAsync();
+
+        const expoPushToken = tokenResult.data;
+
+        if (!mounted || !expoPushToken) return;
+
+        const { error } = await supabase
+          .from("customer_push_tokens")
+          .upsert({
+            customer_id: session.user.id,
+            expo_push_token: expoPushToken,
+            device_platform: Platform.OS,
+            is_active: true,
+            updated_at: new Date().toISOString()
+          }, {
+            onConflict: "expo_push_token"
+          });
+
+        if (error) throw error;
+
+        console.log("Customer push token registered.");
+      } catch (error) {
+        console.log("Customer push registration error:", error.message);
+      }
+    }
+
+    registerCustomerPushToken();
+
+    return () => {
+      mounted = false;
+    };
+  }, [session?.user?.id]);
   // Load Customer Account Profile
   useEffect(() => {
     let mounted = true;
