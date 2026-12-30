@@ -240,8 +240,9 @@ const [captainReviews, setCaptainReviews] = useState([]);
     try {
       const { error } = await supabase
         .from("zyvora_emergency_alerts")
-        .update({
+                .update({
           status: "acknowledged",
+          acknowledged_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         })
         .eq("id", alertId)
