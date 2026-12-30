@@ -1209,11 +1209,17 @@ const [captainReviews, setCaptainReviews] = useState([]);
                   borderRadius: 10,
                   marginTop: 10
                 }}
-                onPress={() =>
+                                onPress={() => {
+                  const destination =
+                    currentRide.pickup_latitude != null &&
+                    currentRide.pickup_longitude != null
+                      ? `${currentRide.pickup_latitude},${currentRide.pickup_longitude}`
+                      : encodeURIComponent(currentRide.pickup_address || "");
+
                   Linking.openURL(
-                    `https://www.google.com/maps/dir/?api=1&destination=${currentRide.pickup_latitude},${currentRide.pickup_longitude}&travelmode=driving`
-                  )
-                }
+                    `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`
+                  );
+                }}
               >
                 <Text style={{
                   color: "#FFFFFF",
