@@ -80,6 +80,7 @@ const dropSearchTimer = useRef(null);
 const [estimatedFare, setEstimatedFare] = useState(null);
 const [fareLoading, setFareLoading] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [sosSendingRideId, setSosSendingRideId] = useState(null);
   const fareInputsRef = useRef({
   pickup,
   destination,
@@ -1825,6 +1826,93 @@ async function bookRide() {
     setBusy(false);
   }
 }
+  
+async function sendEmergencySOS(ride) {
+  if (!session?.user?.id || sosSendingRideId) return;
+
+  Alert.alert(
+    "Emergency SOS",
+    "Kya aap emergency alert bhejna chahte hain? Aapki available GPS location bhi share hogi.",
+    [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "SEND SOS",
+        style: "destructive",
+        onPress: async () => {
+          setSosSendingRideId(ride.id);
+
+          try {
+            let latitude = null;
+            let longitude = null;
+
+            try {
+              const permission =
+                await Location.requestForegroundPermissionsAsync();
+
+              if (permission.status === "granted") {
+                const position =
+                  await Location.getCurrentPositionAsync({
+                    accuracy: Location.Accuracy.Balanced
+                  });
+
+                latitude = position.coords.latitude;
+                longitude = position.coords.longitude;
+              }
+            } catch (locationError) {
+              console.log("SOS location unavailable:", locationError);
+            }
+
+            const { data: existingAlert, error: checkError } =
+              await supabase
+                .from("zyvora_emergency_alerts")
+                .select("id")
+                .eq("customer_id", session.user.id)
+                .eq("ride_id", ride.id)
+                .in("status", ["open", "acknowledged"])
+                .limit(1)
+                .maybeSingle();
+
+            if (checkError) throw checkError;
+
+            if (existingAlert) {
+              showAppMessage(
+                "SOS Already Sent",
+                "Is ride ke liye emergency alert pehle se active hai."
+              );
+              return;
+            }
+
+            const { error } = await supabase
+              .from("zyvora_emergency_alerts")
+              .insert({
+                customer_id: session.user.id,
+                ride_id: ride.id,
+                alert_type: "sos",
+                message: "Customer requested emergency assistance.",
+                latitude,
+                longitude
+              });
+
+            if (error) throw error;
+
+            showAppMessage(
+              "SOS Alert Saved",
+              "Emergency alert ZYVORA system mein save ho gaya hai."
+            );
+          } catch (error) {
+            showAppMessage(
+              "SOS Error",
+              error.message || "Emergency alert save nahi ho paya."
+            );
+          } finally {
+            setSosSendingRideId(null);
+          }
+        }
+      }
+    ]
+  );
+}
+
   async function logout() {
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert("Logout Error", error.message);
@@ -3080,6 +3168,32 @@ async function bookRide() {
                   )}
                 </TouchableOpacity>
               )}
+
+{["requested", "accepted", "arriving", "started"].includes(ride.status) && (
+  <TouchableOpacity
+    onPress={() => sendEmergencySOS(ride)}
+    disabled={sosSendingRideId === ride.id}
+    style={{
+      marginTop: 12,
+      padding: 15,
+      borderRadius: 10,
+      backgroundColor: "#B42318",
+      alignItems: "center"
+    }}
+  >
+    {sosSendingRideId === ride.id ? (
+      <ActivityIndicator color="#FFFFFF" />
+    ) : (
+      <Text style={{
+        color: "#FFFFFF",
+        fontWeight: "bold",
+        fontSize: 16
+      }}>
+        🆘 EMERGENCY SOS
+      </Text>
+    )}
+  </TouchableOpacity>
+)}
 
               <Text style={styles.historyDate}>
                 Requested: {new Date(ride.requested_at).toLocaleString()}
