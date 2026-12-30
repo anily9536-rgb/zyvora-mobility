@@ -79,6 +79,7 @@ const dropSearchTimer = useRef(null);
   const [routeDistanceKm, setRouteDistanceKm] = useState(null);
 const [estimatedFare, setEstimatedFare] = useState(null);
 const [fareLoading, setFareLoading] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState("cash");
   const fareInputsRef = useRef({
   pickup,
   destination,
@@ -1777,7 +1778,8 @@ async function bookRide() {
           pickup_latitude: Number(pickupCoordinates.latitude),
           pickup_longitude: Number(pickupCoordinates.longitude),
           drop_latitude: Number(destinationCoordinates.latitude),
-          drop_longitude: Number(destinationCoordinates.longitude)
+                    drop_longitude: Number(destinationCoordinates.longitude),
+          payment_method: paymentMethod
         }
       }
     );
@@ -2813,7 +2815,56 @@ async function bookRide() {
             </Text>
           </View>
         )}
+        <View style={{
+          marginTop: 10,
+          marginBottom: 14,
+          padding: 14,
+          borderRadius: 12,
+          backgroundColor: "#F1F5FA"
+        }}>
+          <Text style={{
+            color: "#173F68",
+            fontSize: 16,
+            fontWeight: "bold",
+            marginBottom: 12
+          }}>
+            Select Payment Method
+          </Text>
 
+          <TouchableOpacity
+            onPress={() => setPaymentMethod("cash")}
+            style={{
+              padding: 13,
+              borderRadius: 9,
+              marginBottom: 8,
+              backgroundColor: paymentMethod === "cash" ? "#D9EBDD" : "#FFFFFF",
+              borderWidth: paymentMethod === "cash" ? 2 : 1,
+              borderColor: paymentMethod === "cash" ? "#16834A" : "#D5DDE5"
+            }}
+          >
+            <Text style={{ color: "#263B4A", fontWeight: "bold" }}>
+              {paymentMethod === "cash" ? "●" : "○"}  Cash Payment
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setPaymentMethod("wallet")}
+            style={{
+              padding: 13,
+              borderRadius: 9,
+              backgroundColor: paymentMethod === "wallet" ? "#D9EBDD" : "#FFFFFF",
+              borderWidth: paymentMethod === "wallet" ? 2 : 1,
+              borderColor: paymentMethod === "wallet" ? "#16834A" : "#D5DDE5"
+            }}
+          >
+            <Text style={{ color: "#263B4A", fontWeight: "bold" }}>
+              {paymentMethod === "wallet" ? "●" : "○"}  ZYVORA Wallet
+            </Text>
+            <Text style={{ color: "#526779", marginTop: 5 }}>
+              Available Balance: ₹{Number(walletBalance).toFixed(2)}
+            </Text>
+          </TouchableOpacity>
+        </View>
         <TouchableOpacity
           style={[
             styles.primaryButton,
