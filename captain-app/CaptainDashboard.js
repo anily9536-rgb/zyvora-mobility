@@ -33,6 +33,8 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
 
+  const [emergencyAlerts, setEmergencyAlerts] = useState([]);
+
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -198,6 +200,41 @@ const [captainReviews, setCaptainReviews] = useState([]);
       supabase.removeChannel(notificationChannel);
     };
   }, [captainId]);
+
+  // ZYVORA Captain Active Ride Emergency Alerts
+  useEffect(() => {
+    if (!currentRide?.id) {
+      setEmergencyAlerts([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadRideEmergencyAlerts = async () => {
+      const { data, error } = await supabase
+        .from("zyvora_emergency_alerts")
+        .select("id, ride_id, message, status, latitude, longitude, created_at")
+        .eq("ride_id", currentRide.id)
+        .in("status", ["open", "acknowledged"])
+        .order("created_at", { ascending: false });
+
+      if (!cancelled && !error) {
+        setEmergencyAlerts(data || []);
+      }
+    };
+
+    loadRideEmergencyAlerts();
+
+    const interval = setInterval(
+      loadRideEmergencyAlerts,
+      15000
+    );
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [currentRide?.id]);
 
   const saveCaptainProfile = async () => {
     const cleanName = profileName.trim();
