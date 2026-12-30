@@ -1913,6 +1913,57 @@ async function sendEmergencySOS(ride) {
   );
 }
 
+  // Cancel Customer Emergency SOS Alert
+  async function cancelEmergencySOS(ride) {
+    Alert.alert(
+      "Cancel Emergency SOS",
+      "Kya aap is ride ka active SOS alert cancel karna chahte hain?",
+      [
+        { text: "Keep Alert", style: "cancel" },
+        {
+          text: "CANCEL SOS",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              const { data: alertData, error: findError } = await supabase
+                .from("zyvora_emergency_alerts")
+                .select("id")
+                .eq("customer_id", session.user.id)
+                .eq("ride_id", ride.id)
+                .in("status", ["open", "acknowledged"])
+                .limit(1)
+                .maybeSingle();
+
+              if (findError) throw findError;
+
+              if (!alertData) {
+                showAppMessage("No Active SOS", "Is ride ke liye koi active SOS nahi mila.");
+                return;
+              }
+
+              const { error } = await supabase
+                .from("zyvora_emergency_alerts")
+                .update({
+                  status: "cancelled",
+                  updated_at: new Date().toISOString()
+                })
+                .eq("id", alertData.id);
+
+              if (error) throw error;
+
+              showAppMessage("SOS Cancelled", "Aapka emergency alert cancel ho gaya hai.");
+            } catch (error) {
+              showAppMessage(
+                "Cancel Error",
+                error.message || "SOS cancel nahi ho paya."
+              );
+            }
+          }
+        }
+      ]
+    );
+  }
+
   async function logout() {
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert("Logout Error", error.message);
