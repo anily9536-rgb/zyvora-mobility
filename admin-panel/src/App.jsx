@@ -776,6 +776,48 @@ export default function App() {
       cancelled = true;
     };
   }, [session, active]);
+  
+  // Platform Settings - Load
+  useEffect(() => {
+    if (!session || active !== "settings") return;
+
+    let cancelled = false;
+
+    async function loadPlatformSettings() {
+      setPlatformSettingsLoading(true);
+      setPlatformSettingsError("");
+      setPlatformSettingsSuccess("");
+
+      const { data, error } = await supabase
+        .from("zyvora_platform_settings")
+        .select("app_name, support_phone, support_email, maintenance_mode, maintenance_message")
+        .eq("id", 1)
+        .single();
+
+      if (cancelled) return;
+
+      if (error) {
+        setPlatformSettingsError(error.message);
+      } else if (data) {
+        setPlatformSettings({
+          app_name: data.app_name || "ZYVORA",
+          support_phone: data.support_phone || "",
+          support_email: data.support_email || "",
+          maintenance_mode: Boolean(data.maintenance_mode),
+          maintenance_message: data.maintenance_message || ""
+        });
+      }
+
+      setPlatformSettingsLoading(false);
+    }
+
+    loadPlatformSettings();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
+
   // Captain Withdrawal Management - Load Requests
   useEffect(() => {
     if (!session || active !== "withdrawals") return;
