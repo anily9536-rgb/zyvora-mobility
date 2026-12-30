@@ -1216,6 +1216,27 @@ const [captainReviews, setCaptainReviews] = useState([]);
                     </Text>
                   </TouchableOpacity>
                 )}
+                  
+                {alert.status === "open" && (
+                  <TouchableOpacity
+                    style={{
+                      backgroundColor: "#B91C1C",
+                      padding: 12,
+                      borderRadius: 8,
+                      marginTop: 12
+                    }}
+                    onPress={() => acknowledgeEmergencySOS(alert.id)}
+                  >
+                    <Text style={{
+                      color: "#FFFFFF",
+                      fontWeight: "bold",
+                      textAlign: "center"
+                    }}>
+                      ACKNOWLEDGE SOS ALERT
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
               </View>
             ))}
 
