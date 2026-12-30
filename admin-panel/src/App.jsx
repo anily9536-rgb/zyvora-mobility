@@ -130,6 +130,20 @@ export default function App() {
   const [financialReportError, setFinancialReportError] = useState("");
   const [reportFrom, setReportFrom] = useState("");
   const [reportTo, setReportTo] = useState("");
+ 
+  // Platform Settings
+  const [platformSettings, setPlatformSettings] = useState({
+    app_name: "ZYVORA",
+    support_phone: "",
+    support_email: "",
+    maintenance_mode: false,
+    maintenance_message: "ZYVORA is temporarily under maintenance. Please try again later."
+  });
+  const [platformSettingsLoading, setPlatformSettingsLoading] = useState(false);
+  const [platformSettingsSaving, setPlatformSettingsSaving] = useState(false);
+  const [platformSettingsError, setPlatformSettingsError] = useState("");
+  const [platformSettingsSuccess, setPlatformSettingsSuccess] = useState("");
+
   // Captain Withdrawal Management
   const [captainWithdrawals, setCaptainWithdrawals] = useState([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
