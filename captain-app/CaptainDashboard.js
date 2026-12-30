@@ -1201,7 +1201,29 @@ const [captainReviews, setCaptainReviews] = useState([]);
             <Text style={styles.rideAddress}>
               {currentRide.pickup_address}
             </Text>
-
+            {currentRide.status !== "started" && (
+              <TouchableOpacity
+                style={{
+                  backgroundColor: "#1664D9",
+                  padding: 13,
+                  borderRadius: 10,
+                  marginTop: 10
+                }}
+                onPress={() =>
+                  Linking.openURL(
+                    `https://www.google.com/maps/dir/?api=1&destination=${currentRide.pickup_latitude},${currentRide.pickup_longitude}&travelmode=driving`
+                  )
+                }
+              >
+                <Text style={{
+                  color: "#FFFFFF",
+                  fontWeight: "bold",
+                  textAlign: "center"
+                }}>
+                  NAVIGATE TO PICKUP
+                </Text>
+              </TouchableOpacity>
+            )}
             <Text style={styles.rideLabel}>DROP</Text>
             <Text style={styles.rideAddress}>
               {currentRide.drop_address}
