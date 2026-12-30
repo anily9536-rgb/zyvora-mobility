@@ -33,7 +33,8 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
 
   const [emergencyAlerts, setEmergencyAlerts] = useState([]);
-
+  const [emergencyAlertHistory, setEmergencyAlertHistory] = useState([]);
+  const [showEmergencyAlertHistory, setShowEmergencyAlertHistory] = useState(false);
   const captainId = session?.user?.id;
 
   const loadDashboard = useCallback(async () => {
@@ -234,7 +235,59 @@ const [captainReviews, setCaptainReviews] = useState([]);
       clearInterval(interval);
     };
   }, [currentRide?.id]);
+  // ZYVORA Captain SOS Alert History
+  useEffect(() => {
+    if (!captainId) {
+      setEmergencyAlertHistory([]);
+      return;
+    }
 
+    let cancelled = false;
+
+    const loadEmergencyAlertHistory = async () => {
+      try {
+        const { data: captainRides, error: ridesError } = await supabase
+          .from("rides")
+          .select("id")
+          .eq("captain_id", captainId)
+          .order("requested_at", { ascending: false })
+          .limit(500);
+
+        if (ridesError) throw ridesError;
+
+        const rideIds = (captainRides || []).map((ride) => ride.id);
+
+        if (rideIds.length === 0) {
+          if (!cancelled) setEmergencyAlertHistory([]);
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from("zyvora_emergency_alerts")
+          .select("*")
+          .in("ride_id", rideIds)
+          .order("created_at", { ascending: false })
+          .limit(100);
+
+        if (error) throw error;
+
+        if (!cancelled) {
+          setEmergencyAlertHistory(data || []);
+        }
+      } catch (error) {
+        console.log("SOS history error:", error.message);
+      }
+    };
+
+    loadEmergencyAlertHistory();
+
+    const interval = setInterval(loadEmergencyAlertHistory, 30000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [captainId]);
   // Captain acknowledges an active SOS alert
   async function acknowledgeEmergencySOS(alertId) {
     try {
