@@ -3847,18 +3847,32 @@ export default function App() {
                   No emergency alerts found.
                 </p>
               )}
-              {!emergencyAlertsLoading &&
+                            {!emergencyAlertsLoading &&
                 emergencyAlerts.length > 0 &&
-                !emergencyAlerts.some((alert) =>
-                  emergencyAlertFilter === "all" ||
-                  alert.status === emergencyAlertFilter
-                ) && (
+                !emergencyAlerts.some((alert) => {
+                  const matchesStatus =
+                    emergencyAlertFilter === "all" ||
+                    alert.status === emergencyAlertFilter;
+
+                  const searchText = [
+                    alert.customer_name,
+                    alert.customer_phone,
+                    alert.ride_id,
+                    alert.message
+                  ].join(" ").toLowerCase();
+
+                  const searchValue =
+                    emergencyAlertSearch.trim().toLowerCase();
+
+                  return matchesStatus &&
+                    (!searchValue || searchText.includes(searchValue));
+                }) && (
                   <p style={{
                     color: "#64748b",
                     marginTop: 16,
                     fontWeight: 700
                   }}>
-                    No alerts found for this status.
+                    No alerts found for this filter or search.
                   </p>
                 )}
               <div style={{
