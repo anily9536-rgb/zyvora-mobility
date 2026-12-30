@@ -3791,7 +3791,12 @@ export default function App() {
                 gap: 14,
                 marginTop: 18
               }}>
-                {emergencyAlerts.map((alert) => (
+                {emergencyAlerts
+  .filter((alert) =>
+    emergencyAlertFilter === "all" ||
+    alert.status === emergencyAlertFilter
+  )
+  .map((alert) => (
                   <div
                     key={alert.id}
                     style={{
