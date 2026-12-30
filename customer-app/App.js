@@ -2015,6 +2015,82 @@ async function bookRide() {
         </TouchableOpacity>
       </View>
 
+      <TouchableOpacity
+        onPress={() => {
+          setShowNotifications(!showNotifications);
+          if (!showNotifications) loadCustomerNotifications();
+        }}
+        style={{
+          marginHorizontal: 16,
+          marginTop: 12,
+          padding: 16,
+          borderRadius: 12,
+          backgroundColor: "#173B50",
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}
+      >
+        <Text style={{ color: "#FFFFFF", fontWeight: "bold", fontSize: 16 }}>
+          🔔 Notifications
+        </Text>
+        <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+          {customerNotifications.filter(item => !item.is_read).length} NEW
+        </Text>
+      </TouchableOpacity>
+
+      {showNotifications && (
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 14,
+          backgroundColor: "#FFFFFF",
+          borderRadius: 12
+        }}>
+          <Text style={{ fontSize: 17, fontWeight: "bold", color: "#173B50" }}>
+            My Notifications
+          </Text>
+
+          {notificationsLoading ? (
+            <ActivityIndicator color="#173B50" style={{ margin: 15 }} />
+          ) : notificationError ? (
+            <Text style={{ color: "#C0392B", marginTop: 10 }}>
+              {notificationError}
+            </Text>
+          ) : customerNotifications.length === 0 ? (
+            <Text style={{ color: "#718096", marginTop: 12 }}>
+              No notifications yet.
+            </Text>
+          ) : (
+            customerNotifications.map(item => (
+              <TouchableOpacity
+                key={item.id}
+                onPress={() => !item.is_read && markCustomerNotificationRead(item.id)}
+                style={{
+                  padding: 12,
+                  marginTop: 10,
+                  borderRadius: 10,
+                  backgroundColor: item.is_read ? "#F4F7FA" : "#EAF3FF",
+                  borderWidth: 1,
+                  borderColor: "#DCE6EC"
+                }}
+              >
+                <Text style={{ fontWeight: "bold", color: "#173B50" }}>
+                  {item.title}
+                </Text>
+                <Text style={{ color: "#405466", marginTop: 5 }}>
+                  {item.message}
+                </Text>
+                <Text style={{ color: "#8793A1", fontSize: 10, marginTop: 8 }}>
+                  {new Date(item.created_at).toLocaleString()}
+                  {item.is_read ? " • READ" : " • TAP TO MARK READ"}
+                </Text>
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
+      )}
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
