@@ -233,7 +233,25 @@ Deno.serve(async (req) => {
         baseFare + distanceKm * perKmFare
       ).toFixed(2)
     );
+    // Verify wallet balance before accepting wallet payment
+    if (paymentMethod === "wallet") {
+      const { data: wallet, error: walletError } =
+        await adminClient
+          .from("customer_wallets")
+          .select("balance")
+          .eq("customer_id", userId)
+          .maybeSingle();
 
+      if (walletError) {
+        return json({ error: "Wallet balance unavailable" }, 500);
+      }
+
+      if (!wallet || Number(wallet.balance) < estimatedFare) {
+        return json({
+          error: "Insufficient wallet balance. Please add money or select Cash."
+        }, 400);
+      }
+    }
     // Generate secure 6-digit ride PIN
     const pinBytes = new Uint32Array(1);
     crypto.getRandomValues(pinBytes);
@@ -285,6 +303,7 @@ Deno.serve(async (req) => {
       ride_pin: ridePin,
       distance_km: Number(distanceKm.toFixed(2)),
       estimated_fare: estimatedFare
+                payment_method: paymentMethod,
     });
 
   } catch (error) {
