@@ -1302,7 +1302,61 @@ const [captainReviews, setCaptainReviews] = useState([]);
             <Text style={styles.muted}>
               Vehicle: {currentRide.ride_type || profile.vehicle_type}
             </Text>
+            <View style={{
+              backgroundColor: "#ECFDF5",
+              borderColor: "#059669",
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: 14,
+              marginTop: 12
+            }}>
+              <Text style={{
+                color: "#065F46",
+                fontSize: 16,
+                fontWeight: "bold"
+              }}>
+                CUSTOMER DETAILS
+              </Text>
 
+              <Text style={{
+                color: "#064E3B",
+                marginTop: 8,
+                fontSize: 15
+              }}>
+                Name: {activeCustomerContact?.full_name || "Customer"}
+              </Text>
+
+              <Text style={{
+                color: "#064E3B",
+                marginTop: 5
+              }}>
+                Phone: {activeCustomerContact?.phone || "Unavailable"}
+              </Text>
+
+              {!!activeCustomerContact?.phone && (
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: "#059669",
+                    padding: 13,
+                    borderRadius: 10,
+                    marginTop: 12
+                  }}
+                  onPress={() => {
+                    Linking.openURL(
+                      `tel:${activeCustomerContact.phone}`
+                    );
+                  }}
+                >
+                  <Text style={{
+                    color: "#FFFFFF",
+                    fontWeight: "bold",
+                    textAlign: "center"
+                  }}>
+                    CALL CUSTOMER
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
             {emergencyAlerts.map((alert) => (
               <View
                 key={alert.id}
