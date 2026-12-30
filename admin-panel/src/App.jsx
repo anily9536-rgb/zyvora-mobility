@@ -178,6 +178,15 @@ export default function App() {
   const [receiptChecking, setReceiptChecking] = useState(false);
   const [receiptError, setReceiptError] = useState("");
   const [receiptResult, setReceiptResult] = useState(null);
+    // Customer Notifications
+  const [notificationCustomers, setNotificationCustomers] = useState([]);
+  const [notificationCustomerId, setNotificationCustomerId] = useState("all");
+  const [customerNotificationTitle, setCustomerNotificationTitle] = useState("");
+  const [customerNotificationMessage, setCustomerNotificationMessage] = useState("");
+  const [customerNotificationType, setCustomerNotificationType] = useState("general");
+  const [customerNotificationSending, setCustomerNotificationSending] = useState(false);
+  const [customerNotificationError, setCustomerNotificationError] = useState("");
+  const [customerNotificationSuccess, setCustomerNotificationSuccess] = useState("");
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
@@ -928,7 +937,34 @@ export default function App() {
     };
   }, [session, active]);
 
+  // Customer Notification Management
+  useEffect(() => {
+    if (!session || active !== "notifications") return;
 
+    let cancelled = false;
+
+    async function loadNotificationCustomers() {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, phone")
+        .eq("role", "customer")
+        .order("full_name", { ascending: true });
+
+      if (cancelled) return;
+
+      if (error) {
+        setCustomerNotificationError(error.message);
+      } else {
+        setNotificationCustomers(data || []);
+      }
+    }
+
+    loadNotificationCustomers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session, active]);
   async function sendCaptainNotification() {
     const title = notificationTitle.trim();
     const message = notificationMessage.trim();
@@ -999,7 +1035,65 @@ export default function App() {
 
     setNotificationSending(false);
   }
+  // Send Customer Notification
+  async function sendCustomerNotification() {
+    const title = customerNotificationTitle.trim();
+    const message = customerNotificationMessage.trim();
 
+    if (!title || !message) {
+      setCustomerNotificationError("Title and message are required.");
+      return;
+    }
+
+    const recipients = notificationCustomerId === "all"
+      ? notificationCustomers
+      : notificationCustomers.filter(
+          (customer) => customer.id === notificationCustomerId
+        );
+
+    if (recipients.length === 0) {
+      setCustomerNotificationError("No customer selected or registered.");
+      return;
+    }
+
+    setCustomerNotificationSending(true);
+    setCustomerNotificationError("");
+    setCustomerNotificationSuccess("");
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "send-customer-push",
+        {
+          body: {
+            customer_ids: recipients.map((customer) => customer.id),
+            title,
+            message,
+            notification_type: customerNotificationType
+          }
+        }
+      );
+
+      if (error) {
+        setCustomerNotificationError(error.message);
+      } else if (data?.success) {
+        setCustomerNotificationSuccess(
+          `Notification saved for ${data.customers_notified} customer(s). Push accepted: ${data.sent || 0} of ${data.attempted || 0}.`
+        );
+        setCustomerNotificationTitle("");
+        setCustomerNotificationMessage("");
+      } else {
+        setCustomerNotificationError(
+          data?.error || "Notification could not be sent."
+        );
+      }
+    } catch (error) {
+      setCustomerNotificationError(
+        error instanceof Error ? error.message : "Notification failed."
+      );
+    } finally {
+      setCustomerNotificationSending(false);
+    }
+  }
   async function checkCaptainPushReceipts() {
     setReceiptChecking(true);
     setReceiptError("");
