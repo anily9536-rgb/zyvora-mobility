@@ -1146,6 +1146,29 @@ export default function App() {
     }
   }
   
+  // Update ZYVORA Emergency SOS Alert Status
+  async function updateEmergencyAlertStatus(alertId, nextStatus) {
+    setEmergencyAlertsError("");
+
+    try {
+      const { error } = await supabase
+        .from("zyvora_emergency_alerts")
+        .update({
+          status: nextStatus,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", alertId);
+
+      if (error) throw error;
+
+      await loadEmergencyAlerts();
+    } catch (error) {
+      setEmergencyAlertsError(
+        error.message || "Emergency alert status update nahi ho paya."
+      );
+    }
+  }
+
   // Automatic Emergency SOS Alert Refresh
   useEffect(() => {
     if (!session || active !== "notifications") return;
