@@ -1752,10 +1752,16 @@ async function bookRide() {
       <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
 
       <View style={styles.header}>
-        <View>
-          <Text style={styles.logo}>ZYVORA</Text>
-          <Text style={styles.tagline}>Every Ride. Every Journey.</Text>
-        </View>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+  <View style={styles.customerHeaderLogo}>
+    <Text style={styles.customerHeaderLogoZ}>Z</Text>
+  </View>
+
+  <View style={{ marginLeft: 12 }}>
+    <Text style={styles.logo}>ZYVORA</Text>
+    <Text style={styles.tagline}>Every Ride. Every Journey.</Text>
+  </View>
+</View>
 
         <TouchableOpacity onPress={logout} style={styles.logout}>
           <Text style={styles.logoutText}>Logout</Text>
