@@ -3497,6 +3497,101 @@ export default function App() {
                 {notificationSending ? "SENDING..." : "SEND NOTIFICATION"}
               </button>
             </div>
+                        {/* Customer Notifications */}
+            <div style={{
+              border: "1px solid #d1d5db",
+              borderRadius: 12,
+              padding: 16,
+              marginTop: 28
+            }}>
+              <div className="section-title">
+                <div>
+                  <h2>Customer Notifications</h2>
+                  <p>Send messages to one customer or all customers.</p>
+                </div>
+                <strong>{notificationCustomers.length} Customers</strong>
+              </div>
+
+              {customerNotificationError && (
+                <div style={errorStyle}>{customerNotificationError}</div>
+              )}
+
+              {customerNotificationSuccess && (
+                <p style={{ color: "#15803d", fontWeight: 700 }}>
+                  {customerNotificationSuccess}
+                </p>
+              )}
+
+              <div style={{
+                display: "grid",
+                gap: 14,
+                maxWidth: 650,
+                marginTop: 20
+              }}>
+                <label>
+                  Select Customer
+                  <select
+                    value={notificationCustomerId}
+                    onChange={(e) => setNotificationCustomerId(e.target.value)}
+                    style={inputStyle}
+                  >
+                    <option value="all">All Customers</option>
+                    {notificationCustomers.map((customer) => (
+                      <option key={customer.id} value={customer.id}>
+                        {customer.full_name || customer.phone || customer.id}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Notification Type
+                  <select
+                    value={customerNotificationType}
+                    onChange={(e) => setCustomerNotificationType(e.target.value)}
+                    style={inputStyle}
+                  >
+                    <option value="general">General</option>
+                    <option value="ride">Ride Update</option>
+                    <option value="payment">Payment</option>
+                    <option value="admin">Admin Message</option>
+                  </select>
+                </label>
+
+                <label>
+                  Notification Title
+                  <input
+                    value={customerNotificationTitle}
+                    onChange={(e) => setCustomerNotificationTitle(e.target.value)}
+                    placeholder="Enter notification title"
+                    maxLength={100}
+                    style={inputStyle}
+                  />
+                </label>
+
+                <label>
+                  Message
+                  <textarea
+                    value={customerNotificationMessage}
+                    onChange={(e) => setCustomerNotificationMessage(e.target.value)}
+                    placeholder="Write your message..."
+                    maxLength={1000}
+                    rows={5}
+                    style={{ ...inputStyle, resize: "vertical" }}
+                  />
+                </label>
+
+                <button
+                  className="primary-button"
+                  onClick={sendCustomerNotification}
+                  disabled={customerNotificationSending}
+                >
+                  {customerNotificationSending
+                    ? "SENDING..."
+                    : "SEND TO CUSTOMER"}
+                </button>
+              </div>
+            </div>
           </section>
         )}
 
