@@ -162,12 +162,12 @@ export default function App() {
           if (error) throw error;
 
           if (captain) {
-            if (active) {
-              setMode("dashboard");
-              setDraftLoaded(true);
-            }
-            return;
-          }
+  if (active) {
+    setMode("login");
+    setDraftLoaded(true);
+  }
+  return;
+}
         }
 
         const info = await FileSystem.getInfoAsync(DRAFT_FILE);
