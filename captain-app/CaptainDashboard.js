@@ -447,7 +447,41 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setBusy(false);
     }
   };
+  const verifyRidePin = async () => {
+    if (!currentRide || ridePin.length !== 6 || busy) {
+      Alert.alert(
+        "Invalid PIN",
+        "Enter the customer's 6-digit ride PIN."
+      );
+      return;
+    }
 
+    try {
+      setBusy(true);
+
+      const { error } = await supabase.rpc(
+        "captain_verify_ride_pin",
+        {
+          p_ride_id: currentRide.id,
+          p_pin: ridePin
+        }
+      );
+
+      if (error) throw error;
+
+      setRidePin("");
+      await loadDashboard();
+
+      Alert.alert(
+        "PIN Verified",
+        "Customer PIN verified. You can now start the ride."
+      );
+    } catch (error) {
+      Alert.alert("PIN Verification Failed", error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const updateRideStatus = async (nextStatus) => {
     if (busy || !currentRide) return;
 
