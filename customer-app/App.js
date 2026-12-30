@@ -2783,7 +2783,29 @@ customerBrandTag: {
   letterSpacing: 2,
   marginTop: 7
 },
+customerHeaderLogo: {
+  width: 48,
+  height: 48,
+  borderRadius: 24,
+  borderWidth: 2,
+  borderColor: "#C7D5E5",
+  backgroundColor: "#173F68",
+  alignItems: "center",
+  justifyContent: "center",
+  elevation: 7,
+  shadowColor: "#B9D7F5",
+  shadowOpacity: 0.35,
+  shadowRadius: 7,
+  shadowOffset: { width: 0, height: 3 }
+},
 
+customerHeaderLogoZ: {
+  color: "#E7EEF8",
+  fontSize: 28,
+  fontWeight: "900",
+  textShadowColor: "#8EB9E8",
+  textShadowRadius: 5
+},
   header: {
     backgroundColor: "#102C3D",
     paddingHorizontal: 22,
