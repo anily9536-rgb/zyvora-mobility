@@ -192,6 +192,13 @@ export default function App() {
   const [emergencyAlertsLoading, setEmergencyAlertsLoading] = useState(false);
   const [emergencyAlertsError, setEmergencyAlertsError] = useState("");
     const [emergencyAlertFilter, setEmergencyAlertFilter] = useState("all");
+    const emergencyAlertCounts = {
+    all: emergencyAlerts.length,
+    open: emergencyAlerts.filter((alert) => alert.status === "open").length,
+    acknowledged: emergencyAlerts.filter((alert) => alert.status === "acknowledged").length,
+    resolved: emergencyAlerts.filter((alert) => alert.status === "resolved").length,
+    cancelled: emergencyAlerts.filter((alert) => alert.status === "cancelled").length
+  };
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
