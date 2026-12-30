@@ -13,6 +13,7 @@ const menuItems = [
   { id: "fares", label: "Fare Management", icon: "₹" },
   { id: "commission", label: "Commission Management", icon: "%" },
  { id: "commission-ledger", label: "Company Commission Ledger", icon: "₹" },
+ { id: "financial-reports", label: "Financial Reports", icon: "₹" },
   { id: "support", label: "Support", icon: "?" },
   
   { id: "notifications", label: "Notifications", icon: "♧" },
@@ -123,7 +124,13 @@ export default function App() {
   const [commissionLedger, setCommissionLedger] = useState([]);
   const [commissionLedgerLoading, setCommissionLedgerLoading] = useState(false);
   const [commissionLedgerError, setCommissionLedgerError] = useState("");
-    // Captain Withdrawal Management
+     // Financial Reports
+  const [financialReport, setFinancialReport] = useState(null);
+  const [financialReportLoading, setFinancialReportLoading] = useState(false);
+  const [financialReportError, setFinancialReportError] = useState("");
+  const [reportFrom, setReportFrom] = useState("");
+  const [reportTo, setReportTo] = useState("");
+  // Captain Withdrawal Management
   const [captainWithdrawals, setCaptainWithdrawals] = useState([]);
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
   const [withdrawalsError, setWithdrawalsError] = useState("");
