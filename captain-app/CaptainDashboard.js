@@ -235,6 +235,39 @@ const [captainReviews, setCaptainReviews] = useState([]);
     };
   }, [currentRide?.id]);
 
+  // Captain acknowledges an active SOS alert
+  async function acknowledgeEmergencySOS(alertId) {
+    try {
+      const { error } = await supabase
+        .from("zyvora_emergency_alerts")
+        .update({
+          status: "acknowledged",
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", alertId)
+        .eq("status", "open");
+
+      if (error) throw error;
+
+      const { data, error: refreshError } = await supabase
+        .from("zyvora_emergency_alerts")
+        .select("id, ride_id, message, status, latitude, longitude, created_at")
+        .eq("ride_id", currentRide.id)
+        .in("status", ["open", "acknowledged"])
+        .order("created_at", { ascending: false });
+
+      if (refreshError) throw refreshError;
+
+      setEmergencyAlerts(data || []);
+      Alert.alert("SOS Acknowledged", "Emergency alert successfully acknowledged.");
+    } catch (error) {
+      Alert.alert(
+        "SOS Error",
+        error.message || "SOS acknowledge nahi ho paya."
+      );
+    }
+  }
+
   const saveCaptainProfile = async () => {
     const cleanName = profileName.trim();
     const cleanPhone = profilePhone.trim();
