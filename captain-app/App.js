@@ -729,7 +729,7 @@ export default function App() {
           onChangeText={setPassword}
         />
 
-        {mode === "register" && (
+        {(mode === "register" || mode === "documents") && (
           <>
             <Text style={styles.section}>02. Vehicle Details</Text>
 
