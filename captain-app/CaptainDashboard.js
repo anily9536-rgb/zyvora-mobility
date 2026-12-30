@@ -1079,7 +1079,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
               Vehicle: {currentRide.ride_type || profile.vehicle_type}
             </Text>
 
-            {action && (
+                        {action && (
               <TouchableOpacity
                 style={[styles.acceptButton, busy && styles.disabled]}
                 onPress={() => updateRideStatus(action.status)}
