@@ -113,7 +113,8 @@ const [reviewRating, setReviewRating] = useState(5);
 const [reviewComment, setReviewComment] = useState("");
 const [reviewSubmitting, setReviewSubmitting] = useState(false);
 const [ratedRideIds, setRatedRideIds] = useState([]);
-
+  const [customerSOSHistory, setCustomerSOSHistory] = useState([]);
+  const [showCustomerSOSHistory, setShowCustomerSOSHistory] = useState(false);
   // ZYVORA Customer Notification Inbox
   const [customerNotifications, setCustomerNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
@@ -179,6 +180,37 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
     }, 30000);
 
     return () => clearInterval(interval);
+  }, [session?.user?.id]);
+    // ZYVORA Customer SOS History
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setCustomerSOSHistory([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadCustomerSOSHistory = async () => {
+      const { data, error } = await supabase
+        .from("zyvora_emergency_alerts")
+        .select("*")
+        .eq("customer_id", session.user.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (!cancelled && !error) {
+        setCustomerSOSHistory(data || []);
+      }
+    };
+
+    loadCustomerSOSHistory();
+
+    const interval = setInterval(loadCustomerSOSHistory, 30000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [session?.user?.id]);
   // ZYVORA Customer Wallet
   const [showWallet, setShowWallet] = useState(false);
