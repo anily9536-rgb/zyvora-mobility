@@ -1233,9 +1233,28 @@ export default function App() {
     }
   }
   // Export ZYVORA Emergency SOS Alerts
+    // Export Filtered ZYVORA Emergency SOS Alerts
   function exportEmergencyAlerts() {
-    if (!emergencyAlerts.length) {
-      window.alert("No emergency alerts available to export.");
+    const searchValue = emergencyAlertSearch.trim().toLowerCase();
+
+    const filteredAlerts = emergencyAlerts.filter((alert) => {
+      const matchesStatus =
+        emergencyAlertFilter === "all" ||
+        alert.status === emergencyAlertFilter;
+
+      const searchText = [
+        alert.customer_name,
+        alert.customer_phone,
+        alert.ride_id,
+        alert.message
+      ].join(" ").toLowerCase();
+
+      return matchesStatus &&
+        (!searchValue || searchText.includes(searchValue));
+    });
+
+    if (!filteredAlerts.length) {
+      window.alert("No matching emergency alerts to export.");
       return;
     }
 
@@ -1256,7 +1275,7 @@ export default function App() {
       "Longitude"
     ];
 
-    const rows = emergencyAlerts.map((alert) => [
+    const rows = filteredAlerts.map((alert) => [
       alert.id,
       alert.customer_name,
       alert.customer_phone,
@@ -1292,6 +1311,7 @@ export default function App() {
     link.click();
     URL.revokeObjectURL(url);
   }
+    
   // Automatic Emergency SOS Alert Refresh
   useEffect(() => {
     if (!session || active !== "notifications") return;
