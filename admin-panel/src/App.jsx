@@ -3739,7 +3739,41 @@ export default function App() {
                   ? "LOADING..."
                   : "REFRESH EMERGENCY ALERTS"}
               </button>
-
+              <div style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                marginTop: 14
+              }}>
+                {[
+                  { value: "all", label: "ALL" },
+                  { value: "open", label: "OPEN" },
+                  { value: "acknowledged", label: "ACKNOWLEDGED" },
+                  { value: "resolved", label: "RESOLVED" },
+                  { value: "cancelled", label: "CANCELLED" }
+                ].map((filter) => (
+                  <button
+                    key={filter.value}
+                    type="button"
+                    onClick={() => setEmergencyAlertFilter(filter.value)}
+                    style={{
+                      padding: "9px 13px",
+                      borderRadius: 8,
+                      border: "1px solid #DC2626",
+                      background: emergencyAlertFilter === filter.value
+                        ? "#B91C1C"
+                        : "#FFFFFF",
+                      color: emergencyAlertFilter === filter.value
+                        ? "#FFFFFF"
+                        : "#991B1B",
+                      fontWeight: 800,
+                      cursor: "pointer"
+                    }}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
               {emergencyAlertsError && (
                 <div style={errorStyle}>
                   {emergencyAlertsError}
