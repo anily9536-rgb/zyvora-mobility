@@ -3332,15 +3332,18 @@ const loginCardStyle = {
 };
 
 const logoStyle = {
-  width: 54,
-  height: 54,
-  borderRadius: 15,
+  width: 62,
+  height: 62,
+  borderRadius: 16,
   display: "grid",
   placeItems: "center",
-  background: "#172d49",
-  color: "#ffffff",
-  fontSize: 30,
-  fontWeight: 800
+  background: "linear-gradient(145deg, #252525, #050505)",
+  color: "#F5D27A",
+  border: "2px solid #D4AF37",
+  fontSize: 34,
+  fontWeight: 900,
+  boxShadow: "0 0 15px rgba(212, 175, 55, 0.4)",
+  textShadow: "0 0 8px rgba(255, 215, 120, 0.7)"
 };
 
 const labelStyle = {
