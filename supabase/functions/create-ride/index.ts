@@ -285,7 +285,8 @@ Deno.serve(async (req) => {
           pickup_longitude: pickupLng,
           drop_latitude: dropLat,
           drop_longitude: dropLng,
-          estimated_fare: estimatedFare,
+                    estimated_fare: estimatedFare,
+          payment_method: paymentMethod,
           ride_pin_hash: ridePinHash,
           status: "requested"
         })
@@ -302,7 +303,7 @@ Deno.serve(async (req) => {
       ride,
       ride_pin: ridePin,
       distance_km: Number(distanceKm.toFixed(2)),
-      estimated_fare: estimatedFare
+            estimated_fare: estimatedFare
                 payment_method: paymentMethod,
     });
 
