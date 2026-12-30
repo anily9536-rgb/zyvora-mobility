@@ -2,8 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
-    ActivityIndicator, Alert, StyleSheet, RefreshControl, TextInput
-} from "react-native";
+      ActivityIndicator, Alert, StyleSheet, RefreshControl, TextInput, Linking
 import { supabase } from "./supabase";
 import * as Location from "expo-location";
 export default function CaptainDashboard({ session, onLogout }) {
@@ -1124,6 +1123,68 @@ const [captainReviews, setCaptainReviews] = useState([]);
             <Text style={styles.muted}>
               Vehicle: {currentRide.ride_type || profile.vehicle_type}
             </Text>
+
+            {emergencyAlerts.map((alert) => (
+              <View
+                key={alert.id}
+                style={{
+                  backgroundColor: "#FEF2F2",
+                  borderColor: "#DC2626",
+                  borderWidth: 2,
+                  borderRadius: 12,
+                  padding: 14,
+                  marginTop: 16
+                }}
+              >
+                <Text style={{
+                  color: "#B91C1C",
+                  fontSize: 18,
+                  fontWeight: "bold"
+                }}>
+                  SOS EMERGENCY ALERT
+                </Text>
+
+                <Text style={{ color: "#991B1B", marginTop: 8 }}>
+                  {alert.message}
+                </Text>
+
+                <Text style={{ color: "#991B1B", marginTop: 8 }}>
+                  Status: {alert.status?.toUpperCase()}
+                </Text>
+
+                <Text style={{ color: "#991B1B", marginTop: 8 }}>
+                  Latitude: {alert.latitude ?? "Not available"}
+                </Text>
+
+                <Text style={{ color: "#991B1B", marginTop: 4 }}>
+                  Longitude: {alert.longitude ?? "Not available"}
+                </Text>
+
+                {alert.latitude != null && alert.longitude != null && (
+                  <TouchableOpacity
+                    style={{
+                      backgroundColor: "#B91C1C",
+                      padding: 12,
+                      borderRadius: 8,
+                      marginTop: 12
+                    }}
+                    onPress={() =>
+                      Linking.openURL(
+                        `https://www.google.com/maps?q=${alert.latitude},${alert.longitude}`
+                      )
+                    }
+                  >
+                    <Text style={{
+                      color: "#FFFFFF",
+                      fontWeight: "bold",
+                      textAlign: "center"
+                    }}>
+                      OPEN CUSTOMER LOCATION
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
 
                                     {currentRide.status === "arriving" &&
             !currentRide.ride_pin_verified_at ? (
