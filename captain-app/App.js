@@ -1063,6 +1063,40 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 5
   },
+    captainLogoOuter: {
+    width: 58,
+    height: 58,
+    borderRadius: 15,
+    borderWidth: 2.5,
+    borderColor: "#D7E4E1",
+    backgroundColor: "#087F73",
+    alignItems: "center",
+    justifyContent: "center",
+    transform: [{ rotate: "45deg" }],
+    elevation: 9,
+    shadowColor: "#70D9C2",
+    shadowOpacity: 0.4,
+    shadowRadius: 9,
+    shadowOffset: { width: 0, height: 3 }
+  },
+  captainLogoInner: {
+    width: 43,
+    height: 43,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: "#E7F1EE",
+    backgroundColor: "#07594F",
+    alignItems: "center",
+    justifyContent: "center",
+    transform: [{ rotate: "-45deg" }]
+  },
+  captainLogoZ: {
+    color: "#F0F7F5",
+    fontSize: 29,
+    fontWeight: "900",
+    textShadowColor: "#A8E8D9",
+    textShadowRadius: 6
+  },
   badge: {
     backgroundColor: "#DDF6F0",
     color: "#087F73",
