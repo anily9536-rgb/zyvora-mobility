@@ -999,28 +999,28 @@ export default function App() {
   : "LOGIN"}
             </Text>
           )}
-        </TouchableOpacity>
+        {mode !== "documents" && (
+  <TouchableOpacity
+    style={styles.modeButton}
+    disabled={busy}
+    onPress={() => {
+      const next =
+        mode === "register" ? "login" : "register";
 
-        <TouchableOpacity
-          style={styles.modeButton}
-          disabled={busy}
-          onPress={() => {
-            const next =
-              mode === "register" ? "login" : "register";
+      if (next === "register") {
+        setDraftEnabled(true);
+      }
 
-            if (next === "register") {
-              setDraftEnabled(true);
-            }
-
-            setMode(next);
-          }}
-        >
-          <Text style={styles.modeText}>
-            {mode === "register"
-              ? "Already registered? Login"
-              : "New Captain? Create Account"}
-          </Text>
-        </TouchableOpacity>
+      setMode(next);
+    }}
+  >
+    <Text style={styles.modeText}>
+      {mode === "register"
+        ? "Already registered? Login"
+        : "New Captain? Create Account"}
+    </Text>
+  </TouchableOpacity>
+)}
 
         <Text style={styles.footer}>
           ZYVORA Captain · Every Ride. Every Journey.
