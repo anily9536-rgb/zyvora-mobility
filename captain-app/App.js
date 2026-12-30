@@ -125,7 +125,8 @@ async function registerCaptainPushToken(captainId) {
 export default function App() {
   const [mode, setMode] = useState("register");
   const [session, setSession] = useState(null);
-
+  const [platformMaintenance, setPlatformMaintenance] = useState(null);
+  const [maintenanceCheckLoading, setMaintenanceCheckLoading] = useState(true);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -139,7 +140,36 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftEnabled, setDraftEnabled] = useState(true);
+  // Check ZYVORA Platform Maintenance
+  useEffect(() => {
+    let mounted = true;
 
+    async function checkPlatformMaintenance() {
+      try {
+        const { data, error } = await supabase
+          .from("zyvora_platform_settings")
+          .select("maintenance_mode, maintenance_message, support_phone, support_email, app_name")
+          .eq("id", 1)
+          .single();
+
+        if (error) throw error;
+
+        if (mounted) {
+          setPlatformMaintenance(data);
+        }
+      } catch (error) {
+        console.log("Maintenance check error:", error.message);
+      } finally {
+        if (mounted) setMaintenanceCheckLoading(false);
+      }
+    }
+
+    checkPlatformMaintenance();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
   // Restore login session and registration draft.
   useEffect(() => {
     let active = true;
