@@ -447,7 +447,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setBusy(false);
     }
   };
-  const verifyRidePin = async () => {
+    const verifyRidePin = async () => {
     if (!currentRide || ridePin.length !== 6 || busy) {
       Alert.alert(
         "Invalid PIN",
@@ -459,7 +459,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
     try {
       setBusy(true);
 
-      const { error } = await supabase.rpc(
+      const { data, error } = await supabase.rpc(
         "captain_verify_ride_pin",
         {
           p_ride_id: currentRide.id,
@@ -468,6 +468,15 @@ const [captainReviews, setCaptainReviews] = useState([]);
       );
 
       if (error) throw error;
+
+      if (data !== true) {
+        setRidePin("");
+        Alert.alert(
+          "PIN Not Verified",
+          "Incorrect PIN or verification temporarily locked after 5 failed attempts. Please try again later."
+        );
+        return;
+      }
 
       setRidePin("");
       await loadDashboard();
