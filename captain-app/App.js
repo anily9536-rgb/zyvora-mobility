@@ -993,8 +993,10 @@ export default function App() {
           ) : (
             <Text style={styles.submitText}>
               {mode === "register"
-                ? "CREATE ACCOUNT & SUBMIT"
-                : "LOGIN"}
+  ? "CREATE ACCOUNT & SUBMIT"
+  : mode === "documents"
+  ? "SUBMIT DOCUMENTS"
+  : "LOGIN"}
             </Text>
           )}
         </TouchableOpacity>
