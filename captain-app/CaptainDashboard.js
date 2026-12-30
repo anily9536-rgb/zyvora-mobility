@@ -1079,7 +1079,58 @@ const [captainReviews, setCaptainReviews] = useState([]);
               Vehicle: {currentRide.ride_type || profile.vehicle_type}
             </Text>
 
-                        {action && (
+                                    {currentRide.status === "arriving" &&
+            !currentRide.ride_pin_verified_at ? (
+              <View style={{ marginTop: 18 }}>
+                <Text style={styles.rideLabel}>
+                  CUSTOMER RIDE PIN
+                </Text>
+
+                <TextInput
+                  style={{
+                    backgroundColor: "#FFFFFF",
+                    color: "#111827",
+                    borderWidth: 1,
+                    borderColor: "#D1D5DB",
+                    borderRadius: 12,
+                    padding: 14,
+                    fontSize: 20,
+                    letterSpacing: 8,
+                    textAlign: "center",
+                    marginTop: 8
+                  }}
+                  value={ridePin}
+                  onChangeText={(value) =>
+                    setRidePin(value.replace(/[^0-9]/g, "").slice(0, 6))
+                  }
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  placeholder="000000"
+                  placeholderTextColor="#9CA3AF"
+                />
+
+                <TouchableOpacity
+                  style={[
+                    styles.acceptButton,
+                    (busy || ridePin.length !== 6) && styles.disabled
+                  ]}
+                  onPress={verifyRidePin}
+                  disabled={busy || ridePin.length !== 6}
+                >
+                  {busy ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.buttonText}>
+                      VERIFY CUSTOMER PIN
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            {action &&
+            (currentRide.status !== "arriving" ||
+            currentRide.ride_pin_verified_at) && (
               <TouchableOpacity
                 style={[styles.acceptButton, busy && styles.disabled]}
                 onPress={() => updateRideStatus(action.status)}
