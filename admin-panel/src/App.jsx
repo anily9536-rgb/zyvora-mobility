@@ -3806,6 +3806,17 @@ export default function App() {
                   ? "LOADING..."
                   : "REFRESH EMERGENCY ALERTS"}
               </button>
+                            <button
+                className="primary-button"
+                onClick={exportEmergencyAlerts}
+                disabled={emergencyAlertsLoading || emergencyAlerts.length === 0}
+                style={{
+                  marginTop: 10,
+                  background: "#15803D"
+                }}
+              >
+                DOWNLOAD SOS CSV REPORT
+              </button>
                             <div style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
