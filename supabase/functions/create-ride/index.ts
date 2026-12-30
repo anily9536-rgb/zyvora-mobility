@@ -91,7 +91,9 @@ Deno.serve(async (req) => {
       pickupAddress.length > 300 ||
       dropAddress.length > 300
     ) {
-      return json({ error: "Invalid pickup or drop address" }, 400);
+      return json({
+        error: "Invalid pickup or drop address"
+      }, 400);
     }
 
     const coordinates = [
@@ -102,10 +104,12 @@ Deno.serve(async (req) => {
     ];
 
     if (!coordinates.every(Number.isFinite)) {
-      return json({ error: "Invalid location coordinates" }, 400);
+      return json({
+        error: "Invalid location coordinates"
+      }, 400);
     }
 
-    // Ahmedabad region validation
+    // Ahmedabad service area validation
     const validLocation = (lat: number, lng: number) =>
       lat >= 22.75 &&
       lat <= 23.35 &&
@@ -117,7 +121,8 @@ Deno.serve(async (req) => {
       !validLocation(dropLat, dropLng)
     ) {
       return json({
-        error: "Pickup aur drop Ahmedabad service area mein hone chahiye."
+        error:
+          "Pickup aur drop Ahmedabad service area mein hone chahiye."
       }, 400);
     }
 
@@ -130,6 +135,7 @@ Deno.serve(async (req) => {
       }, 400);
     }
 
+    // Road route calculation
     const routeUrls = [
       "https://router.project-osrm.org/route/v1/driving/" +
       `${pickupLng},${pickupLat};${dropLng},${dropLat}` +
@@ -143,18 +149,19 @@ Deno.serve(async (req) => {
     let distanceMeters = 0;
 
     for (const routeUrl of routeUrls) {
+      let controller: AbortController | null = null;
+      let timeout: ReturnType<typeof setTimeout> | null = null;
+
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(
-          () => controller.abort(),
-          12000
-        );
+        controller = new AbortController();
+
+        timeout = setTimeout(() => {
+          controller?.abort();
+        }, 12000);
 
         const response = await fetch(routeUrl, {
           signal: controller.signal
         });
-
-        clearTimeout(timeout);
 
         if (!response.ok) continue;
 
@@ -171,17 +178,21 @@ Deno.serve(async (req) => {
         }
       } catch {
         continue;
+      } finally {
+        if (timeout) clearTimeout(timeout);
       }
     }
 
     if (!distanceMeters) {
       return json({
-        error: "Road route nahi mila. Thodi der baad dobara try karein."
+        error:
+          "Road route nahi mila. Thodi der baad dobara try karein."
       }, 502);
     }
 
     const distanceKm = distanceMeters / 1000;
 
+    // Fetch fare settings from database
     const { data: rate, error: rateError } =
       await adminClient
         .from("ride_fare_settings")
@@ -190,7 +201,9 @@ Deno.serve(async (req) => {
         .single();
 
     if (rateError || !rate) {
-      return json({ error: "Fare settings unavailable" }, 500);
+      return json({
+        error: "Fare settings unavailable"
+      }, 500);
     }
 
     const baseFare = Number(rate.base_fare);
@@ -205,7 +218,9 @@ Deno.serve(async (req) => {
       perKmFare < 0 ||
       minimumFare < 0
     ) {
-      return json({ error: "Invalid fare settings" }, 500);
+      return json({
+        error: "Invalid fare settings"
+      }, 500);
     }
 
     const estimatedFare = Number(
@@ -215,6 +230,27 @@ Deno.serve(async (req) => {
       ).toFixed(2)
     );
 
+    // Generate secure 6-digit ride PIN
+    const pinBytes = new Uint32Array(1);
+    crypto.getRandomValues(pinBytes);
+
+    const ridePin = String(
+      pinBytes[0] % 1000000
+    ).padStart(6, "0");
+
+    // Store only SHA-256 hash in database
+    const pinDigest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(ridePin)
+    );
+
+    const ridePinHash = Array.from(
+      new Uint8Array(pinDigest)
+    )
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+
+    // Create ride with PIN hash
     const { data: ride, error: insertError } =
       await adminClient
         .from("rides")
@@ -228,6 +264,7 @@ Deno.serve(async (req) => {
           drop_latitude: dropLat,
           drop_longitude: dropLng,
           estimated_fare: estimatedFare,
+          ride_pin_hash: ridePinHash,
           status: "requested"
         })
         .select("id, ride_type, estimated_fare, status")
@@ -237,9 +274,11 @@ Deno.serve(async (req) => {
       throw insertError;
     }
 
+    // PIN is returned only to the authenticated booking customer
     return json({
       success: true,
       ride,
+      ride_pin: ridePin,
       distance_km: Number(distanceKm.toFixed(2)),
       estimated_fare: estimatedFare
     });
