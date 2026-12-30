@@ -15,6 +15,7 @@ const [profilePhone, setProfilePhone] = useState("");
 const [profileSaving, setProfileSaving] = useState(false);
     const [rides, setRides] = useState([]);
   const [currentRide, setCurrentRide] = useState(null);
+  const [activeCustomerContact, setActiveCustomerContact] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
