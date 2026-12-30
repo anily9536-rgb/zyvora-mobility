@@ -1232,7 +1232,66 @@ export default function App() {
       );
     }
   }
+  // Export ZYVORA Emergency SOS Alerts
+  function exportEmergencyAlerts() {
+    if (!emergencyAlerts.length) {
+      window.alert("No emergency alerts available to export.");
+      return;
+    }
 
+    const headers = [
+      "Alert ID",
+      "Customer Name",
+      "Customer Phone",
+      "Captain Name",
+      "Captain Phone",
+      "Ride ID",
+      "Message",
+      "Status",
+      "Received At",
+      "Acknowledged At",
+      "Cancelled At",
+      "Resolved At",
+      "Latitude",
+      "Longitude"
+    ];
+
+    const rows = emergencyAlerts.map((alert) => [
+      alert.id,
+      alert.customer_name,
+      alert.customer_phone,
+      alert.captain_name,
+      alert.captain_phone,
+      alert.ride_id,
+      alert.message,
+      alert.status,
+      alert.created_at,
+      alert.acknowledged_at,
+      alert.cancelled_at,
+      alert.resolved_at,
+      alert.latitude,
+      alert.longitude
+    ]);
+
+    const csv = [headers, ...rows]
+      .map((row) =>
+        row.map((value) =>
+          `"${String(value ?? "").replace(/"/g, '""')}"`
+        ).join(",")
+      )
+      .join("\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "zyvora-emergency-sos-report.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
   // Automatic Emergency SOS Alert Refresh
   useEffect(() => {
     if (!session || active !== "notifications") return;
