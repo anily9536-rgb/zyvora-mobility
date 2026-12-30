@@ -72,10 +72,14 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
 
-    const rideType = String(body.ride_type || "");
+        const rideType = String(body.ride_type || "");
+    const paymentMethod = String(body.payment_method || "cash");
     const pickupAddress = String(body.pickup_address || "").trim();
     const dropAddress = String(body.drop_address || "").trim();
 
+    if (!["cash", "wallet"].includes(paymentMethod)) {
+      return json({ error: "Invalid payment method" }, 400);
+    }
     const pickupLat = Number(body.pickup_latitude);
     const pickupLng = Number(body.pickup_longitude);
     const dropLat = Number(body.drop_latitude);
