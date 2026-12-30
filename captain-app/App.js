@@ -554,7 +554,152 @@ export default function App() {
       "Your captain registration has been submitted. Admin verification is pending."
     );
   };
+  const submitDocuments = async () => {
+    if (busy) return;
 
+    try {
+      setBusy(true);
+
+      const {
+        data: { user },
+        error: userError
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        throw new Error("Please login again.");
+      }
+
+      const { data: existingDocs, error: existingError } =
+        await supabase
+          .from("captain_documents")
+          .select("document_type")
+          .eq("captain_id", user.id);
+
+      if (existingError) throw existingError;
+
+      const existingTypes = new Set(
+        (existingDocs || []).map((doc) => doc.document_type)
+      );
+
+      const missingDocs = documentList.filter(
+        (item) => !existingTypes.has(item.type)
+      );
+
+      for (const item of missingDocs) {
+        const asset = documents[item.key];
+
+        if (!asset?.uri) {
+          throw new Error(
+            "Please select: " + item.title
+          );
+        }
+
+        const fileInfo = await FileSystem.getInfoAsync(asset.uri);
+
+        if (!fileInfo.exists) {
+          throw new Error(
+            item.title + " photo is missing. Select it again."
+          );
+        }
+
+        const mimeType = asset.mimeType || "image/jpeg";
+
+        if (
+          !["image/jpeg", "image/png", "image/webp"].includes(mimeType)
+        ) {
+          throw new Error(
+            item.title + " must be JPG, PNG or WebP."
+          );
+        }
+
+        const response = await fetch(asset.uri);
+        const fileBlob = await response.blob();
+
+        const extension =
+          mimeType === "image/png"
+            ? "png"
+            : mimeType === "image/webp"
+            ? "webp"
+            : "jpg";
+
+        const path =
+          user.id +
+          "/" +
+          item.type +
+          "-" +
+          Date.now() +
+          "-" +
+          Math.random().toString(36).slice(2, 8) +
+          "." +
+          extension;
+
+        const { error: uploadError } = await supabase.storage
+          .from(BUCKET)
+          .upload(path, fileBlob, {
+            contentType: mimeType,
+            upsert: false
+          });
+
+        if (uploadError) {
+          throw new Error(
+            item.title + " upload failed: " + uploadError.message
+          );
+        }
+
+        const { error: insertError } = await supabase
+          .from("captain_documents")
+          .insert({
+            captain_id: user.id,
+            document_type: item.type,
+            storage_path: path,
+            review_status: "pending"
+          });
+
+        if (insertError) {
+          await supabase.storage.from(BUCKET).remove([path]);
+          throw new Error(
+            item.title + " record failed: " + insertError.message
+          );
+        }
+      }
+
+      const { data: finalDocs, error: finalError } = await supabase
+        .from("captain_documents")
+        .select("document_type")
+        .eq("captain_id", user.id);
+
+      if (finalError) throw finalError;
+
+      const finalTypes = new Set(
+        (finalDocs || []).map((doc) => doc.document_type)
+      );
+
+      const stillMissing = documentList.filter(
+        (item) => !finalTypes.has(item.type)
+      );
+
+      if (stillMissing.length) {
+        throw new Error(
+          "Documents incomplete: " +
+          stillMissing.map((item) => item.title).join(", ")
+        );
+      }
+
+      setDraftEnabled(false);
+      setDocuments({});
+      setPassword("");
+      setMode("dashboard");
+
+      Alert.alert(
+        "Documents Submitted",
+        "Your documents have been submitted successfully. Admin verification is pending."
+      );
+    } catch (error) {
+      Alert.alert("Document Upload Error", error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const register = async () => {
     if (busy) return;
 
