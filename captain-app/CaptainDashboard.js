@@ -1243,11 +1243,17 @@ const [captainReviews, setCaptainReviews] = useState([]);
                   marginTop: 10,
                   marginBottom: 10
                 }}
-                onPress={() =>
+                                onPress={() => {
+                  const destination =
+                    currentRide.drop_latitude != null &&
+                    currentRide.drop_longitude != null
+                      ? `${currentRide.drop_latitude},${currentRide.drop_longitude}`
+                      : encodeURIComponent(currentRide.drop_address || "");
+
                   Linking.openURL(
-                    `https://www.google.com/maps/dir/?api=1&destination=${currentRide.drop_latitude},${currentRide.drop_longitude}&travelmode=driving`
-                  )
-                }
+                    `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`
+                  );
+                }}
               >
                 <Text style={{
                   color: "#FFFFFF",
