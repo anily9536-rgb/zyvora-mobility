@@ -3867,10 +3867,23 @@ export default function App() {
                 marginTop: 18
               }}>
                 {emergencyAlerts
-  .filter((alert) =>
-    emergencyAlertFilter === "all" ||
-    alert.status === emergencyAlertFilter
-  )
+  .filter((alert) => {
+    const matchesStatus =
+      emergencyAlertFilter === "all" ||
+      alert.status === emergencyAlertFilter;
+
+    const searchText = [
+      alert.customer_name,
+      alert.customer_phone,
+      alert.ride_id,
+      alert.message
+    ].join(" ").toLowerCase();
+
+    const searchValue = emergencyAlertSearch.trim().toLowerCase();
+
+    return matchesStatus &&
+      (!searchValue || searchText.includes(searchValue));
+  })
   .map((alert) => (
                   <div
                     key={alert.id}
