@@ -39,7 +39,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [mode, setMode] = useState("login");
-
+  const [platformMaintenance, setPlatformMaintenance] = useState(null);
+  const [maintenanceCheckLoading, setMaintenanceCheckLoading] = useState(true);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -139,6 +140,36 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
     return () => {
       mounted = false;
       listener.subscription.unsubscribe();
+    };
+  }, []);
+    // Check ZYVORA Platform Maintenance
+  useEffect(() => {
+    let mounted = true;
+
+    async function checkPlatformMaintenance() {
+      try {
+        const { data, error } = await supabase
+          .from("zyvora_platform_settings")
+          .select("maintenance_mode, maintenance_message, support_phone, support_email")
+          .eq("id", 1)
+          .single();
+
+        if (error) throw error;
+
+        if (mounted) {
+          setPlatformMaintenance(data);
+        }
+      } catch (error) {
+        console.log("Maintenance check error:", error.message);
+      } finally {
+        if (mounted) setMaintenanceCheckLoading(false);
+      }
+    }
+
+    checkPlatformMaintenance();
+
+    return () => {
+      mounted = false;
     };
   }, []);
   // Load Customer Account Profile
