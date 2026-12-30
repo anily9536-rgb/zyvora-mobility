@@ -3772,6 +3772,30 @@ export default function App() {
 
                     <p><strong>Alert ID:</strong> {alert.id}</p>
                     <p><strong>Customer ID:</strong> {alert.customer_id}</p>
+                                        <p>
+                      <strong>Customer Name:</strong>{" "}
+                      {alert.customer_name || "Not available"}
+                    </p>
+                    <p>
+                      <strong>Customer Phone:</strong>{" "}
+                      {alert.customer_phone !== "Not provided" ? (
+                        <a href={`tel:${alert.customer_phone}`}>
+                          {alert.customer_phone}
+                        </a>
+                      ) : "Not provided"}
+                    </p>
+                    <p>
+                      <strong>Captain Name:</strong>{" "}
+                      {alert.captain_name || "Not assigned"}
+                    </p>
+                    <p>
+                      <strong>Captain Phone:</strong>{" "}
+                      {alert.captain_phone !== "Not available" ? (
+                        <a href={`tel:${alert.captain_phone}`}>
+                          {alert.captain_phone}
+                        </a>
+                      ) : "Not available"}
+                    </p>
                     <p><strong>Ride ID:</strong> {alert.ride_id || "—"}</p>
                     <p><strong>Message:</strong> {alert.message}</p>
                     <p>
