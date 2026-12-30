@@ -3246,6 +3246,28 @@ async function sendEmergencySOS(ride) {
   </TouchableOpacity>
 )}
 
+              {["requested", "accepted", "arriving", "started"].includes(ride.status) && (
+                <TouchableOpacity
+                  onPress={() => cancelEmergencySOS(ride)}
+                  style={{
+                    marginTop: 8,
+                    padding: 12,
+                    borderRadius: 10,
+                    backgroundColor: "#FFF1F0",
+                    borderWidth: 1,
+                    borderColor: "#B42318",
+                    alignItems: "center"
+                  }}
+                >
+                  <Text style={{
+                    color: "#B42318",
+                    fontWeight: "bold"
+                  }}>
+                    CANCEL ACTIVE SOS
+                  </Text>
+                </TouchableOpacity>
+              )}
+
               <Text style={styles.historyDate}>
                 Requested: {new Date(ride.requested_at).toLocaleString()}
               </Text>
