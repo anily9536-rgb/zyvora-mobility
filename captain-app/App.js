@@ -626,7 +626,7 @@ export default function App() {
       if (captainError) throw captainError;
 
       if (captain) {
-        setMode("dashboard");
+        setMode("documents");
       } else {
         await completeRegistration();
       }
