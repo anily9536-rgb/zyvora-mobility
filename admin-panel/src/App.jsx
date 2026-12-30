@@ -192,6 +192,7 @@ export default function App() {
   const [emergencyAlertsLoading, setEmergencyAlertsLoading] = useState(false);
   const [emergencyAlertsError, setEmergencyAlertsError] = useState("");
     const [emergencyAlertFilter, setEmergencyAlertFilter] = useState("all");
+    const [emergencyAlertSearch, setEmergencyAlertSearch] = useState("");
     const emergencyAlertCounts = {
     all: emergencyAlerts.length,
     open: emergencyAlerts.filter((alert) => alert.status === "open").length,
