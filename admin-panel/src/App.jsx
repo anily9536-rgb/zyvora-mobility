@@ -3752,6 +3752,43 @@ export default function App() {
                         OPEN CUSTOMER LOCATION IN MAP
                       </a>
                     )}
+                    
+                    <div style={{
+                      display: "flex",
+                      gap: 10,
+                      flexWrap: "wrap",
+                      marginTop: 16
+                    }}>
+                      {alert.status === "open" && (
+                        <button
+                          className="primary-button"
+                          onClick={() =>
+                            updateEmergencyAlertStatus(
+                              alert.id,
+                              "acknowledged"
+                            )
+                          }
+                        >
+                          ACKNOWLEDGE ALERT
+                        </button>
+                      )}
+
+                      {(alert.status === "open" ||
+                        alert.status === "acknowledged") && (
+                        <button
+                          className="primary-button"
+                          onClick={() =>
+                            updateEmergencyAlertStatus(
+                              alert.id,
+                              "resolved"
+                            )
+                          }
+                        >
+                          MARK AS RESOLVED
+                        </button>
+                      )}
+                    </div>
+
                   </div>
                 ))}
               </div>
