@@ -3567,7 +3567,100 @@ export default function App() {
           </section>
         )}
 
-        
+                {active === "settings" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>ZYVORA Platform Settings</h2>
+                <p>Manage app identity, support contact and maintenance controls.</p>
+              </div>
+            </div>
+
+            {platformSettingsLoading && <p>Loading platform settings...</p>}
+
+            {platformSettingsError && (
+              <p style={{ color: "red" }}>{platformSettingsError}</p>
+            )}
+
+            {platformSettingsSuccess && (
+              <p style={{ color: "green" }}>{platformSettingsSuccess}</p>
+            )}
+
+            {!platformSettingsLoading && (
+              <>
+                <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
+                  <div>
+                    <label>App Display Name</label>
+                    <input
+                      type="text"
+                      value={platformSettings.app_name}
+                      onChange={(e) => setPlatformSettings((prev) => ({
+                        ...prev, app_name: e.target.value
+                      }))}
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label>Customer Support Phone</label>
+                    <input
+                      type="tel"
+                      value={platformSettings.support_phone}
+                      onChange={(e) => setPlatformSettings((prev) => ({
+                        ...prev, support_phone: e.target.value
+                      }))}
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label>Customer Support Email</label>
+                    <input
+                      type="email"
+                      value={platformSettings.support_email}
+                      onChange={(e) => setPlatformSettings((prev) => ({
+                        ...prev, support_email: e.target.value
+                      }))}
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label>Maintenance Message</label>
+                    <textarea
+                      rows={3}
+                      value={platformSettings.maintenance_message}
+                      onChange={(e) => setPlatformSettings((prev) => ({
+                        ...prev, maintenance_message: e.target.value
+                      }))}
+                      style={{ ...inputStyle, minHeight: 90 }}
+                    />
+                  </div>
+
+                  <label style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <input
+                      type="checkbox"
+                      checked={platformSettings.maintenance_mode}
+                      onChange={(e) => setPlatformSettings((prev) => ({
+                        ...prev, maintenance_mode: e.target.checked
+                      }))}
+                    />
+                    Enable Maintenance Mode
+                  </label>
+                </div>
+
+                <button
+                  className="primary-button"
+                  onClick={savePlatformSettings}
+                  disabled={platformSettingsSaving}
+                  style={{ marginTop: 20 }}
+                >
+                  {platformSettingsSaving ? "Saving..." : "Save Platform Settings"}
+                </button>
+              </>
+            )}
+          </section>
+        )}
         {![
           "overview",
           "customers",
