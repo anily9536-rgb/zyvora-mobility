@@ -112,6 +112,73 @@ const [reviewComment, setReviewComment] = useState("");
 const [reviewSubmitting, setReviewSubmitting] = useState(false);
 const [ratedRideIds, setRatedRideIds] = useState([]);
 
+  // ZYVORA Customer Notification Inbox
+  const [customerNotifications, setCustomerNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notificationError, setNotificationError] = useState("");
+
+  async function loadCustomerNotifications() {
+    const userId = session?.user?.id;
+    if (!userId) {
+      setCustomerNotifications([]);
+      return;
+    }
+
+    setNotificationsLoading(true);
+    setNotificationError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("customer_notifications")
+        .select("id, title, message, notification_type, is_read, created_at")
+        .eq("customer_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) throw error;
+      setCustomerNotifications(data || []);
+    } catch (error) {
+      setNotificationError(error.message);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }
+
+  async function markCustomerNotificationRead(notificationId) {
+    const { error } = await supabase
+      .from("customer_notifications")
+      .update({ is_read: true })
+      .eq("id", notificationId)
+      .eq("customer_id", session.user.id);
+
+    if (error) {
+      Alert.alert("Notification Error", error.message);
+      return;
+    }
+
+    setCustomerNotifications((previous) =>
+      previous.map((item) =>
+        item.id === notificationId ? { ...item, is_read: true } : item
+      )
+    );
+  }
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setCustomerNotifications([]);
+      return;
+    }
+
+    loadCustomerNotifications();
+
+    const interval = setInterval(() => {
+      loadCustomerNotifications();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [session?.user?.id]);
+
   // Customer Support
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportReplies, setSupportReplies] = useState({});
