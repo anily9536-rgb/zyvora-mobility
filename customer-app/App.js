@@ -1518,16 +1518,23 @@ async function submitRideReview(rideId) {
 
 
 
+
 async function bookRide() {
   if (busy) return;
 
   if (!pickup.trim() || !destination.trim()) {
-    showAppMessage("Locations Required", "Pickup aur drop location bharo.");
+    showAppMessage(
+      "Locations Required",
+      "Pickup aur drop location bharo."
+    );
     return;
   }
 
   if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
-    showAppMessage("Invalid Locations", "Pickup aur drop alag hone chahiye.");
+    showAppMessage(
+      "Invalid Locations",
+      "Pickup aur drop alag hone chahiye."
+    );
     return;
   }
 
@@ -1583,11 +1590,21 @@ async function bookRide() {
       throw new Error(data?.error || "Ride booking failed.");
     }
 
+    if (!/^[0-9]{6}$/.test(String(data.ride_pin || ""))) {
+      throw new Error(
+        "Ride create ho gayi, lekin PIN response nahi mila. Support se contact karein."
+      );
+    }
+
     showAppMessage(
       "Booking Requested",
       "Aapki " + selectedRide +
-      " ride request submit ho gayi hai. Server calculated fare: ₹" +
-      Number(data.estimated_fare).toFixed(2)
+      " ride request submit ho gayi hai.\n\n" +
+      "Estimated Fare: ₹" +
+      Number(data.estimated_fare).toFixed(2) +
+      "\n\nYOUR RIDE PIN: " + data.ride_pin +
+      "\n\nYe 6-digit PIN captain ko ride start karne se pehle batayein. " +
+      "PIN kisi aur ke saath share na karein."
     );
 
     setPickup("");
