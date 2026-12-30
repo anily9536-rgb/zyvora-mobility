@@ -191,6 +191,7 @@ export default function App() {
   const [emergencyAlerts, setEmergencyAlerts] = useState([]);
   const [emergencyAlertsLoading, setEmergencyAlertsLoading] = useState(false);
   const [emergencyAlertsError, setEmergencyAlertsError] = useState("");
+    const [emergencyAlertFilter, setEmergencyAlertFilter] = useState("all");
   const current = menuItems.find((item) => item.id === active);
 
   async function verifyAdmin(currentSession) {
