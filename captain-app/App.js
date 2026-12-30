@@ -980,10 +980,12 @@ export default function App() {
             busy && styles.disabledButton
           ]}
           onPress={
-            mode === "register"
-              ? register
-              : loginAndContinue
-          }
+  mode === "register"
+    ? register
+    : mode === "documents"
+    ? submitDocuments
+    : loginAndContinue
+}
           disabled={busy || !draftLoaded}
         >
           {busy ? (
