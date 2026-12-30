@@ -3306,6 +3306,103 @@ async function sendEmergencySOS(ride) {
             </View>
           ))
         )}
+        {/* CUSTOMER SOS HISTORY */}
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 20,
+          padding: 16,
+          backgroundColor: "#FFFFFF",
+          borderRadius: 15,
+          elevation: 2
+        }}>
+          <TouchableOpacity
+            onPress={() =>
+              setShowCustomerSOSHistory(!showCustomerSOSHistory)
+            }
+            style={{
+              backgroundColor: "#B42318",
+              padding: 14,
+              borderRadius: 10
+            }}
+          >
+            <Text style={{
+              color: "#FFFFFF",
+              fontWeight: "900",
+              textAlign: "center"
+            }}>
+              {showCustomerSOSHistory
+                ? "HIDE SOS HISTORY"
+                : "VIEW MY SOS HISTORY"}
+            </Text>
+          </TouchableOpacity>
+
+          {showCustomerSOSHistory && (
+            <View style={{ marginTop: 14 }}>
+              <Text style={{
+                fontWeight: "900",
+                fontSize: 17,
+                color: "#172B3B"
+              }}>
+                MY PAST EMERGENCY ALERTS
+              </Text>
+
+              {customerSOSHistory.length === 0 ? (
+                <Text style={{ marginTop: 12, color: "#82909E" }}>
+                  No SOS history found.
+                </Text>
+              ) : (
+                customerSOSHistory.map((alert) => (
+                  <View
+                    key={alert.id}
+                    style={{
+                      backgroundColor: "#FEF2F2",
+                      borderColor: "#FCA5A5",
+                      borderWidth: 1,
+                      borderRadius: 10,
+                      padding: 12,
+                      marginTop: 12
+                    }}
+                  >
+                    <Text style={{
+                      color: "#991B1B",
+                      fontWeight: "900"
+                    }}>
+                      SOS — {alert.status?.toUpperCase()}
+                    </Text>
+
+                    <Text style={{ marginTop: 6, color: "#444444" }}>
+                      Message: {alert.message || "Emergency"}
+                    </Text>
+
+                    <Text style={{ marginTop: 6, color: "#555555" }}>
+                      Received: {alert.created_at
+                        ? new Date(alert.created_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={{ marginTop: 5, color: "#555555" }}>
+                      Captain Acknowledged: {alert.acknowledged_at
+                        ? new Date(alert.acknowledged_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={{ marginTop: 5, color: "#555555" }}>
+                      Cancelled: {alert.cancelled_at
+                        ? new Date(alert.cancelled_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={{ marginTop: 5, color: "#555555" }}>
+                      Resolved: {alert.resolved_at
+                        ? new Date(alert.resolved_at).toLocaleString()
+                        : "—"}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          )}
+        </View>
         {/* CUSTOMER SUPPORT */}
         <View style={{
           marginHorizontal: 16,
