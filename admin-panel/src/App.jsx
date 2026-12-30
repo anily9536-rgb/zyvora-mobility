@@ -3727,7 +3727,26 @@ export default function App() {
                       <strong>Received:</strong>{" "}
                       {dateTime(alert.created_at)}
                     </p>
+                    <p>
+                      <strong>Captain Acknowledged:</strong>{" "}
+                      {alert.acknowledged_at
+                        ? dateTime(alert.acknowledged_at)
+                        : "Not acknowledged"}
+                    </p>
 
+                    <p>
+                      <strong>Customer Cancelled:</strong>{" "}
+                      {alert.cancelled_at
+                        ? dateTime(alert.cancelled_at)
+                        : "No"}
+                    </p>
+
+                    <p>
+                      <strong>Admin Resolved:</strong>{" "}
+                      {alert.resolved_at
+                        ? dateTime(alert.resolved_at)
+                        : "Not resolved"}
+                    </p>
                     <p>
                       <strong>Latitude:</strong>{" "}
                       {alert.latitude ?? "Not available"}
