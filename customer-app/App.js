@@ -178,7 +178,47 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
 
     return () => clearInterval(interval);
   }, [session?.user?.id]);
+  // ZYVORA Customer Wallet
+  const [showWallet, setShowWallet] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [walletTransactions, setWalletTransactions] = useState([]);
+  const [walletLoading, setWalletLoading] = useState(false);
+  const [walletError, setWalletError] = useState("");
 
+  async function loadCustomerWallet() {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    setWalletLoading(true);
+    setWalletError("");
+
+    try {
+      const [walletResult, transactionResult] = await Promise.all([
+        supabase
+          .from("customer_wallets")
+          .select("balance")
+          .eq("customer_id", userId)
+          .maybeSingle(),
+
+        supabase
+          .from("customer_wallet_transactions")
+          .select("id, transaction_type, amount, description, created_at")
+          .eq("customer_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(50)
+      ]);
+
+      if (walletResult.error) throw walletResult.error;
+      if (transactionResult.error) throw transactionResult.error;
+
+      setWalletBalance(Number(walletResult.data?.balance || 0));
+      setWalletTransactions(transactionResult.data || []);
+    } catch (error) {
+      setWalletError(error.message || "Wallet load nahi ho paya.");
+    } finally {
+      setWalletLoading(false);
+    }
+  }
   // Customer Support
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportReplies, setSupportReplies] = useState({});
@@ -2090,7 +2130,135 @@ async function bookRide() {
           )}
         </View>
       )}
+      {/* ZYVORA MY WALLET */}
+      <TouchableOpacity
+        onPress={() => {
+          setShowWallet(!showWallet);
+          if (!showWallet) loadCustomerWallet();
+        }}
+        style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 17,
+          borderRadius: 14,
+          backgroundColor: "#173F68",
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}
+      >
+        <View>
+          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
+            💳 My Wallet
+          </Text>
+          <Text style={{ color: "#C7D5E5", marginTop: 5 }}>
+            Check balance and transactions
+          </Text>
+        </View>
+        <Text style={{ color: "#FFFFFF", fontSize: 20 }}>₹</Text>
+      </TouchableOpacity>
 
+      {showWallet && (
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 16,
+          borderRadius: 14,
+          backgroundColor: "#FFFFFF"
+        }}>
+          <Text style={{ color: "#687888", fontWeight: "700" }}>
+            AVAILABLE WALLET BALANCE
+          </Text>
+
+          <Text style={{
+            color: "#173F68",
+            fontSize: 30,
+            fontWeight: "900",
+            marginTop: 7
+          }}>
+            ₹{walletBalance.toFixed(2)}
+          </Text>
+
+          <TouchableOpacity
+            onPress={loadCustomerWallet}
+            disabled={walletLoading}
+            style={{
+              marginTop: 12,
+              padding: 12,
+              borderRadius: 9,
+              backgroundColor: "#EAF3FF",
+              alignItems: "center"
+            }}
+          >
+            <Text style={{ color: "#173F68", fontWeight: "bold" }}>
+              ↻ Refresh Wallet
+            </Text>
+          </TouchableOpacity>
+
+          <Text style={{
+            color: "#173F68",
+            fontSize: 16,
+            fontWeight: "bold",
+            marginTop: 20
+          }}>
+            Transaction History
+          </Text>
+
+          {walletLoading ? (
+            <ActivityIndicator color="#173F68" style={{ margin: 18 }} />
+          ) : walletError ? (
+            <Text style={{ color: "#C0392B", marginTop: 12 }}>
+              {walletError}
+            </Text>
+          ) : walletTransactions.length === 0 ? (
+            <Text style={{ color: "#8793A1", marginTop: 12 }}>
+              No wallet transactions yet.
+            </Text>
+          ) : (
+            walletTransactions.map(item => (
+              <View
+                key={item.id}
+                style={{
+                  paddingVertical: 13,
+                  borderBottomWidth: 1,
+                  borderBottomColor: "#E9EDF2"
+                }}
+              >
+                <View style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between"
+                }}>
+                  <Text style={{
+                    color: "#263B4A",
+                    fontWeight: "bold",
+                    flex: 1
+                  }}>
+                    {item.description}
+                  </Text>
+
+                  <Text style={{
+                    color: item.transaction_type === "debit"
+                      ? "#C0392B" : "#087F73",
+                    fontWeight: "900"
+                  }}>
+                    {item.transaction_type === "debit" ? "- " : "+ "}
+                    ₹{Number(item.amount).toFixed(2)}
+                  </Text>
+                </View>
+
+                <Text style={{
+                  color: "#8793A1",
+                  fontSize: 10,
+                  marginTop: 6
+                }}>
+                  {item.transaction_type.toUpperCase()} •{" "}
+                  {new Date(item.created_at).toLocaleString()}
+                </Text>
+              </View>
+            ))
+          )}
+        </View>
+      )}
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
