@@ -1411,6 +1411,37 @@ export default function App() {
       setUpdatingWithdrawal(null);
     }
   }
+    async function loadFinancialReport() {
+    try {
+      setFinancialReportLoading(true);
+      setFinancialReportError("");
+
+      const fromValue = reportFrom
+        ? new Date(`${reportFrom}T00:00:00`).toISOString()
+        : null;
+
+      const toValue = reportTo
+        ? new Date(`${reportTo}T23:59:59.999`).toISOString()
+        : null;
+
+      const { data, error } = await supabase.rpc(
+        "admin_get_financial_summary",
+        {
+          p_from: fromValue,
+          p_to: toValue
+        }
+      );
+
+      if (error) throw error;
+
+      setFinancialReport(data?.[0] || null);
+    } catch (error) {
+      setFinancialReportError(error.message);
+      setFinancialReport(null);
+    } finally {
+      setFinancialReportLoading(false);
+    }
+  }
   const filteredCustomers = customers.filter((customer) => {
     const search = customerSearch.trim().toLowerCase();
 
