@@ -810,10 +810,18 @@ export default function App() {
       />
 
       <View style={styles.header}>
-        <View>
-          <Text style={styles.logo}>ZYVORA</Text>
-          <Text style={styles.subtitle}>CAPTAIN PARTNER</Text>
-        </View>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+  <View style={styles.captainLogoOuter}>
+    <View style={styles.captainLogoInner}>
+      <Text style={styles.captainLogoZ}>Z</Text>
+    </View>
+  </View>
+
+  <View style={{ marginLeft: 12 }}>
+    <Text style={styles.logo}>ZYVORA</Text>
+    <Text style={styles.subtitle}>CAPTAIN PARTNER</Text>
+  </View>
+</View>
 
         <Text style={styles.badge}>CAPTAIN</Text>
       </View>
