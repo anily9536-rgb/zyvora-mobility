@@ -303,8 +303,7 @@ Deno.serve(async (req) => {
       ride,
       ride_pin: ridePin,
       distance_km: Number(distanceKm.toFixed(2)),
-            estimated_fare: estimatedFare
-                payment_method: paymentMethod,
+                  estimated_fare: estimatedFare
     });
 
   } catch (error) {
