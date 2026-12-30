@@ -2720,10 +2720,63 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
 
   authHeader: {
-    backgroundColor: "#102C3D",
-    padding: 28,
-    paddingTop: 55
-  },
+  backgroundColor: "#102C3D",
+  padding: 28,
+  paddingTop: 55,
+  alignItems: "center"
+},
+
+customerLogoOuter: {
+  width: 86,
+  height: 86,
+  borderRadius: 43,
+  borderWidth: 3,
+  borderColor: "#C7D5E5",
+  backgroundColor: "#173F68",
+  alignItems: "center",
+  justifyContent: "center",
+  marginBottom: 15,
+  elevation: 12,
+  shadowColor: "#B9D7F5",
+  shadowOpacity: 0.45,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 4 }
+},
+
+customerLogoInner: {
+  width: 66,
+  height: 66,
+  borderRadius: 33,
+  borderWidth: 2,
+  borderColor: "#E6EDF5",
+  backgroundColor: "#0B2C50",
+  alignItems: "center",
+  justifyContent: "center"
+},
+
+customerLogoZ: {
+  color: "#E7EEF8",
+  fontSize: 43,
+  fontWeight: "900",
+  textShadowColor: "#8EB9E8",
+  textShadowRadius: 8
+},
+
+customerBrand: {
+  color: "#FFFFFF",
+  fontSize: 29,
+  fontWeight: "900",
+  letterSpacing: 5,
+  marginTop: 2
+},
+
+customerBrandTag: {
+  color: "#C7D5E5",
+  fontSize: 10,
+  fontWeight: "800",
+  letterSpacing: 2,
+  marginTop: 7
+},
 
   header: {
     backgroundColor: "#102C3D",
