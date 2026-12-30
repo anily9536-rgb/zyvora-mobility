@@ -3746,6 +3746,44 @@ export default function App() {
                   ? "LOADING..."
                   : "REFRESH EMERGENCY ALERTS"}
               </button>
+                            <div style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+                gap: 10,
+                marginTop: 16,
+                marginBottom: 16
+              }}>
+                {[
+                  { label: "TOTAL", value: emergencyAlertCounts.all, color: "#334155" },
+                  { label: "OPEN", value: emergencyAlertCounts.open, color: "#B91C1C" },
+                  { label: "ACKNOWLEDGED", value: emergencyAlertCounts.acknowledged, color: "#B45309" },
+                  { label: "RESOLVED", value: emergencyAlertCounts.resolved, color: "#15803D" },
+                  { label: "CANCELLED", value: emergencyAlertCounts.cancelled, color: "#64748B" }
+                ].map((item) => (
+                  <div key={item.label} style={{
+                    padding: 13,
+                    borderRadius: 10,
+                    background: "#FFFFFF",
+                    border: "1px solid #E2E8F0"
+                  }}>
+                    <div style={{
+                      color: "#64748B",
+                      fontSize: 11,
+                      fontWeight: 800
+                    }}>
+                      {item.label}
+                    </div>
+                    <div style={{
+                      color: item.color,
+                      fontSize: 25,
+                      fontWeight: 900,
+                      marginTop: 5
+                    }}>
+                      {item.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
               <div style={{
                 display: "flex",
                 gap: 8,
