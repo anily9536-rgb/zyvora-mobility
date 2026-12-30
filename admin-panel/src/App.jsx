@@ -3911,21 +3911,43 @@ export default function App() {
                 ))}
               </div>
                             <input
-                type="text"
-                value={emergencyAlertSearch}
-                onChange={(e) => setEmergencyAlertSearch(e.target.value)}
-                placeholder="Search Customer Name, Phone or Ride ID..."
-                style={{
-                  width: "100%",
-                  padding: 12,
-                  marginTop: 14,
-                  marginBottom: 12,
-                  border: "1px solid #CBD5E1",
-                  borderRadius: 8,
-                  fontSize: 14,
-                  boxSizing: "border-box"
-                }}
-              />
+                              <div style={{
+                display: "flex",
+                gap: 8,
+                marginTop: 14,
+                marginBottom: 12
+              }}>
+                <input
+                  type="text"
+                  value={emergencyAlertSearch}
+                  onChange={(e) => setEmergencyAlertSearch(e.target.value)}
+                  placeholder="Search Customer Name, Phone or Ride ID..."
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    padding: 12,
+                    border: "1px solid #CBD5E1",
+                    borderRadius: 8,
+                    fontSize: 14,
+                    boxSizing: "border-box"
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setEmergencyAlertSearch("")}
+                  style={{
+                    padding: "10px 14px",
+                    border: "1px solid #64748B",
+                    borderRadius: 8,
+                    background: "#FFFFFF",
+                    color: "#334155",
+                    fontWeight: 700,
+                    cursor: "pointer"
+                  }}
+                >
+                  CLEAR
+                </button>
+              </div>
               {emergencyAlertsError && (
                 <div style={errorStyle}>
                   {emergencyAlertsError}
