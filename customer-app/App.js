@@ -1692,7 +1692,79 @@ async function bookRide() {
       </View>
     );
   }
+  if (maintenanceCheckLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#12A58F" />
+        <Text style={styles.muted}>Checking ZYVORA status...</Text>
+      </View>
+    );
+  }
 
+  if (platformMaintenance?.maintenance_mode) {
+    return (
+      <View style={[styles.container, styles.center, { padding: 28 }]}>
+        <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
+
+        <Text style={{ fontSize: 52, marginBottom: 18 }}>🔧</Text>
+
+        <Text style={{
+          fontSize: 26,
+          fontWeight: "900",
+          color: "#12A58F",
+          marginBottom: 12
+        }}>
+          {platformMaintenance.app_name || "ZYVORA"}
+        </Text>
+
+        <Text style={{
+          fontSize: 21,
+          fontWeight: "800",
+          color: "#FFFFFF",
+          textAlign: "center",
+          marginBottom: 12
+        }}>
+          We’ll Be Back Soon
+        </Text>
+
+        <Text style={{
+          fontSize: 15,
+          color: "#D1DCE5",
+          textAlign: "center",
+          lineHeight: 23
+        }}>
+          {platformMaintenance.maintenance_message ||
+            "ZYVORA is temporarily under maintenance. Please try again later."}
+        </Text>
+
+        {!!platformMaintenance.support_phone && (
+          <TouchableOpacity
+            onPress={() => Linking.openURL(
+              `tel:${platformMaintenance.support_phone}`
+            )}
+            style={{ marginTop: 24 }}
+          >
+            <Text style={{ color: "#12A58F", fontWeight: "800" }}>
+              Call Support: {platformMaintenance.support_phone}
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {!!platformMaintenance.support_email && (
+          <TouchableOpacity
+            onPress={() => Linking.openURL(
+              `mailto:${platformMaintenance.support_email}`
+            )}
+            style={{ marginTop: 14 }}
+          >
+            <Text style={{ color: "#12A58F", fontWeight: "800" }}>
+              Email Support
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  }
   if (!session) {
     return (
       <View style={styles.container}>
