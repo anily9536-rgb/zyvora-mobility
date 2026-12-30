@@ -822,7 +822,104 @@ export default function App() {
       Alert.alert("Logout Error", error.message);
     }
   };
+  if (maintenanceCheckLoading) {
+    return (
+      <View style={{
+        flex: 1,
+        backgroundColor: "#102C3D",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: 28
+      }}>
+        <ActivityIndicator size="large" color="#12A58F" />
+        <Text style={{
+          color: "#FFFFFF",
+          marginTop: 15,
+          fontWeight: "700"
+        }}>
+          Checking ZYVORA status...
+        </Text>
+      </View>
+    );
+  }
 
+  if (platformMaintenance?.maintenance_mode) {
+    return (
+      <View style={{
+        flex: 1,
+        backgroundColor: "#102C3D",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: 28
+      }}>
+        <StatusBar
+          backgroundColor="#102C3D"
+          barStyle="light-content"
+        />
+
+        <Text style={{ fontSize: 52, marginBottom: 18 }}>
+          🔧
+        </Text>
+
+        <Text style={{
+          fontSize: 27,
+          fontWeight: "900",
+          color: "#12A58F",
+          marginBottom: 12
+        }}>
+          {platformMaintenance.app_name || "ZYVORA"}
+        </Text>
+
+        <Text style={{
+          fontSize: 21,
+          fontWeight: "800",
+          color: "#FFFFFF",
+          textAlign: "center",
+          marginBottom: 12
+        }}>
+          We’ll Be Back Soon
+        </Text>
+
+        <Text style={{
+          fontSize: 15,
+          color: "#D1DCE5",
+          textAlign: "center",
+          lineHeight: 24
+        }}>
+          {platformMaintenance.maintenance_message ||
+            "ZYVORA is temporarily under maintenance. Please try again later."}
+        </Text>
+
+        {!!platformMaintenance.support_phone && (
+          <Text style={{
+            color: "#12A58F",
+            marginTop: 22,
+            fontWeight: "800"
+          }}>
+            Support: {platformMaintenance.support_phone}
+          </Text>
+        )}
+
+        {!!platformMaintenance.support_email && (
+          <Text style={{
+            color: "#12A58F",
+            marginTop: 12,
+            fontWeight: "800"
+          }}>
+            {platformMaintenance.support_email}
+          </Text>
+        )}
+
+        <Text style={{
+          color: "#82909E",
+          marginTop: 30,
+          fontSize: 12
+        }}>
+          ZYVORA CAPTAIN PARTNER
+        </Text>
+      </View>
+    );
+  }
   if (mode === "dashboard" && session) {
     return (
       <CaptainDashboard
