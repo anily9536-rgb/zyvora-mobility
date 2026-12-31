@@ -210,9 +210,10 @@ Deno.serve(async (req) => {
       });
     }
 
-    const messages = uniqueTokens.map((item) => ({
+        const messages = uniqueTokens.map((item) => ({
       to: item.expo_push_token,
       sound: "default",
+      channelId: "zyvora-captain",
       priority: "high",
       title: "NEW ZYVORA RIDE REQUEST",
       body: `Pickup: ${ride.pickup_address || "New pickup nearby"}`,
