@@ -1516,6 +1516,8 @@ async function getCoordinatesFromAddress(address) {
   // Backup geocoder: OpenStreetMap Nominatim
   
 
+
+
 async function calculateFare() {
   if (fareLoading) return;
 
@@ -1528,7 +1530,12 @@ async function calculateFare() {
       : null,
     destinationCoordinates: fareInputsRef.current.destinationCoordinates
       ? { ...fareInputsRef.current.destinationCoordinates }
-      : null
+      : null,
+    stops: (fareInputsRef.current.stops || []).map((stop) => ({
+      address: String(stop.address || "").trim(),
+      latitude: stop.latitude,
+      longitude: stop.longitude
+    }))
   };
 
   function inputsAreUnchanged() {
@@ -1544,17 +1551,34 @@ async function calculateFare() {
       );
     };
 
+    const currentStops = (current.stops || []).map((stop) => ({
+      address: String(stop.address || "").trim(),
+      latitude: stop.latitude,
+      longitude: stop.longitude
+    }));
+
     return (
       String(current.pickup || "").trim() === snapshot.pickup &&
       String(current.destination || "").trim() === snapshot.destination &&
       current.selectedRide === snapshot.selectedRide &&
       sameCoordinates(current.pickupCoordinates, snapshot.pickupCoordinates) &&
-      sameCoordinates(current.destinationCoordinates, snapshot.destinationCoordinates)
+      sameCoordinates(current.destinationCoordinates, snapshot.destinationCoordinates) &&
+      JSON.stringify(currentStops) === JSON.stringify(snapshot.stops)
     );
   }
 
   if (!snapshot.pickup || !snapshot.destination) {
     showAppMessage("Locations Required", "Pickup aur drop location bharo.");
+    return;
+  }
+
+  if (snapshot.stops.length > 3) {
+    showAppMessage("Stop Limit", "Maximum 3 stops add kar sakte hain.");
+    return;
+  }
+
+  if (snapshot.stops.some((stop) => !stop.address)) {
+    showAppMessage("Stop Required", "Har added stop ki location select karo.");
     return;
   }
 
@@ -1574,25 +1598,61 @@ async function calculateFare() {
       end = await getCoordinatesFromAddress(snapshot.destination);
     }
 
+    const resolvedStops = [];
+
+    for (const stop of snapshot.stops) {
+      let coordinates = {
+        latitude: stop.latitude,
+        longitude: stop.longitude
+      };
+
+      if (!isValidCoordinates(coordinates)) {
+        coordinates = await getCoordinatesFromAddress(stop.address);
+      }
+
+      if (!isValidCoordinates(coordinates)) {
+        throw new Error("Stop ki valid location nahi mili: " + stop.address);
+      }
+
+      resolvedStops.push({
+        address: stop.address,
+        latitude: Number(coordinates.latitude),
+        longitude: Number(coordinates.longitude)
+      });
+    }
+
     if (!inputsAreUnchanged()) {
       throw new Error("LOCATION_CHANGED");
     }
 
-    if (
-      Math.abs(start.latitude - end.latitude) < 0.000001 &&
-      Math.abs(start.longitude - end.longitude) < 0.000001
-    ) {
-      throw new Error("Pickup aur drop location alag honi chahiye.");
+    const routePoints = [
+      start,
+      ...resolvedStops,
+      end
+    ];
+
+    for (let i = 1; i < routePoints.length; i++) {
+      const previous = routePoints[i - 1];
+      const current = routePoints[i];
+
+      if (
+        Math.abs(Number(previous.latitude) - Number(current.latitude)) < 0.000001 &&
+        Math.abs(Number(previous.longitude) - Number(current.longitude)) < 0.000001
+      ) {
+        throw new Error("Pickup, stops aur drop ki locations alag honi chahiye.");
+      }
     }
+
+    const routeCoordinates = routePoints
+      .map((point) => `${point.longitude},${point.latitude}`)
+      .join(";");
 
     const routeUrls = [
       "https://router.project-osrm.org/route/v1/driving/" +
-      start.longitude + "," + start.latitude + ";" +
-      end.longitude + "," + end.latitude + "?overview=false",
+      routeCoordinates + "?overview=false",
 
       "https://routing.openstreetmap.de/routed-car/route/v1/driving/" +
-      start.longitude + "," + start.latitude + ";" +
-      end.longitude + "," + end.latitude + "?overview=false"
+      routeCoordinates + "?overview=false"
     ];
 
     let route = null;
@@ -1682,6 +1742,7 @@ async function calculateFare() {
 
     setPickupCoordinates(start);
     setDestinationCoordinates(end);
+    setStops(resolvedStops);
     setRouteDistanceKm(Number(km.toFixed(2)));
     setEstimatedFare(Number(calculatedFare.toFixed(2)));
 
@@ -1691,7 +1752,7 @@ async function calculateFare() {
       setRouteDistanceKm(null);
       showAppMessage(
         "Location Changed",
-        "Pickup, drop ya ride type badal gaya. Dobara Calculate Fare dabao."
+        "Pickup, drop, stop ya ride type badal gaya. Dobara Calculate Fare dabao."
       );
     } else if (inputsAreUnchanged()) {
       showAppMessage(
@@ -1702,8 +1763,7 @@ async function calculateFare() {
   } finally {
     setFareLoading(false);
   }
-}    
-
+}
 async function cancelRide(rideId) {
   const proceedWithCancellation = async () => {
     if (cancellingRideId) return;
