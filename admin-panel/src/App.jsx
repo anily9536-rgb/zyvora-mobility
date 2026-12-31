@@ -2242,26 +2242,64 @@ function AdminApp() {
 
     await loadIncentiveRules();
   }
-    async function loadCaptainAttendance() {
+      async function loadCaptainAttendance() {
     setAttendanceLoading(true);
     setAttendanceError("");
 
-    const { data, error } = await supabase
-      .from("zyvora_captain_attendance")
-      .select("*")
-      .order("attendance_date", { ascending: false })
-      .order("check_in_at", { ascending: false })
-      .limit(500);
+    try {
+      const { data, error } = await supabase
+        .from("zyvora_captain_attendance")
+        .select("*")
+        .order("attendance_date", { ascending: false })
+        .order("check_in_at", { ascending: false })
+        .limit(500);
 
-    if (error) {
+      if (error) throw error;
+
+      const attendanceRows = data || [];
+      const captainIds = [
+        ...new Set(
+          attendanceRows
+            .map((item) => item.captain_id)
+            .filter(Boolean)
+        )
+      ];
+
+      let profilesById = {};
+
+      if (captainIds.length > 0) {
+        const { data: profiles, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, full_name, phone")
+          .in("id", captainIds);
+
+        if (profileError) throw profileError;
+
+        profilesById = Object.fromEntries(
+          (profiles || []).map((profile) => [
+            profile.id,
+            profile
+          ])
+        );
+      }
+
+      setCaptainAttendance(
+        attendanceRows.map((item) => ({
+          ...item,
+          captain_name:
+            profilesById[item.captain_id]?.full_name || "Name unavailable",
+          captain_phone:
+            profilesById[item.captain_id]?.phone || "Phone unavailable"
+        }))
+      );
+    } catch (error) {
       setAttendanceError(error.message);
       setCaptainAttendance([]);
-    } else {
-      setCaptainAttendance(data || []);
+    } finally {
+      setAttendanceLoading(false);
     }
-
-    setAttendanceLoading(false);
   }
+    
   // Service Area Management Functions
   async function loadServiceAreas() {
     setServiceAreasLoading(true);
