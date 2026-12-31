@@ -71,7 +71,7 @@ const [destination, setDestination] = useState("");
 
 const [stops, setStops] = useState([]);
 const [stopSuggestions, setStopSuggestions] = useState([]);
-
+const [activeStopIndex, setActiveStopIndex] = useState(null);
 const [pickupSuggestions, setPickupSuggestions] = useState([]);
 const [dropSuggestions, setDropSuggestions] = useState([]);
 
@@ -1242,7 +1242,82 @@ async function handleLocationSearch(query, type) {
     }
   }
 }
-    
+    function addRideStop() {
+  if (stops.length >= 3) {
+    showAppMessage("Stop Limit", "Maximum 3 stops add kar sakte hain.");
+    return;
+  }
+
+  setStops((current) => [
+    ...current,
+    {
+      address: "",
+      latitude: null,
+      longitude: null
+    }
+  ]);
+
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+}
+
+function removeRideStop(index) {
+  setStops((current) => current.filter((_, i) => i !== index));
+  setStopSuggestions([]);
+  setActiveStopIndex(null);
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+}
+
+async function handleStopLocationSearch(query, index) {
+  const cleanQuery = String(query || "").trim();
+
+  if (cleanQuery.length < 3) {
+    setStopSuggestions([]);
+    return;
+  }
+
+  setActiveStopIndex(index);
+  setLocationSearchLoading("stop-" + index);
+
+  try {
+    const results = await searchLocationSuggestions(cleanQuery);
+    const currentStop = fareInputsRef.current.stops[index];
+
+    if (currentStop?.address?.trim() === cleanQuery) {
+      setStopSuggestions(results);
+    }
+  } catch (error) {
+    console.log("Stop search error:", error);
+    setStopSuggestions([]);
+  } finally {
+    setLocationSearchLoading("");
+  }
+}
+
+function selectStopLocation(item, index) {
+  if (!item || !item.name || !isValidCoordinates(item)) {
+    showAppMessage("Invalid Location", "Dobara location suggestion select karein.");
+    return;
+  }
+
+  setStops((current) =>
+    current.map((stop, i) =>
+      i === index
+        ? {
+            address: item.name,
+            latitude: Number(item.latitude),
+            longitude: Number(item.longitude)
+          }
+        : stop
+    )
+  );
+
+  setStopSuggestions([]);
+  setActiveStopIndex(null);
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+}
 
     
 // ZYVORA Location, Route and Database Fare Engine
