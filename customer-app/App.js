@@ -1995,6 +1995,137 @@ async function bookRide() {
 
   } catch (error) {
     showAppMessage(
+      
+async function bookRide() {
+  if (busy) return;
+
+  if (!pickup.trim() || !destination.trim()) {
+    showAppMessage("Locations Required", "Pickup aur drop location bharo.");
+    return;
+  }
+
+  if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
+    showAppMessage("Invalid Locations", "Pickup aur drop alag hone chahiye.");
+    return;
+  }
+
+  if (stops.length > 3) {
+    showAppMessage("Stop Limit", "Maximum 3 stops add kar sakte hain.");
+    return;
+  }
+
+  if (stops.some((stop) => !String(stop.address || "").trim())) {
+    showAppMessage("Stop Required", "Har added stop ki location select karo.");
+    return;
+  }
+
+  if (
+    stops.some((stop) =>
+      !isValidCoordinates({
+        latitude: stop.latitude,
+        longitude: stop.longitude
+      })
+    )
+  ) {
+    showAppMessage(
+      "Stop Location Error",
+      "Har stop ki valid location select karke dobara fare calculate karo."
+    );
+    return;
+  }
+
+  if (estimatedFare == null || routeDistanceKm == null) {
+    showAppMessage(
+      "Calculate Fare",
+      "Booking se pehle estimated fare calculate karein."
+    );
+    return;
+  }
+
+  if (
+    !isValidCoordinates(pickupCoordinates) ||
+    !isValidCoordinates(destinationCoordinates)
+  ) {
+    showAppMessage(
+      "Location Error",
+      "Pickup aur drop dono ki valid location dobara select karke fare calculate karein."
+    );
+    return;
+  }
+
+  setBusy(true);
+
+  try {
+    const { data: userData, error: userError } =
+      await supabase.auth.getUser();
+
+    if (userError) throw userError;
+
+    if (!userData?.user) {
+      throw new Error("Please login again.");
+    }
+
+    const bookingStops = stops.map((stop) => ({
+      address: String(stop.address).trim(),
+      latitude: Number(stop.latitude),
+      longitude: Number(stop.longitude)
+    }));
+
+    const { data, error } = await supabase.functions.invoke(
+      "create-ride",
+      {
+        body: {
+          ride_type: selectedRide,
+          pickup_address: pickup.trim(),
+          drop_address: destination.trim(),
+          pickup_latitude: Number(pickupCoordinates.latitude),
+          pickup_longitude: Number(pickupCoordinates.longitude),
+          drop_latitude: Number(destinationCoordinates.latitude),
+          drop_longitude: Number(destinationCoordinates.longitude),
+          stops: bookingStops,
+          payment_method: paymentMethod
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data?.success || !data?.ride?.id) {
+      throw new Error(data?.error || "Ride booking failed.");
+    }
+
+    if (!/^[0-9]{6}$/.test(String(data.ride_pin || ""))) {
+      throw new Error(
+        "Ride create ho gayi, lekin PIN response nahi mila. Support se contact karein."
+      );
+    }
+
+    showAppMessage(
+      "Booking Requested",
+      "Aapki " + selectedRide +
+      " ride request submit ho gayi hai.\n\n" +
+      "Stops: " + bookingStops.length +
+      "\nEstimated Fare: ₹" +
+      Number(data.estimated_fare).toFixed(2) +
+      "\n\nYOUR RIDE PIN: " + data.ride_pin +
+      "\n\nYe 6-digit PIN captain ko ride start karne se pehle batayein. " +
+      "PIN kisi aur ke saath share na karein."
+    );
+
+    setPickup("");
+    setPickupCoordinates(null);
+    setDestination("");
+    setDestinationCoordinates(null);
+    setStops([]);
+    setStopSuggestions([]);
+    setActiveStopIndex(null);
+    setEstimatedFare(null);
+    setRouteDistanceKm(null);
+
+    await loadRides(true);
+
+  } catch (error) {
+    showAppMessage(
       "Booking Error",
       error.message || "Ride request nahi hui."
     );
@@ -2002,6 +2133,7 @@ async function bookRide() {
     setBusy(false);
   }
 }
+
   
 async function sendEmergencySOS(ride) {
   if (!session?.user?.id || sosSendingRideId) return;
