@@ -1447,6 +1447,7 @@ function isValidCoordinates(point) {
 }
 
 
+
 async function getCoordinatesFromAddress(address) {
   const cleanAddress = String(address || "").trim();
 
@@ -1454,122 +1455,144 @@ async function getCoordinatesFromAddress(address) {
     throw new Error("Society, area ya building ka naam bharo.");
   }
 
-  function isAhmedabadPoint(point) {
-    return (
-      isValidCoordinates(point) &&
-      point.latitude >= 22.75 &&
-      point.latitude <= 23.35 &&
-      point.longitude >= 72.25 &&
-      point.longitude <= 72.95
-    );
+  // Load active service areas from database
+  const { data: serviceAreas, error: serviceAreaError } =
+    await supabase
+      .from("zyvora_service_areas")
+      .select(
+        "name, city, state, min_latitude, max_latitude, min_longitude, max_longitude"
+      )
+      .eq("active", true);
+
+  if (serviceAreaError) {
+    console.log("Service area lookup error:", serviceAreaError.message);
+    throw new Error("Service area information unavailable. Please try again.");
   }
 
-  const searchQuery =
-    cleanAddress + ", Ahmedabad, Gujarat, India";
+  if (!serviceAreas || serviceAreas.length === 0) {
+    throw new Error("Currently no active ZYVORA service area is available.");
+  }
+
+  const isServiceAreaPoint = (point) => {
+    if (!isValidCoordinates(point)) return false;
+
+    return serviceAreas.some((area) =>
+      Number(point.latitude) >= area.min_latitude &&
+      Number(point.latitude) <= area.max_latitude &&
+      Number(point.longitude) >= area.min_longitude &&
+      Number(point.longitude) <= area.max_longitude
+    );
+  };
+
+  const searchQueries = [
+    ...new Set(
+      serviceAreas.map((area) =>
+        `${cleanAddress}, ${area.city}, ${area.state}, India`
+      )
+    )
+  ];
 
   // Native mobile geocoder
   if (Platform.OS !== "web") {
-    const results = await Location.geocodeAsync(searchQuery);
+    for (const searchQuery of searchQueries) {
+      try {
+        const results = await Location.geocodeAsync(searchQuery);
 
-    const place = (results || []).find((item) =>
-      isAhmedabadPoint({
-        latitude: Number(item.latitude),
-        longitude: Number(item.longitude)
-      })
-    );
+        const place = (results || []).find((item) =>
+          isServiceAreaPoint({
+            latitude: Number(item.latitude),
+            longitude: Number(item.longitude)
+          })
+        );
 
-    if (!place) {
-      throw new Error(
-        "Ahmedabad mein location nahi mili. Society aur area ka naam check karo."
-      );
+        if (place) {
+          return {
+            latitude: Number(place.latitude),
+            longitude: Number(place.longitude)
+          };
+        }
+      } catch (error) {
+        console.log("Native geocoder error:", error.message);
+      }
     }
-
-    return {
-      latitude: Number(place.latitude),
-      longitude: Number(place.longitude)
-    };
   }
 
   // Photon geocoder
-  try {
-    const params = new URLSearchParams({
-      q: searchQuery,
-      lat: "23.0225",
-      lon: "72.5714",
-      limit: "15",
-      lang: "en"
-    });
-
-    const result = await fetchJsonWithTimeout(
-      "https://photon.komoot.io/api/?" + params.toString()
-    );
-
-    const place = (result.features || []).find((item) => {
-      const coordinates = item.geometry?.coordinates || [];
-
-      return isAhmedabadPoint({
-        latitude: Number(coordinates[1]),
-        longitude: Number(coordinates[0])
+  for (const searchQuery of searchQueries) {
+    try {
+      const params = new URLSearchParams({
+        q: searchQuery,
+        limit: "15",
+        lang: "en"
       });
-    });
 
-    const coordinates = place?.geometry?.coordinates;
+      const result = await fetchJsonWithTimeout(
+        "https://photon.komoot.io/api/?" + params.toString()
+      );
 
-    if (coordinates?.length === 2) {
-      return {
-        latitude: Number(coordinates[1]),
-        longitude: Number(coordinates[0])
-      };
+      const place = (result.features || []).find((item) => {
+        const coordinates = item.geometry?.coordinates || [];
+
+        return isServiceAreaPoint({
+          latitude: Number(coordinates[1]),
+          longitude: Number(coordinates[0])
+        });
+      });
+
+      const coordinates = place?.geometry?.coordinates;
+
+      if (coordinates?.length === 2) {
+        return {
+          latitude: Number(coordinates[1]),
+          longitude: Number(coordinates[0])
+        };
+      }
+    } catch (error) {
+      console.log("Photon geocoder error:", error.message);
     }
-  } catch (error) {
-    console.log("Photon geocoder error:", error.message);
   }
 
-  // Backup geocoder
-  try {
-    const params = new URLSearchParams({
-      format: "jsonv2",
-      q: searchQuery,
-      limit: "10",
-      countrycodes: "in",
-      viewbox: "72.25,23.35,72.95,22.75",
-      bounded: "1",
-      addressdetails: "1"
-    });
+  // Backup geocoder: OpenStreetMap Nominatim
+  for (const searchQuery of searchQueries) {
+    try {
+      const params = new URLSearchParams({
+        format: "jsonv2",
+        q: searchQuery,
+        limit: "10",
+        countrycodes: "in",
+        addressdetails: "1"
+      });
 
-    const results = await fetchJsonWithTimeout(
-      "https://nominatim.openstreetmap.org/search?" +
-      params.toString()
-    );
+      const results = await fetchJsonWithTimeout(
+        "https://nominatim.openstreetmap.org/search?" +
+        params.toString()
+      );
 
-    const place = (results || []).find((item) =>
-      isAhmedabadPoint({
-        latitude: Number(item.lat),
-        longitude: Number(item.lon)
-      })
-    );
+      const place = (results || []).find((item) =>
+        isServiceAreaPoint({
+          latitude: Number(item.lat),
+          longitude: Number(item.lon)
+        })
+      );
 
-    if (place) {
-      return {
-        latitude: Number(place.lat),
-        longitude: Number(place.lon)
-      };
+      if (place) {
+        return {
+          latitude: Number(place.lat),
+          longitude: Number(place.lon)
+        };
+      }
+    } catch (error) {
+      console.log("Nominatim geocoder error:", error.message);
     }
-  } catch (error) {
-    console.log("Nominatim geocoder error:", error.message);
   }
 
   throw new Error(
-    "Ahmedabad mein location nahi mili. " +
-    "Society + area + Ahmedabad likho aur suggestion select karo."
+    "Location ZYVORA ke active service area mein nahi mili. " +
+    "Society, area aur city ka naam check karo."
   );
 }
-
   // Backup geocoder: OpenStreetMap Nominatim
   
-
-
-
 async function calculateFare() {
   if (fareLoading) return;
 
