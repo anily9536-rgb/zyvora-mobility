@@ -338,8 +338,8 @@ Deno.serve(async (req) => {
       })
       .eq("ride_id", ride.id);
 
-    if (updateDispatchError) {
-      console.error("Dispatch result save failed:", updateDispatchError);
+        if (updateDispatchError) {
+      throw updateDispatchError;
     }
     return json({
       success: true,
