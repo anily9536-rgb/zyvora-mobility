@@ -2309,7 +2309,33 @@ function AdminApp() {
       setAttendanceLoading(false);
     }
   }
-    
+      // Fraud Alert Management
+  async function loadFraudAlerts() {
+    setFraudAlertsLoading(true);
+    setFraudAlertsError("");
+
+    try {
+      let query = supabase
+        .from("zyvora_fraud_alerts")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (fraudAlertFilter !== "all") {
+        query = query.eq("status", fraudAlertFilter);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      setFraudAlerts(data || []);
+    } catch (error) {
+      setFraudAlertsError(error.message);
+      setFraudAlerts([]);
+    } finally {
+      setFraudAlertsLoading(false);
+    }
+  }
   // Service Area Management Functions
   async function loadServiceAreas() {
     setServiceAreasLoading(true);
