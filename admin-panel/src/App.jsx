@@ -5630,7 +5630,132 @@ function AdminApp() {
             </div>
           </section>
         )}
+        {active === "attendance" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Captain Attendance Management</h2>
+                <p>View daily captain check-in and check-out records.</p>
+              </div>
 
+              <button
+                type="button"
+                className="outline-button"
+                onClick={loadCaptainAttendance}
+                disabled={attendanceLoading}
+              >
+                {attendanceLoading ? "Loading..." : "Refresh"}
+              </button>
+            </div>
+
+            {attendanceError && (
+              <p style={{ color: "#dc2626" }}>
+                {attendanceError}
+              </p>
+            )}
+
+            <div style={{
+              display: "flex",
+              gap: 12,
+              flexWrap: "wrap",
+              margin: "16px 0"
+            }}>
+              <div className="stat-card">
+                <strong>{captainAttendance.length}</strong>
+                <p>Total Records</p>
+              </div>
+
+              <div className="stat-card">
+                <strong>
+                  {captainAttendance.filter(
+                    (item) => item.status === "checked_in"
+                  ).length}
+                </strong>
+                <p>Currently Checked In</p>
+              </div>
+
+              <div className="stat-card">
+                <strong>
+                  {captainAttendance.filter(
+                    (item) => item.status === "checked_out"
+                  ).length}
+                </strong>
+                <p>Checked Out</p>
+              </div>
+            </div>
+
+            {attendanceLoading && (
+              <p>Loading attendance records...</p>
+            )}
+
+            {!attendanceLoading && captainAttendance.length === 0 && (
+              <div className="empty-state">
+                <h3>No Attendance Records</h3>
+                <p>Captain attendance records will appear here.</p>
+              </div>
+            )}
+
+            <div style={{ display: "grid", gap: 14 }}>
+              {captainAttendance.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    border: "1px solid #dbe3ed",
+                    borderRadius: 12,
+                    padding: 16,
+                    background: "#ffffff"
+                  }}
+                >
+                  <div className="section-title">
+                    <strong>
+                      Captain: {item.captain_id}
+                    </strong>
+
+                    <strong style={{
+                      color: item.status === "checked_in"
+                        ? "#15803d"
+                        : "#64748b"
+                    }}>
+                      {item.status === "checked_in"
+                        ? "CHECKED IN"
+                        : "CHECKED OUT"}
+                    </strong>
+                  </div>
+
+                  <p>
+                    <strong>Date:</strong> {item.attendance_date}
+                  </p>
+
+                  <p>
+                    <strong>Check In:</strong>{" "}
+                    {item.check_in_at
+                      ? new Date(item.check_in_at).toLocaleString("en-IN")
+                      : "—"}
+                  </p>
+
+                  <p>
+                    <strong>Check Out:</strong>{" "}
+                    {item.check_out_at
+                      ? new Date(item.check_out_at).toLocaleString("en-IN")
+                      : "—"}
+                  </p>
+
+                  <p>
+                    <strong>Check-in Location:</strong>{" "}
+                    {item.check_in_latitude ?? "—"},{" "}
+                    {item.check_in_longitude ?? "—"}
+                  </p>
+
+                  <p>
+                    <strong>Check-out Location:</strong>{" "}
+                    {item.check_out_latitude ?? "—"},{" "}
+                    {item.check_out_longitude ?? "—"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
                 {active === "settings" && (
           <section className="content-card">
             <div className="section-title">
