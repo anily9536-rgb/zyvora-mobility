@@ -140,6 +140,32 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftEnabled, setDraftEnabled] = useState(true);
+    const [notificationRideId, setNotificationRideId] = useState(null);
+
+  // Open Captain Dashboard when a ride notification is tapped.
+  useEffect(() => {
+    const openRideFromNotification = (response) => {
+      const data = response?.notification?.request?.content?.data;
+
+      if (data?.type === "ride_request" && data?.ride_id) {
+        setNotificationRideId(data.ride_id);
+        setMode("dashboard");
+      }
+    };
+
+    Notifications.getLastNotificationResponseAsync()
+      .then(openRideFromNotification)
+      .catch((error) =>
+        console.log("Notification response error:", error.message)
+      );
+
+    const subscription =
+      Notifications.addNotificationResponseReceivedListener(
+        openRideFromNotification
+      );
+
+    return () => subscription.remove();
+  }, []);
   // Check ZYVORA Platform Maintenance
   useEffect(() => {
     let mounted = true;
@@ -925,6 +951,7 @@ export default function App() {
       <CaptainDashboard
         session={session}
         onLogout={logout}
+                  notificationRideId={notificationRideId}
       />
     );
   }
