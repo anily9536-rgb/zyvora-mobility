@@ -373,7 +373,11 @@ export default function App() {
       cancelled = true;
     };
   }, [session]);
-
+  // Load promo codes when admin opens Promo Management
+  useEffect(() => {
+    if (!session || active !== "promos") return;
+    loadPromoCodes();
+  }, [session, active]);
   // Customers
   useEffect(() => {
     if (!session || active !== "customers") return;
