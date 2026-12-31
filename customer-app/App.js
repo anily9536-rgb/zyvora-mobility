@@ -45,6 +45,7 @@ export default function App() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+    const [referralCode, setReferralCode] = useState("");
   // Customer Account Settings
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -720,7 +721,10 @@ async function sendSupportTicket() {
           email: email.trim().toLowerCase(),
           password,
           options: {
-            data: { full_name: name.trim() }
+                        data: {
+              full_name: name.trim(),
+              referral_code: referralCode.trim().toUpperCase()
+            }
           }
         });
 
@@ -2268,7 +2272,17 @@ async function sendEmergencySOS(ride) {
               />
             </>
           )}
-
+              <Text style={styles.label}>REFERRAL CODE (OPTIONAL)</Text>
+              <TextInput
+                style={styles.input}
+                value={referralCode}
+                onChangeText={(value) =>
+                  setReferralCode(value.toUpperCase().trim())
+                }
+                autoCapitalize="characters"
+                maxLength={10}
+                placeholder="Enter friend's referral code"
+              />
           <Text style={styles.label}>EMAIL</Text>
           <TextInput
             style={styles.input}
