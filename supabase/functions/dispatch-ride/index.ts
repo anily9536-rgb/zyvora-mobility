@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
-
+  let claimedRideId: string | null = null;
   try {
     if (req.method !== "POST") {
       return json({ error: "Method not allowed" }, 405);
@@ -134,6 +134,7 @@ Deno.serve(async (req) => {
         message: "This ride has already been dispatched or is being processed."
       });
     }
+        claimedRideId = ride.id;
     const pickupLat = Number(ride.pickup_latitude);
     const pickupLng = Number(ride.pickup_longitude);
     if (
