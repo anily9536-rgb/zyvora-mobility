@@ -312,9 +312,6 @@ Deno.serve(async (req) => {
     )
       .map((byte) => byte.toString(16).padStart(2, "0"))
       .join("");
-
-    // Create ride with PIN hash
-    const { data: ride, error: insertError } =
         // Create ride with PIN hash
     const { data: ride, error: insertError } =
       await adminClient
