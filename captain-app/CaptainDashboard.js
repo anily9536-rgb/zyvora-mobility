@@ -1577,7 +1577,22 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
               <Text style={styles.rideLabel}>PICKUP</Text>
               <Text style={styles.rideAddress}>{ride.pickup_address}</Text>
-
+              {Array.isArray(ride.stops) &&
+                ride.stops.length > 0 && (
+                  <View style={{ marginTop: 10, marginBottom: 10 }}>
+                    <Text style={styles.rideLabel}>
+                      INTERMEDIATE STOPS
+                    </Text>
+                    {ride.stops.map((stop, index) => (
+                      <Text
+                        key={`available-stop-${index}`}
+                        style={styles.rideAddress}
+                      >
+                        {index + 1}. {stop.address}
+                      </Text>
+                    ))}
+                  </View>
+                )}
               <Text style={styles.rideLabel}>DROP</Text>
               <Text style={styles.rideAddress}>{ride.drop_address}</Text>
 
