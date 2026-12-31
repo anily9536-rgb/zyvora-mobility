@@ -1917,9 +1917,23 @@ const [captainReviews, setCaptainReviews] = useState([]);
         ) : rides.length === 0 ? (
           <Text style={styles.empty}>No ride requests available right now.</Text>
         ) : (
-          rides.map((ride) => (
-            <View style={styles.rideCard} key={ride.id}>
-              <Text style={styles.rideTitle}>NEW RIDE REQUEST</Text>
+                    rides.map((ride) => (
+            <View
+              style={[
+                styles.rideCard,
+                notificationRideId === ride.id && {
+                  borderWidth: 2,
+                  borderColor: "#16A34A",
+                  backgroundColor: "#ECFDF5"
+                }
+              ]}
+              key={ride.id}
+            >
+              <Text style={styles.rideTitle}>
+                {notificationRideId === ride.id
+                  ? "★ NEW NOTIFIED RIDE"
+                  : "NEW RIDE REQUEST"}
+              </Text>
 
               <Text style={styles.rideLabel}>PICKUP</Text>
               <Text style={styles.rideAddress}>{ride.pickup_address}</Text>
