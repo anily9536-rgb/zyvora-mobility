@@ -88,6 +88,8 @@ const [fareLoading, setFareLoading] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState("cash");
   const [promoCode, setPromoCode] = useState("");
   const [sosSendingRideId, setSosSendingRideId] = useState(null);
+  const [rideShareLinks, setRideShareLinks] = useState({});
+const [sharingRideId, setSharingRideId] = useState(null);
   const fareInputsRef = useRef({
   pickup,
   destination,
@@ -2161,7 +2163,57 @@ async function sendEmergencySOS(ride) {
     await loadRides(false);
     setRefreshing(false);
   }
+  async function shareLiveRide(ride) {
+    try {
+      setSharingRideId(ride.id);
 
+      const { data, error } = await supabase.rpc(
+        "zyvora_create_ride_share",
+        { p_ride_id: ride.id }
+      );
+
+      if (error) throw error;
+
+      const token = data?.[0]?.share_token;
+      if (!token) throw new Error("Share link generate nahi hua.");
+
+      const link = `https://zyvora-mobility.vercel.app/track/${token}`;
+
+      setRideShareLinks((previous) => ({
+        ...previous,
+        [ride.id]: link
+      }));
+
+      await Share.share({
+        message: `My ZYVORA live trip location: ${link}`
+      });
+    } catch (error) {
+      showAppMessage("Share Trip Error", error.message);
+    } finally {
+      setSharingRideId(null);
+    }
+  }
+
+  async function stopLiveRideSharing(ride) {
+    try {
+      const { error } = await supabase.rpc(
+        "zyvora_revoke_ride_share",
+        { p_ride_id: ride.id }
+      );
+
+      if (error) throw error;
+
+      setRideShareLinks((previous) => {
+        const updated = { ...previous };
+        delete updated[ride.id];
+        return updated;
+      });
+
+      showAppMessage("Sharing Stopped", "Live trip sharing band kar di gayi hai.");
+    } catch (error) {
+      showAppMessage("Stop Sharing Error", error.message);
+    }
+  }
   function getStatusColor(status) {
     switch (status) {
       case "completed":
