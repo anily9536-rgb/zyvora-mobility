@@ -5744,10 +5744,20 @@ function AdminApp() {
                     background: "#ffffff"
                   }}
                 >
-                  <div className="section-title">
-                    <strong>
-                      Captain: {item.captain_id}
-                    </strong>
+                                    <div className="section-title">
+                    <div>
+                      <strong>
+                        {item.captain_name}
+                      </strong>
+
+                      <p style={{ margin: "6px 0 0" }}>
+                        Mobile: {item.captain_phone}
+                      </p>
+
+                      <p style={{ margin: "6px 0 0", fontSize: 12 }}>
+                        Captain ID: {item.captain_id}
+                      </p>
+                    </div>
 
                     <strong style={{
                       color: item.status === "checked_in"
@@ -5759,6 +5769,7 @@ function AdminApp() {
                         : "CHECKED OUT"}
                     </strong>
                   </div>
+
 
                   <p>
                     <strong>Date:</strong> {item.attendance_date}
