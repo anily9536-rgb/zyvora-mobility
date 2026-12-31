@@ -5018,6 +5018,235 @@ function AdminApp() {
             </div>
           </section>
         )}
+                {active === "incentives" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Captain Incentive Management</h2>
+                <p>Create ride targets and automatic captain bonuses.</p>
+              </div>
+              <strong>{incentiveRules.length} Incentive Rules</strong>
+            </div>
+
+            {incentivesError && (
+              <div style={errorStyle}>{incentivesError}</div>
+            )}
+
+            <form onSubmit={saveIncentiveRule}>
+              <h3>
+                {editingIncentiveId
+                  ? "Edit Incentive Rule"
+                  : "Create New Incentive"}
+              </h3>
+
+              <div style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 14
+              }}>
+                <div>
+                  <label>Incentive Title *</label>
+                  <input
+                    required
+                    style={inputStyle}
+                    placeholder="Complete 10 Rides"
+                    value={incentiveForm.title}
+                    onChange={(e) => setIncentiveForm(p => ({
+                      ...p, title: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Description</label>
+                  <input
+                    style={inputStyle}
+                    placeholder="Complete rides and earn bonus"
+                    value={incentiveForm.description}
+                    onChange={(e) => setIncentiveForm(p => ({
+                      ...p, description: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Target Completed Rides *</label>
+                  <input
+                    required
+                    type="number"
+                    min="1"
+                    step="1"
+                    style={inputStyle}
+                    value={incentiveForm.target_completed_rides}
+                    onChange={(e) => setIncentiveForm(p => ({
+                      ...p, target_completed_rides: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Bonus Amount (₹) *</label>
+                  <input
+                    required
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    style={inputStyle}
+                    value={incentiveForm.bonus_amount}
+                    onChange={(e) => setIncentiveForm(p => ({
+                      ...p, bonus_amount: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Start Date & Time *</label>
+                  <input
+                    required
+                    type="datetime-local"
+                    style={inputStyle}
+                    value={incentiveForm.starts_at}
+                    onChange={(e) => setIncentiveForm(p => ({
+                      ...p, starts_at: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>End Date & Time *</label>
+                  <input
+                    required
+                    type="datetime-local"
+                    style={inputStyle}
+                    value={incentiveForm.ends_at}
+                    onChange={(e) => setIncentiveForm(p => ({
+                      ...p, ends_at: e.target.value
+                    }))}
+                  />
+                </div>
+              </div>
+
+              <label style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                marginTop: 16
+              }}>
+                <input
+                  type="checkbox"
+                  checked={incentiveForm.active}
+                  onChange={(e) => setIncentiveForm(p => ({
+                    ...p, active: e.target.checked
+                  }))}
+                />
+                Activate this incentive
+              </label>
+
+              <div style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                marginTop: 18
+              }}>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={incentiveSaving}
+                >
+                  {incentiveSaving
+                    ? "Saving..."
+                    : editingIncentiveId
+                      ? "Update Incentive"
+                      : "Create Incentive"}
+                </button>
+
+                {editingIncentiveId && (
+                  <button
+                    type="button"
+                    className="outline-button"
+                    onClick={resetIncentiveForm}
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <hr style={{ margin: "28px 0", borderColor: "#e2e8f0" }} />
+
+            <h3>All Captain Incentives</h3>
+
+            {incentivesLoading && <p>Loading incentives...</p>}
+
+            {!incentivesLoading && incentiveRules.length === 0 && (
+              <div className="empty-state">
+                <h3>No Incentives Created</h3>
+                <p>Create the first captain incentive above.</p>
+              </div>
+            )}
+
+            <div style={{
+              display: "grid",
+              gap: 14,
+              marginTop: 16
+            }}>
+              {incentiveRules.map((rule) => (
+                <div
+                  key={rule.id}
+                  style={{
+                    border: "1px solid #dbe3ed",
+                    borderRadius: 12,
+                    padding: 16,
+                    background: "#ffffff"
+                  }}
+                >
+                  <div style={sectionTitleStyle}>
+                    <h3>{rule.title}</h3>
+                    <strong style={{
+                      color: rule.active ? "#15803d" : "#dc2626"
+                    }}>
+                      {rule.active ? "ACTIVE" : "INACTIVE"}
+                    </strong>
+                  </div>
+
+                  <p>{rule.description || "No description"}</p>
+                  <p>
+                    <strong>Target:</strong>{" "}
+                    {rule.target_completed_rides} completed rides
+                  </p>
+                  <p>
+                    <strong>Bonus:</strong> {money(rule.bonus_amount)}
+                  </p>
+                  <p><strong>Starts:</strong> {dateTime(rule.starts_at)}</p>
+                  <p><strong>Ends:</strong> {dateTime(rule.ends_at)}</p>
+
+                  <div style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 10,
+                    marginTop: 12
+                  }}>
+                    <button
+                      type="button"
+                      className="outline-button"
+                      onClick={() => editIncentiveRule(rule)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="outline-button"
+                      onClick={() => toggleIncentiveStatus(rule)}
+                    >
+                      {rule.active ? "Deactivate" : "Activate"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
                 {active === "settings" && (
           <section className="content-card">
             <div className="section-title">
