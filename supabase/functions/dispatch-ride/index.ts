@@ -59,11 +59,9 @@ Deno.serve(async (req) => {
       return json({ error: "Method not allowed" }, 405);
     }
 
-    const authHeader = req.headers.get("Authorization");
-
-    if (!authHeader?.startsWith("Bearer ")) {
-      return json({ error: "Unauthorized" }, 401);
-    }
+        const authHeader = req.headers.get("Authorization");
+    const dispatchSecret = Deno.env.get("DISPATCH_CRON_SECRET");
+    const internalSecret = req.headers.get("x-dispatch-secret");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -73,17 +71,32 @@ Deno.serve(async (req) => {
       throw new Error("Supabase environment variables are missing.");
     }
 
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: {
-        headers: { Authorization: authHeader }
+    const isInternalDispatch =
+      Boolean(dispatchSecret) &&
+      internalSecret === dispatchSecret &&
+      authHeader === `Bearer ${serviceKey}`;
+
+    let customerId: string | null = null;
+
+    if (!isInternalDispatch) {
+      if (!authHeader?.startsWith("Bearer ")) {
+        return json({ error: "Unauthorized" }, 401);
       }
-    });
 
-    const { data: userData, error: userError } =
-      await userClient.auth.getUser();
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: {
+          headers: { Authorization: authHeader }
+        }
+      });
 
-    if (userError || !userData.user) {
-      return json({ error: "Invalid session" }, 401);
+      const { data: userData, error: userError } =
+        await userClient.auth.getUser();
+
+      if (userError || !userData.user) {
+        return json({ error: "Invalid session" }, 401);
+      }
+
+      customerId = userData.user.id;
     }
 
     const body = await req.json();
@@ -95,15 +108,26 @@ Deno.serve(async (req) => {
 
     const adminClient = createClient(supabaseUrl, serviceKey);
 
-    // Verify that this ride belongs to the logged-in customer.
-    const { data: ride, error: rideError } = await adminClient
+    // Customer requests can access only their own ride.
+    let rideQuery = adminClient
       .from("rides")
       .select(
         "id, customer_id, ride_type, pickup_latitude, pickup_longitude, pickup_address, status, captain_id"
       )
-      .eq("id", rideId)
-      .eq("customer_id", userData.user.id)
-      .maybeSingle();
+      .eq("id", rideId);
+
+    if (customerId) {
+      rideQuery = rideQuery.eq("customer_id", customerId);
+    }
+
+    const { data: ride, error: rideError } =
+      await rideQuery.maybeSingle();
+
+    if (rideError) throw rideError;
+
+    if (!ride) {
+      return json({ error: "Ride not found or access denied" }, 404);
+    }
 
     if (rideError) throw rideError;
 
