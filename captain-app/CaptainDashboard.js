@@ -1265,6 +1265,19 @@ const [captainReviews, setCaptainReviews] = useState([]);
                 </Text>
               </TouchableOpacity>
             )}
+              {Array.isArray(currentRide.stops) &&
+  currentRide.stops.length > 0 && (
+    <View style={{ marginTop: 12, marginBottom: 12 }}>
+      <Text style={styles.rideLabel}>INTERMEDIATE STOPS</Text>
+      {currentRide.stops.map((stop, index) => (
+        <View key={`stop-${index}`} style={{ marginTop: 8 }}>
+          <Text style={styles.rideAddress}>
+            {index + 1}. {stop.address}
+          </Text>
+        </View>
+      ))}
+    </View>
+  )}
             <Text style={styles.rideLabel}>DROP</Text>
             <Text style={styles.rideAddress}>
               {currentRide.drop_address}
