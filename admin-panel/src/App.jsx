@@ -2336,6 +2336,35 @@ function AdminApp() {
       setFraudAlertsLoading(false);
     }
   }
+    async function updateFraudAlertStatus(alertId, nextStatus) {
+    setUpdatingFraudAlert(alertId);
+
+    try {
+      const {
+        data: { user },
+        error: userError
+      } = await supabase.auth.getUser();
+
+      if (userError) throw userError;
+
+      const { error } = await supabase
+        .from("zyvora_fraud_alerts")
+        .update({
+          status: nextStatus,
+          reviewed_by: user?.id || null,
+          reviewed_at: new Date().toISOString()
+        })
+        .eq("id", alertId);
+
+      if (error) throw error;
+
+      await loadFraudAlerts();
+    } catch (error) {
+      window.alert("Fraud alert update failed: " + error.message);
+    } finally {
+      setUpdatingFraudAlert(null);
+    }
+  }
   // Service Area Management Functions
   async function loadServiceAreas() {
     setServiceAreasLoading(true);
