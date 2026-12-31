@@ -6131,6 +6131,39 @@ function AdminApp() {
                   <p><strong>Mobile:</strong> {alert.subject_phone || "Phone unavailable"}</p>
                   <p><strong>Subject ID:</strong> {alert.subject_id || "—"}</p>
                   <p><strong>Ride ID:</strong> {alert.ride_id || "—"}</p>
+                                    {alert.ride_details && (
+                    <div style={{
+                      marginTop: 12,
+                      padding: 12,
+                      borderRadius: 8,
+                      background: "#eff6ff"
+                    }}>
+                      <strong>Ride Details</strong>
+                      <p>Ride Type: {alert.ride_details.ride_type || "—"}</p>
+                      <p>Status: {alert.ride_details.status || "—"}</p>
+                      <p>Pickup: {alert.ride_details.pickup_address || "—"}</p>
+                      <p>Drop: {alert.ride_details.drop_address || "—"}</p>
+                      <p>Customer: {alert.ride_customer?.full_name || "—"}</p>
+                      <p>Customer Mobile: {alert.ride_customer?.phone || "—"}</p>
+                    </div>
+                  )}
+
+                  {alert.related_captain && (
+                    <div style={{
+                      marginTop: 12,
+                      padding: 12,
+                      borderRadius: 8,
+                      background: "#ecfdf5"
+                    }}>
+                      <strong>Related Captain Details</strong>
+                      <p>Name: {alert.related_captain.full_name || "—"}</p>
+                      <p>Mobile: {alert.related_captain.phone || "—"}</p>
+                      <p>Vehicle: {alert.captain_details?.vehicle_type || "—"}</p>
+                      <p>Vehicle Number: {alert.captain_details?.vehicle_number || "—"}</p>
+                      <p>Verification: {alert.captain_details?.verification_status || "—"}</p>
+                      <p>Online: {alert.captain_details?.is_online ? "Yes" : "No"}</p>
+                    </div>
+                  )}
                   <p><strong>Description:</strong> {alert.description || "—"}</p>
                                     <div style={{ marginTop: 10 }}>
                     <strong>Evidence:</strong>
