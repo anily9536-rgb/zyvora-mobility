@@ -6041,7 +6041,9 @@ function AdminApp() {
                     </strong>
                   </div>
 
-                  <p><strong>Type:</strong> {alert.subject_type}</p>
+                                    <p><strong>Type:</strong> {alert.subject_type}</p>
+                  <p><strong>Name:</strong> {alert.subject_name || "Name unavailable"}</p>
+                  <p><strong>Mobile:</strong> {alert.subject_phone || "Phone unavailable"}</p>
                   <p><strong>Subject ID:</strong> {alert.subject_id || "—"}</p>
                   <p><strong>Ride ID:</strong> {alert.ride_id || "—"}</p>
                   <p><strong>Description:</strong> {alert.description || "—"}</p>
