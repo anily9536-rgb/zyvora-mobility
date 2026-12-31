@@ -22,6 +22,7 @@ const menuItems = [
 { id: "promos", label: "Promo Code Management", icon: "%" },
   { id: "incentives", label: "Captain Incentives", icon: "★" },
   { id: "service-areas", label: "Service Area Management", icon: "⌖" },
+  { id: "attendance", label: "Captain Attendance", icon: "◷" },
 { id: "settings", label: "Settings", icon: "⚙" }
 ];
 
@@ -206,6 +207,10 @@ function AdminApp() {
     max_longitude: "",
     active: true
   });
+    // Captain Attendance Management
+  const [captainAttendance, setCaptainAttendance] = useState([]);
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
+  const [attendanceError, setAttendanceError] = useState("");
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
@@ -2229,7 +2234,26 @@ function AdminApp() {
 
     await loadIncentiveRules();
   }
-  
+    async function loadCaptainAttendance() {
+    setAttendanceLoading(true);
+    setAttendanceError("");
+
+    const { data, error } = await supabase
+      .from("zyvora_captain_attendance")
+      .select("*")
+      .order("attendance_date", { ascending: false })
+      .order("check_in_at", { ascending: false })
+      .limit(500);
+
+    if (error) {
+      setAttendanceError(error.message);
+      setCaptainAttendance([]);
+    } else {
+      setCaptainAttendance(data || []);
+    }
+
+    setAttendanceLoading(false);
+  }
   // Service Area Management Functions
   async function loadServiceAreas() {
     setServiceAreasLoading(true);
