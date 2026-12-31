@@ -2216,6 +2216,147 @@ function AdminApp() {
 
     await loadIncentiveRules();
   }
+  
+  // Service Area Management Functions
+  async function loadServiceAreas() {
+    setServiceAreasLoading(true);
+    setServiceAreasError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("zyvora_service_areas")
+        .select("*")
+        .order("city", { ascending: true })
+        .order("name", { ascending: true });
+
+      if (error) throw error;
+
+      setServiceAreas(data || []);
+    } catch (error) {
+      setServiceAreasError(error.message);
+    } finally {
+      setServiceAreasLoading(false);
+    }
+  }
+
+  function resetServiceAreaForm() {
+    setEditingServiceAreaId(null);
+    setServiceAreaForm({
+      name: "",
+      city: "",
+      state: "Gujarat",
+      min_latitude: "",
+      max_latitude: "",
+      min_longitude: "",
+      max_longitude: "",
+      active: true
+    });
+  }
+
+  function editServiceArea(area) {
+    setEditingServiceAreaId(area.id);
+    setServiceAreaForm({
+      name: area.name || "",
+      city: area.city || "",
+      state: area.state || "Gujarat",
+      min_latitude: String(area.min_latitude),
+      max_latitude: String(area.max_latitude),
+      min_longitude: String(area.min_longitude),
+      max_longitude: String(area.max_longitude),
+      active: Boolean(area.active)
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function saveServiceArea(event) {
+    event.preventDefault();
+
+    if (serviceAreaSaving) return;
+
+    const minLat = Number(serviceAreaForm.min_latitude);
+    const maxLat = Number(serviceAreaForm.max_latitude);
+    const minLng = Number(serviceAreaForm.min_longitude);
+    const maxLng = Number(serviceAreaForm.max_longitude);
+
+    if (
+      !serviceAreaForm.name.trim() ||
+      !serviceAreaForm.city.trim() ||
+      !serviceAreaForm.state.trim() ||
+      !Number.isFinite(minLat) ||
+      !Number.isFinite(maxLat) ||
+      !Number.isFinite(minLng) ||
+      !Number.isFinite(maxLng) ||
+      minLat < -90 ||
+      maxLat > 90 ||
+      minLng < -180 ||
+      maxLng > 180 ||
+      minLat >= maxLat ||
+      minLng >= maxLng
+    ) {
+      window.alert("Please enter valid service area details and coordinates.");
+      return;
+    }
+
+    const payload = {
+      name: serviceAreaForm.name.trim(),
+      city: serviceAreaForm.city.trim(),
+      state: serviceAreaForm.state.trim(),
+      country: "India",
+      min_latitude: minLat,
+      max_latitude: maxLat,
+      min_longitude: minLng,
+      max_longitude: maxLng,
+      active: serviceAreaForm.active,
+      updated_at: new Date().toISOString()
+    };
+
+    try {
+      setServiceAreaSaving(true);
+
+      const result = editingServiceAreaId
+        ? await supabase
+            .from("zyvora_service_areas")
+            .update(payload)
+            .eq("id", editingServiceAreaId)
+        : await supabase
+            .from("zyvora_service_areas")
+            .insert(payload);
+
+      if (result.error) throw result.error;
+
+      window.alert(
+        editingServiceAreaId
+          ? "Service area updated successfully."
+          : "Service area created successfully."
+      );
+
+      resetServiceAreaForm();
+      await loadServiceAreas();
+    } catch (error) {
+      window.alert("Service area save failed: " + error.message);
+    } finally {
+      setServiceAreaSaving(false);
+    }
+  }
+
+  async function toggleServiceAreaStatus(area) {
+    const { error } = await supabase
+      .from("zyvora_service_areas")
+      .update({
+        active: !area.active,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", area.id);
+
+    if (error) {
+      window.alert("Service area status update failed: " + error.message);
+      return;
+    }
+
+    await loadServiceAreas();
+  }
+
     async function loadFinancialReport() {
     try {
       setFinancialReportLoading(true);
