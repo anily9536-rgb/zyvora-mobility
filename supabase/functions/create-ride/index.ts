@@ -77,7 +77,13 @@ Deno.serve(async (req) => {
     const paymentMethod = String(body.payment_method || "cash");
     const pickupAddress = String(body.pickup_address || "").trim();
     const dropAddress = String(body.drop_address || "").trim();
+const promoCode = String(body.promo_code || "")
+  .trim()
+  .toUpperCase();
 
+if (promoCode.length > 40) {
+  return json({ error: "Invalid promo code" }, 400);
+}
     const rawStops = Array.isArray(body.stops) ? body.stops : [];
 
     if (![ "cash", "wallet" ].includes(paymentMethod)) {
@@ -274,25 +280,26 @@ Deno.serve(async (req) => {
         baseFare + distanceKm * perKmFare
       ).toFixed(2)
     );
-    // Verify wallet balance before accepting wallet payment
-    if (paymentMethod === "wallet") {
-      const { data: wallet, error: walletError } =
-        await adminClient
-          .from("customer_wallets")
-          .select("balance")
-          .eq("customer_id", userId)
-          .maybeSingle();
+    // Verify full fare only when no promo code is provided.
+// Promo redemption function checks discounted wallet fare.
+if (paymentMethod === "wallet" && !promoCode) {
+  const { data: wallet, error: walletError } =
+    await adminClient
+      .from("customer_wallets")
+      .select("balance")
+      .eq("customer_id", userId)
+      .maybeSingle();
 
-      if (walletError) {
-        return json({ error: "Wallet balance unavailable" }, 500);
-      }
+  if (walletError) {
+    return json({ error: "Wallet balance unavailable" }, 500);
+  }
 
-      if (!wallet || Number(wallet.balance) < estimatedFare) {
-        return json({
-          error: "Insufficient wallet balance. Please add money or select Cash."
-        }, 400);
-      }
-    }
+  if (!wallet || Number(wallet.balance) < estimatedFare) {
+    return json({
+      error: "Insufficient wallet balance. Please add money or select Cash."
+    }, 400);
+  }
+}
     // Generate secure 6-digit ride PIN
     const pinBytes = new Uint32Array(1);
     crypto.getRandomValues(pinBytes);
@@ -326,7 +333,9 @@ Deno.serve(async (req) => {
           drop_latitude: dropLat,
           drop_longitude: dropLng,
           stops: stops,
-          estimated_fare: estimatedFare,
+          estimated_fare: Number(ride.estimated_fare),
+discount_amount: discountAmount,
+promo_code: promoCode || null
           payment_method: paymentMethod,
           ride_pin_hash: ridePinHash,
           status: "requested"
@@ -337,7 +346,34 @@ Deno.serve(async (req) => {
     if (insertError) {
       throw insertError;
     }
+let discountAmount = 0;
 
+if (promoCode) {
+  const { data: promoResult, error: promoError } =
+    await adminClient.rpc("zyvora_redeem_promo", {
+      p_code: promoCode,
+      p_customer_id: userId,
+      p_ride_id: ride.id,
+      p_ride_type: rideType,
+      p_base_fare: estimatedFare,
+      p_payment_method: paymentMethod
+    });
+
+  if (promoError || !promoResult?.success) {
+    await adminClient
+      .from("rides")
+      .delete()
+      .eq("id", ride.id)
+      .eq("customer_id", userId);
+
+    return json({
+      error: promoError?.message || "Promo code could not be applied"
+    }, 400);
+  }
+
+  discountAmount = Number(promoResult.discount_amount);
+  ride.estimated_fare = Number(promoResult.final_fare);
+}
     // PIN is returned only to the authenticated booking customer
     return json({
       success: true,
