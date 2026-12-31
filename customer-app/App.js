@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
+import {
   Platform,
   View,
   Text,
@@ -12,7 +13,8 @@ import {
   Alert,
   ActivityIndicator,
   Linking,
-  RefreshControl
+  RefreshControl,
+  Share
 } from "react-native";
 import CaptainLiveMap from "./CaptainLiveMap";
 import { supabase } from "./supabase";
@@ -2527,6 +2529,34 @@ async function sendEmergencySOS(ride) {
 
               <Text style={{ color: "#526779", marginTop: 8 }}>
                 Share this code with friends.
+                          <TouchableOpacity
+                onPress={async () => {
+                  if (!myReferralCode) {
+                    Alert.alert("Referral Code", "Your referral code is not available yet.");
+                    return;
+                  }
+
+                  try {
+                    await Share.share({
+                      message:
+                        `Join me on ZYVORA! Use my referral code ${myReferralCode} when signing up. I get ₹50 and you get ₹25 after your first completed ride.`
+                    });
+                  } catch (error) {
+                    Alert.alert("Share Error", error.message || "Unable to share referral code.");
+                  }
+                }}
+                style={{
+                  marginTop: 12,
+                  padding: 14,
+                  borderRadius: 10,
+                  backgroundColor: "#16723B",
+                  alignItems: "center"
+                }}
+              >
+                <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+                  Share Referral Code
+                </Text>
+              </TouchableOpacity>
               </Text>
 
               <View style={{
