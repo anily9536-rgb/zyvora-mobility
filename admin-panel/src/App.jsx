@@ -19,7 +19,8 @@ const menuItems = [
   { id: "notifications", label: "Notifications", icon: "♧" },
 
     { id: "withdrawals", label: "Captain Withdrawals", icon: "₹" },
-  { id: "settings", label: "Settings", icon: "⚙" }
+{ id: "promos", label: "Promo Code Management", icon: "%" },
+{ id: "settings", label: "Settings", icon: "⚙" }
 ];
 
 const documentNames = {
@@ -152,6 +153,26 @@ export default function App() {
   const [withdrawalTransferRefs, setWithdrawalTransferRefs] = useState({});
   const [withdrawalAdminNotes, setWithdrawalAdminNotes] = useState({});
   const [updatingWithdrawal, setUpdatingWithdrawal] = useState(null);
+   // Promo Code Management
+  const [promoCodes, setPromoCodes] = useState([]);
+  const [promosLoading, setPromosLoading] = useState(false);
+  const [promosError, setPromosError] = useState("");
+  const [promoSaving, setPromoSaving] = useState(false);
+  const [editingPromoId, setEditingPromoId] = useState(null);
+  const [promoForm, setPromoForm] = useState({
+    code: "",
+    description: "",
+    discount_type: "percentage",
+    discount_value: "",
+    max_discount: "",
+    minimum_fare: "0",
+    max_uses: "",
+    per_user_limit: "1",
+    eligible_ride_type: "all",
+    starts_at: "",
+    expires_at: "",
+    is_active: true
+  });
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
