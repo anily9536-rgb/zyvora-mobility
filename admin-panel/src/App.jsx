@@ -222,6 +222,7 @@ function AdminApp() {
   const [fraudAlertFilter, setFraudAlertFilter] = useState("open");
   const [updatingFraudAlert, setUpdatingFraudAlert] = useState(null);
     const [fraudSeverityFilter, setFraudSeverityFilter] = useState("all");
+    const [fraudAlertSearch, setFraudAlertSearch] = useState("");
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
@@ -6108,6 +6109,15 @@ function AdminApp() {
                 <option value="low">Low</option>
               </select>
             </div>
+                        <div style={{ marginTop: 16 }}>
+              <label>Search Fraud Alerts</label>
+              <input
+                type="text"
+                value={fraudAlertSearch}
+                onChange={(e) => setFraudAlertSearch(e.target.value)}
+                placeholder="Name, mobile, alert ID, subject ID..."
+              />
+            </div>
             {fraudAlertsError && (
               <p style={{ color: "#dc2626" }}>{fraudAlertsError}</p>
             )}
@@ -6119,11 +6129,32 @@ function AdminApp() {
             )}
 
             <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
-                            {fraudAlerts
-                .filter((alert) =>
-                  fraudSeverityFilter === "all" ||
-                  alert.severity === fraudSeverityFilter
-                )
+                                          {fraudAlerts
+                .filter((alert) => {
+                  const matchesSeverity =
+                    fraudSeverityFilter === "all" ||
+                    alert.severity === fraudSeverityFilter;
+
+                  const search = fraudAlertSearch.trim().toLowerCase();
+
+                  const matchesSearch =
+                    !search ||
+                    [
+                      alert.id,
+                      alert.alert_type,
+                      alert.subject_id,
+                      alert.subject_name,
+                      alert.subject_phone,
+                      alert.ride_id,
+                      alert.description
+                    ]
+                      .filter(Boolean)
+                      .some((value) =>
+                        String(value).toLowerCase().includes(search)
+                      );
+
+                  return matchesSeverity && matchesSearch;
+                })
                 .map((alert) => (
                 <div
                   key={alert.id}
