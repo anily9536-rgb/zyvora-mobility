@@ -3662,7 +3662,63 @@ async function sendEmergencySOS(ride) {
     <CaptainLiveMap location={captainLocations[ride.id]} />
   </View>
 )}
+{["accepted", "arriving", "started"].includes(ride.status) && (
+  <View style={{ marginTop: 12 }}>
+    {rideShareLinks[ride.id] ? (
+      <>
+        <TouchableOpacity
+          onPress={() => Share.share({
+            message: `My ZYVORA live trip location: ${rideShareLinks[ride.id]}`
+          })}
+          style={{
+            backgroundColor: "#1D4ED8",
+            padding: 13,
+            borderRadius: 10,
+            alignItems: "center"
+          }}
+        >
+          <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+            SHARE LIVE TRIP AGAIN
+          </Text>
+        </TouchableOpacity>
 
+        <TouchableOpacity
+          onPress={() => stopLiveRideSharing(ride)}
+          style={{
+            backgroundColor: "#FDECEC",
+            padding: 13,
+            borderRadius: 10,
+            alignItems: "center",
+            marginTop: 8
+          }}
+        >
+          <Text style={{ color: "#B42318", fontWeight: "bold" }}>
+            STOP SHARING
+          </Text>
+        </TouchableOpacity>
+      </>
+    ) : (
+      <TouchableOpacity
+        onPress={() => shareLiveRide(ride)}
+        disabled={sharingRideId === ride.id}
+        style={{
+          backgroundColor: "#087F73",
+          padding: 14,
+          borderRadius: 10,
+          alignItems: "center"
+        }}
+      >
+        {sharingRideId === ride.id ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+            SHARE LIVE TRIP
+          </Text>
+        )}
+      </TouchableOpacity>
+    )}
+  </View>
+)}
               {ride.estimated_fare != null && (
                 <Text style={styles.fare}>
                   Estimated Fare: ₹{Number(ride.estimated_fare).toFixed(2)}
