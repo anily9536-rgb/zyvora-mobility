@@ -6047,6 +6047,19 @@ function AdminApp() {
                   <p><strong>Subject ID:</strong> {alert.subject_id || "—"}</p>
                   <p><strong>Ride ID:</strong> {alert.ride_id || "—"}</p>
                   <p><strong>Description:</strong> {alert.description || "—"}</p>
+                                    <div style={{ marginTop: 10 }}>
+                    <strong>Evidence:</strong>
+                    <pre style={{
+                      whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                      background: "#f8fafc",
+                      padding: 10,
+                      borderRadius: 8,
+                      fontSize: 12
+                    }}>
+                      {JSON.stringify(alert.evidence || {}, null, 2)}
+                    </pre>
+                  </div>
                   <p><strong>Created:</strong> {new Date(alert.created_at).toLocaleString("en-IN")}</p>
                   <p><strong>Status:</strong> {alert.status}</p>
 
