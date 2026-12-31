@@ -221,6 +221,7 @@ function AdminApp() {
   const [fraudAlertsError, setFraudAlertsError] = useState("");
   const [fraudAlertFilter, setFraudAlertFilter] = useState("open");
   const [updatingFraudAlert, setUpdatingFraudAlert] = useState(null);
+    const [fraudSeverityFilter, setFraudSeverityFilter] = useState("all");
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
@@ -6094,7 +6095,19 @@ function AdminApp() {
                 <option value="all">All Alerts</option>
               </select>
             </div>
-
+            <div style={{ marginTop: 16 }}>
+              <label>Alert Severity</label>
+              <select
+                value={fraudSeverityFilter}
+                onChange={(e) => setFraudSeverityFilter(e.target.value)}
+              >
+                <option value="all">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
             {fraudAlertsError && (
               <p style={{ color: "#dc2626" }}>{fraudAlertsError}</p>
             )}
@@ -6106,7 +6119,12 @@ function AdminApp() {
             )}
 
             <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
-              {fraudAlerts.map((alert) => (
+                            {fraudAlerts
+                .filter((alert) =>
+                  fraudSeverityFilter === "all" ||
+                  alert.severity === fraudSeverityFilter
+                )
+                .map((alert) => (
                 <div
                   key={alert.id}
                   style={{
