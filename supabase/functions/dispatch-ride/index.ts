@@ -324,11 +324,29 @@ Deno.serve(async (req) => {
     });
 
   } catch (error) {
-    return json({
-      error:
-        error instanceof Error
-          ? error.message
-          : "Automatic dispatch failed"
-    }, 500);
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : "Automatic dispatch failed";
+
+    if (claimedRideId) {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+      if (supabaseUrl && serviceKey) {
+        const adminClient = createClient(supabaseUrl, serviceKey);
+
+        await adminClient
+          .from("zyvora_ride_dispatches")
+          .update({
+            status: "failed",
+            completed_at: new Date().toISOString(),
+            last_error: errorMessage
+          })
+          .eq("ride_id", claimedRideId);
+      }
+    }
+
+    return json({ error: errorMessage }, 500);
   }
 });
