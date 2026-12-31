@@ -280,46 +280,8 @@ if (promoCode.length > 40) {
         baseFare + distanceKm * perKmFare
       ).toFixed(2)
     );
-    // Verify full fare only when no promo code is provided.
-// Promo redemption function checks discounted wallet fare.
-if (paymentMethod === "wallet" && !promoCode) {
-  const { data: wallet, error: walletError } =
-    await adminClient
-      .from("customer_wallets")
-      .select("balance")
-      .eq("customer_id", userId)
-      .maybeSingle();
-
-  if (walletError) {
-    return json({ error: "Wallet balance unavailable" }, 500);
-  }
-
-  if (!wallet || Number(wallet.balance) < estimatedFare) {
-    return json({
-      error: "Insufficient wallet balance. Please add money or select Cash."
-    }, 400);
-  }
-}
-    // Generate secure 6-digit ride PIN
-    const pinBytes = new Uint32Array(1);
-    crypto.getRandomValues(pinBytes);
-
-    const ridePin = String(
-      pinBytes[0] % 1000000
-    ).padStart(6, "0");
-
-    // Store only SHA-256 hash in database
-    const pinDigest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(ridePin)
-    );
-
-    const ridePinHash = Array.from(
-      new Uint8Array(pinDigest)
-    )
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("");
-            // Create ride with PIN hash
+    
+    // Create ride with PIN hash
     let discountAmount = 0;
 
     const { data: ride, error: insertError } =
@@ -347,7 +309,34 @@ if (paymentMethod === "wallet" && !promoCode) {
       throw insertError;
     }
 
-    if (promoCode) {
+    // Wallet booking: reserve the final fare atomically.
+    // Promo redemption and wallet debit happen in one DB transaction.
+    if (paymentMethod === "wallet") {
+      const { data: walletResult, error: walletError } =
+        await adminClient.rpc("zyvora_reserve_wallet_ride", {
+          p_ride_id: ride.id,
+          p_promo_code: promoCode || null
+        });
+
+      if (walletError || !walletResult?.success) {
+        await adminClient
+          .from("rides")
+          .delete()
+          .eq("id", ride.id)
+          .eq("customer_id", userId);
+
+        return json({
+          error: walletError?.message ||
+            "Insufficient wallet balance or wallet booking failed"
+        }, 400);
+      }
+
+      discountAmount = Number(walletResult.discount_amount || 0);
+      ride.estimated_fare = Number(walletResult.final_fare);
+    }
+
+    // Non-wallet promo redemption
+    else if (promoCode) {
       const { data: promoResult, error: promoError } =
         await adminClient.rpc("zyvora_redeem_promo", {
           p_code: promoCode,
@@ -366,14 +355,14 @@ if (paymentMethod === "wallet" && !promoCode) {
           .eq("customer_id", userId);
 
         return json({
-          error: promoError?.message || "Promo code could not be applied"
+          error: promoError?.message ||
+            "Promo code could not be applied"
         }, 400);
       }
 
       discountAmount = Number(promoResult.discount_amount);
       ride.estimated_fare = Number(promoResult.final_fare);
     }
-
     // PIN is returned only to the authenticated booking customer
     return json({
       success: true,
