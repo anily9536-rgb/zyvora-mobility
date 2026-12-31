@@ -2668,6 +2668,17 @@ export default function App() {
                 <p><strong>Captain Phone:</strong> {selectedRide.captain?.phone || "—"}</p>
                 <p><strong>Pickup:</strong> {selectedRide.pickup_address}</p>
                 <p><strong>Drop:</strong> {selectedRide.drop_address}</p>
+                                {Array.isArray(selectedRide.stops) &&
+                  selectedRide.stops.length > 0 && (
+                    <div>
+                      <p><strong>Intermediate Stops:</strong></p>
+                      {selectedRide.stops.map((stop, index) => (
+                        <p key={`admin-stop-${index}`}>
+                          {index + 1}. {stop.address}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                 <p><strong>Estimated Fare:</strong> {money(selectedRide.estimated_fare)}</p>
                 <p><strong>Final Fare:</strong> {money(selectedRide.final_fare)}</p>
                 <p><strong>Requested:</strong> {dateTime(selectedRide.requested_at)}</p>
