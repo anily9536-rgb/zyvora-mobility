@@ -140,12 +140,27 @@ if (promoCode.length > 40) {
       return json({ error: "Invalid stop details" }, 400);
     }
 
-    // Ahmedabad service area validation
-    const validLocation = (lat: number, lng: number) =>
-      lat >= 22.75 &&
-      lat <= 23.35 &&
-      lng >= 72.25 &&
-      lng <= 72.95;
+        // Dynamic service area validation from database
+    const { data: serviceAreas, error: serviceAreaError } =
+      await adminClient
+        .from("zyvora_service_areas")
+        .select(
+          "name, min_latitude, max_latitude, min_longitude, max_longitude"
+        )
+        .eq("active", true);
+
+    if (serviceAreaError) {
+      console.error("Service area lookup error:", serviceAreaError);
+      return json({
+        error: "Service area information unavailable. Please try again."
+      }, 500);
+    }
+
+    if (!serviceAreas || serviceAreas.length === 0) {
+      return json({
+        error: "Currently no active service area is available."
+      }, 400);
+    }
 
     const allPoints = [
       { latitude: pickupLat, longitude: pickupLng },
@@ -156,16 +171,19 @@ if (promoCode.length > 40) {
       { latitude: dropLat, longitude: dropLng }
     ];
 
-    if (
-      allPoints.some((point) =>
-        !validLocation(point.latitude, point.longitude)
-      )
-    ) {
+    const validLocation = (point: any) =>
+      serviceAreas.some((area: any) =>
+        point.latitude >= area.min_latitude &&
+        point.latitude <= area.max_latitude &&
+        point.longitude >= area.min_longitude &&
+        point.longitude <= area.max_longitude
+      );
+
+    if (allPoints.some((point) => !validLocation(point))) {
       return json({
-        error: "Pickup, stops aur drop Ahmedabad service area mein hone chahiye."
+        error: "Pickup, stops aur drop ZYVORA ke active service areas mein hone chahiye."
       }, 400);
     }
-
     for (let i = 1; i < allPoints.length; i++) {
       if (
         Math.abs(allPoints[i - 1].latitude - allPoints[i].latitude) < 0.000001 &&
