@@ -1078,6 +1078,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
               </Text>
             </View>
           ))}
+                    </View>
                     <View style={styles.card}>
           <Text style={styles.cardLabel}>
             ZYVORA CAPTAIN INCENTIVES
@@ -1198,7 +1199,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
             Gross ride fare before platform commission.
           </Text>
         </View>
-        </View>
+        
                     <View style={styles.card}>
           <Text style={styles.cardLabel}>MY WALLET</Text>
 
