@@ -381,6 +381,33 @@ if (promoCode.length > 40) {
       discountAmount = Number(promoResult.discount_amount);
       ride.estimated_fare = Number(promoResult.final_fare);
     }
+        // Automatically notify nearby eligible captains.
+    // Dispatch failure must not cancel a successfully booked ride.
+    try {
+      const dispatchResponse = await fetch(
+        `${supabaseUrl}/functions/v1/dispatch-ride`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: authHeader,
+            apikey: anonKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ride_id: ride.id
+          })
+        }
+      );
+
+      if (!dispatchResponse.ok) {
+        console.error(
+          "Captain dispatch failed:",
+          await dispatchResponse.text()
+        );
+      }
+    } catch (dispatchError) {
+      console.error("Captain dispatch error:", dispatchError);
+    }
     // PIN is returned only to the authenticated booking customer
     return json({
       success: true,
