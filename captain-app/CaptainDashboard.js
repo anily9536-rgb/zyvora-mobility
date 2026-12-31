@@ -280,6 +280,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
       if (transactionError) throw transactionError;
       setWalletTransactions(transactionData || []);
       await loadCaptainIncentives();
+      await loadCaptainAttendance();
       const { data: notificationData, error: notificationError } =
         await supabase
           .from("captain_notifications")
