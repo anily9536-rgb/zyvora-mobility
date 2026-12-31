@@ -223,6 +223,8 @@ function AdminApp() {
   const [updatingFraudAlert, setUpdatingFraudAlert] = useState(null);
     const [fraudSeverityFilter, setFraudSeverityFilter] = useState("all");
     const [fraudAlertSearch, setFraudAlertSearch] = useState("");
+    const [fraudDateFrom, setFraudDateFrom] = useState("");
+  const [fraudDateTo, setFraudDateTo] = useState("");
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
@@ -6118,6 +6120,40 @@ function AdminApp() {
                 placeholder="Name, mobile, alert ID, subject ID..."
               />
             </div>
+                        <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 12,
+              marginTop: 16
+            }}>
+              <div>
+                <label>From Date</label>
+                <input
+                  type="date"
+                  value={fraudDateFrom}
+                  onChange={(e) => setFraudDateFrom(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label>To Date</label>
+                <input
+                  type="date"
+                  value={fraudDateTo}
+                  onChange={(e) => setFraudDateTo(e.target.value)}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setFraudDateFrom("");
+                  setFraudDateTo("");
+                }}
+              >
+                Clear Dates
+              </button>
+            </div>
             {fraudAlertsError && (
               <p style={{ color: "#dc2626" }}>{fraudAlertsError}</p>
             )}
@@ -6130,7 +6166,7 @@ function AdminApp() {
 
             <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
                                           {fraudAlerts
-                .filter((alert) => {
+                                .filter((alert) => {
                   const matchesSeverity =
                     fraudSeverityFilter === "all" ||
                     alert.severity === fraudSeverityFilter;
@@ -6153,7 +6189,22 @@ function AdminApp() {
                         String(value).toLowerCase().includes(search)
                       );
 
-                  return matchesSeverity && matchesSearch;
+                  const alertDate = alert.created_at
+                    ? new Date(alert.created_at).toISOString().slice(0, 10)
+                    : "";
+
+                  const matchesFromDate =
+                    !fraudDateFrom || alertDate >= fraudDateFrom;
+
+                  const matchesToDate =
+                    !fraudDateTo || alertDate <= fraudDateTo;
+
+                  return (
+                    matchesSeverity &&
+                    matchesSearch &&
+                    matchesFromDate &&
+                    matchesToDate
+                  );
                 })
                 .map((alert) => (
                 <div
