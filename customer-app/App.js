@@ -1,7 +1,6 @@
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
-import {
   Platform,
   View,
   Text,
