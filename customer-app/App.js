@@ -3192,6 +3192,50 @@ async function sendEmergencySOS(ride) {
             </Text>
           </View>
         )}
+          <View style={{
+  marginTop: 10,
+  marginBottom: 12,
+  padding: 14,
+  borderRadius: 12,
+  backgroundColor: "#F1F5FA"
+}}>
+  <Text style={{
+    color: "#173F68",
+    fontSize: 16,
+    fontWeight: "bold",
+    marginBottom: 8
+  }}>
+    Have a Promo Code?
+  </Text>
+
+  <TextInput
+    value={promoCode}
+    onChangeText={(value) =>
+      setPromoCode(value.toUpperCase().replace(/\s/g, ""))
+    }
+    placeholder="Enter promo code"
+    autoCapitalize="characters"
+    autoCorrect={false}
+    maxLength={40}
+    style={{
+      backgroundColor: "#FFFFFF",
+      borderWidth: 1,
+      borderColor: "#C8D4E0",
+      borderRadius: 9,
+      padding: 13,
+      color: "#173F68",
+      fontWeight: "bold"
+    }}
+  />
+
+  <Text style={{
+    color: "#526779",
+    fontSize: 12,
+    marginTop: 6
+  }}>
+    Valid promo code ka discount booking ke waqt apply hoga.
+  </Text>
+</View>
         <View style={{
           marginTop: 10,
           marginBottom: 14,
