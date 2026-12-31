@@ -6173,6 +6173,14 @@ function AdminApp() {
               >
                 {fraudAlertsLoading ? "Loading..." : "Refresh"}
               </button>
+                            <button
+                type="button"
+                className="outline-button"
+                onClick={exportFraudAlertsCSV}
+                disabled={fraudAlertsLoading || fraudAlerts.length === 0}
+              >
+                Export CSV
+              </button>
             </div>
 
             <div style={{ marginTop: 16 }}>
