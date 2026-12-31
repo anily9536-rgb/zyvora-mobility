@@ -5694,7 +5694,49 @@ function AdminApp() {
                 {attendanceError}
               </p>
             )}
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              gap: 12,
+              margin: "18px 0"
+            }}>
+              <input
+                type="date"
+                value={attendanceDateFilter}
+                onChange={(e) => setAttendanceDateFilter(e.target.value)}
+                style={{ padding: 12, borderRadius: 8, border: "1px solid #cbd5e1" }}
+              />
 
+              <select
+                value={attendanceStatusFilter}
+                onChange={(e) => setAttendanceStatusFilter(e.target.value)}
+                style={{ padding: 12, borderRadius: 8, border: "1px solid #cbd5e1" }}
+              >
+                <option value="all">All Status</option>
+                <option value="checked_in">Checked In</option>
+                <option value="checked_out">Checked Out</option>
+              </select>
+
+              <input
+                type="text"
+                placeholder="Search captain name, mobile or ID"
+                value={attendanceSearch}
+                onChange={(e) => setAttendanceSearch(e.target.value)}
+                style={{ padding: 12, borderRadius: 8, border: "1px solid #cbd5e1" }}
+              />
+
+              <button
+                type="button"
+                className="outline-button"
+                onClick={() => {
+                  setAttendanceDateFilter("");
+                  setAttendanceStatusFilter("all");
+                  setAttendanceSearch("");
+                }}
+              >
+                Clear Filters
+              </button>
+            </div>
             <div style={{
               display: "flex",
               gap: 12,
