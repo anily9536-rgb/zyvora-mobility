@@ -4957,7 +4957,8 @@ export default function App() {
           "payments",
           "support",
           "withdrawals",
-                    "notifications",
+          "promos",
+          "notifications",
           "settings"
         ].includes(active) && (
           <section className="content-card page-placeholder">
