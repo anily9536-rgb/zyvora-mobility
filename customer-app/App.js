@@ -1787,114 +1787,7 @@ async function cancelRide(rideId) {
         return;
       }
 
-      showAppMessage(
-        "Ride Cancelled",
-        "Aapki ride successfully cancel ho gayi hai."
-      );
-
-      await loadRides(true);
-    } catch (error) {
-      showAppMessage(
-        "Cancellation Error",
-        error.message || "Ride cancel nahi hui."
-      );
-    } finally {
-      setCancellingRideId(null);
-    }
-  };
-
-  if (Platform.OS === "web") {
-    const confirmed = window.confirm(
-      "Kya aap sach mein ye ride cancel karna chahte hain?"
-    );
-
-    if (confirmed) {
-      await proceedWithCancellation();
-    }
-
-    return;
-  }
-
-  Alert.alert(
-    "Cancel Ride",
-    "Kya aap sach mein ye ride cancel karna chahte hain?",
-    [
-      {
-        text: "No",
-        style: "cancel"
-      },
-      {
-        text: "Yes, Cancel Ride",
-        style: "destructive",
-        onPress: proceedWithCancellation
-      }
-    ]
-  );
-}
-
-async function openReviewForm(ride) {
-  try {
-    const { data, error } = await supabase
-      .from("reviews")
-      .select("id")
-      .eq("ride_id", ride.id)
-      .eq("customer_id", session.user.id)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    if (data) {
-      setRatedRideIds((prev) => [...new Set([...prev, ride.id])]);
-      Alert.alert("Already Rated", "Aap is ride ko pehle hi rate kar chuke hain.");
-      return;
-    }
-
-    setReviewRating(5);
-    setReviewComment("");
-    setReviewingRideId(ride.id);
-  } catch (error) {
-    Alert.alert("Review Error", error.message);
-  }
-}
-
-async function submitRideReview(rideId) {
-  if (reviewSubmitting) return;
-
-  setReviewSubmitting(true);
-
-  try {
-    const { data, error } = await supabase.rpc(
-      "customer_submit_ride_review",
-      {
-        p_ride_id: rideId,
-        p_rating: reviewRating,
-        p_comment: reviewComment.trim() || null
-      }
-    );
-
-    if (error) throw error;
-
-    if (data !== true) {
-      Alert.alert("Already Rated", "Is ride ki rating pehle submit ho chuki hai.");
-      setReviewingRideId(null);
-      return;
-    }
-
-    setRatedRideIds((prev) => [...prev, rideId]);
-    setReviewingRideId(null);
-    setReviewComment("");
-
-    Alert.alert("Thank You!", "Aapki rating successfully submit ho gayi.");
-  } catch (error) {
-    Alert.alert("Rating Failed", error.message || "Rating submit nahi hui.");
-  } finally {
-    setReviewSubmitting(false);
-  }
-}
-
-
-
-
+    
 async function bookRide() {
   if (busy) return;
 
@@ -1910,6 +1803,31 @@ async function bookRide() {
     showAppMessage(
       "Invalid Locations",
       "Pickup aur drop alag hone chahiye."
+    );
+    return;
+  }
+
+  if (stops.length > 3) {
+    showAppMessage("Stop Limit", "Maximum 3 stops add kar sakte hain.");
+    return;
+  }
+
+  if (stops.some((stop) => !String(stop.address || "").trim())) {
+    showAppMessage("Stop Required", "Har added stop ki location select karo.");
+    return;
+  }
+
+  if (
+    stops.some((stop) =>
+      !isValidCoordinates({
+        latitude: stop.latitude,
+        longitude: stop.longitude
+      })
+    )
+  ) {
+    showAppMessage(
+      "Stop Location Error",
+      "Har stop ki valid location select karke dobara fare calculate karo."
     );
     return;
   }
@@ -1945,6 +1863,12 @@ async function bookRide() {
       throw new Error("Please login again.");
     }
 
+    const bookingStops = stops.map((stop) => ({
+      address: String(stop.address).trim(),
+      latitude: Number(stop.latitude),
+      longitude: Number(stop.longitude)
+    }));
+
     const { data, error } = await supabase.functions.invoke(
       "create-ride",
       {
@@ -1955,7 +1879,8 @@ async function bookRide() {
           pickup_latitude: Number(pickupCoordinates.latitude),
           pickup_longitude: Number(pickupCoordinates.longitude),
           drop_latitude: Number(destinationCoordinates.latitude),
-                    drop_longitude: Number(destinationCoordinates.longitude),
+          drop_longitude: Number(destinationCoordinates.longitude),
+          stops: bookingStops,
           payment_method: paymentMethod
         }
       }
@@ -1977,7 +1902,8 @@ async function bookRide() {
       "Booking Requested",
       "Aapki " + selectedRide +
       " ride request submit ho gayi hai.\n\n" +
-      "Estimated Fare: ₹" +
+      "Stops: " + bookingStops.length +
+      "\nEstimated Fare: ₹" +
       Number(data.estimated_fare).toFixed(2) +
       "\n\nYOUR RIDE PIN: " + data.ride_pin +
       "\n\nYe 6-digit PIN captain ko ride start karne se pehle batayein. " +
@@ -1988,6 +1914,9 @@ async function bookRide() {
     setPickupCoordinates(null);
     setDestination("");
     setDestinationCoordinates(null);
+    setStops([]);
+    setStopSuggestions([]);
+    setActiveStopIndex(null);
     setEstimatedFare(null);
     setRouteDistanceKm(null);
 
@@ -1995,19 +1924,27 @@ async function bookRide() {
 
   } catch (error) {
     showAppMessage(
-      
-async function bookRide() {
-  if (busy) return;
-
-  if (!pickup.trim() || !destination.trim()) {
-    showAppMessage("Locations Required", "Pickup aur drop location bharo.");
-    return;
+      "Booking Error",
+      error.message || "Ride request nahi hui."
+    );
+  } finally {
+    setBusy(false);
   }
+}
 
-  if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
-    showAppMessage("Invalid Locations", "Pickup aur drop alag hone chahiye.");
-    return;
-  }
+
+  
+
+
+    
+
+    
+
+    
+
+    
+
+    
 
   if (stops.length > 3) {
     showAppMessage("Stop Limit", "Maximum 3 stops add kar sakte hain.");
