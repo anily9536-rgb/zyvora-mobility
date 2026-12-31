@@ -2251,7 +2251,7 @@ async function sendEmergencySOS(ride) {
               : "Join ZYVORA and start your journey."}
           </Text>
 
-          {mode === "signup" && (
+                    {mode === "signup" && (
             <>
               <Text style={styles.label}>FULL NAME</Text>
               <TextInput
@@ -2270,8 +2270,7 @@ async function sendEmergencySOS(ride) {
                 maxLength={10}
                 placeholder="10-digit mobile number"
               />
-            </>
-          )}
+
               <Text style={styles.label}>REFERRAL CODE (OPTIONAL)</Text>
               <TextInput
                 style={styles.input}
@@ -2283,6 +2282,11 @@ async function sendEmergencySOS(ride) {
                 maxLength={10}
                 placeholder="Enter friend's referral code"
               />
+            </>
+          )}
+
+              
+              
           <Text style={styles.label}>EMAIL</Text>
           <TextInput
             style={styles.input}
