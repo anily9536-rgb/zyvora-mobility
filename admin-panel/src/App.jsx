@@ -2496,6 +2496,96 @@ function AdminApp() {
       setUpdatingFraudAlert(null);
     }
   }
+    function exportFraudAlertsCSV() {
+    const search = fraudAlertSearch.trim().toLowerCase();
+
+    const filteredAlerts = fraudAlerts.filter((alert) => {
+      const matchesSeverity =
+        fraudSeverityFilter === "all" ||
+        alert.severity === fraudSeverityFilter;
+
+      const matchesSearch =
+        !search ||
+        [
+          alert.id,
+          alert.alert_type,
+          alert.subject_id,
+          alert.subject_name,
+          alert.subject_phone,
+          alert.ride_id,
+          alert.description
+        ]
+          .filter(Boolean)
+          .some((value) =>
+            String(value).toLowerCase().includes(search)
+          );
+
+      const alertDate = alert.created_at
+        ? new Date(alert.created_at).toISOString().slice(0, 10)
+        : "";
+
+      return (
+        matchesSeverity &&
+        matchesSearch &&
+        (!fraudDateFrom || alertDate >= fraudDateFrom) &&
+        (!fraudDateTo || alertDate <= fraudDateTo)
+      );
+    });
+
+    if (filteredAlerts.length === 0) {
+      window.alert("No fraud alerts available to export.");
+      return;
+    }
+
+    const headers = [
+      "Alert ID",
+      "Alert Type",
+      "Severity",
+      "Status",
+      "Subject Type",
+      "Subject ID",
+      "Name",
+      "Mobile",
+      "Ride ID",
+      "Description",
+      "Created At"
+    ];
+
+    const escapeCSV = (value) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const rows = filteredAlerts.map((alert) => [
+      alert.id,
+      alert.alert_type,
+      alert.severity,
+      alert.status,
+      alert.subject_type,
+      alert.subject_id,
+      alert.subject_name,
+      alert.subject_phone,
+      alert.ride_id,
+      alert.description,
+      alert.created_at
+    ]);
+
+    const csv = [
+      headers.map(escapeCSV).join(","),
+      ...rows.map((row) => row.map(escapeCSV).join(","))
+    ].join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "zyvora-fraud-alerts.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
   // Service Area Management Functions
   async function loadServiceAreas() {
     setServiceAreasLoading(true);
