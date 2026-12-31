@@ -227,6 +227,46 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
       clearInterval(interval);
     };
   }, [session?.user?.id]);
+    // ZYVORA Referral Rewards
+  const [showReferral, setShowReferral] = useState(false);
+  const [myReferralCode, setMyReferralCode] = useState("");
+  const [referralRewards, setReferralRewards] = useState([]);
+  const [referralLoading, setReferralLoading] = useState(false);
+  const [referralError, setReferralError] = useState("");
+
+  async function loadReferralDetails() {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    setReferralLoading(true);
+    setReferralError("");
+
+    try {
+      const [profileResult, rewardsResult] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("referral_code")
+          .eq("id", userId)
+          .maybeSingle(),
+
+        supabase
+          .from("zyvora_referral_rewards")
+          .select("id, amount, reward_type, created_at, referred_customer_id")
+          .eq("recipient_id", userId)
+          .order("created_at", { ascending: false })
+      ]);
+
+      if (profileResult.error) throw profileResult.error;
+      if (rewardsResult.error) throw rewardsResult.error;
+
+      setMyReferralCode(profileResult.data?.referral_code || "");
+      setReferralRewards(rewardsResult.data || []);
+    } catch (error) {
+      setReferralError(error.message || "Referral details load nahi hue.");
+    } finally {
+      setReferralLoading(false);
+    }
+  }
   // ZYVORA Customer Wallet
   const [showWallet, setShowWallet] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
@@ -2428,6 +2468,150 @@ async function sendEmergencySOS(ride) {
                 </Text>
               </TouchableOpacity>
             ))
+          )}
+        </View>
+      )}
+      {/* ZYVORA MY REFERRALS */}
+      <TouchableOpacity
+        onPress={() => {
+          setShowReferral(!showReferral);
+          if (!showReferral) loadReferralDetails();
+        }}
+        style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 17,
+          borderRadius: 14,
+          backgroundColor: "#173F68",
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}
+      >
+        <View>
+          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
+            🎁 My Referral & Rewards
+          </Text>
+          <Text style={{ color: "#C7D5E5", marginTop: 5 }}>
+            Invite friends and earn rewards
+          </Text>
+        </View>
+        <Text style={{ color: "#FFFFFF", fontSize: 22 }}>₹</Text>
+      </TouchableOpacity>
+
+      {showReferral && (
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 16,
+          borderRadius: 14,
+          backgroundColor: "#FFFFFF"
+        }}>
+          {referralLoading ? (
+            <ActivityIndicator color="#173F68" />
+          ) : (
+            <>
+              <Text style={{ color: "#173F68", fontSize: 13, fontWeight: "bold" }}>
+                YOUR REFERRAL CODE
+              </Text>
+
+              <Text style={{
+                color: "#173F68",
+                fontSize: 26,
+                fontWeight: "900",
+                marginTop: 8
+              }}>
+                {myReferralCode || "Not available"}
+              </Text>
+
+              <Text style={{ color: "#526779", marginTop: 8 }}>
+                Share this code with friends.
+              </Text>
+
+              <View style={{
+                backgroundColor: "#EAF7EF",
+                padding: 13,
+                borderRadius: 10,
+                marginTop: 14
+              }}>
+                <Text style={{ color: "#16723B", fontWeight: "bold" }}>
+                  Invite a friend: ₹50 reward
+                </Text>
+                <Text style={{ color: "#315B43", marginTop: 5 }}>
+                  New customer: ₹25 reward
+                </Text>
+                <Text style={{ color: "#315B43", marginTop: 5, fontSize: 12 }}>
+                  Rewards are credited after your friend's first completed ride.
+                </Text>
+              </View>
+
+              <Text style={{
+                color: "#173F68",
+                fontSize: 16,
+                fontWeight: "bold",
+                marginTop: 20
+              }}>
+                Your Earned Rewards: ₹
+                {referralRewards.reduce(
+                  (total, item) => total + Number(item.amount || 0), 0
+                ).toFixed(2)}
+              </Text>
+
+              <Text style={{
+                color: "#173F68",
+                fontWeight: "bold",
+                marginTop: 18,
+                marginBottom: 8
+              }}>
+                REWARD HISTORY
+              </Text>
+
+              {referralRewards.length === 0 ? (
+                <Text style={{ color: "#8793A1" }}>
+                  No rewards yet. Invite friends to start earning!
+                </Text>
+              ) : (
+                referralRewards.map((item) => (
+                  <View
+                    key={item.id}
+                    style={{
+                      paddingVertical: 11,
+                      borderBottomWidth: 1,
+                      borderBottomColor: "#E9EDF2"
+                    }}
+                  >
+                    <Text style={{ color: "#173F68", fontWeight: "bold" }}>
+                      ₹{Number(item.amount).toFixed(2)} • {item.reward_type}
+                    </Text>
+                    <Text style={{ color: "#8793A1", fontSize: 11, marginTop: 4 }}>
+                      {new Date(item.created_at).toLocaleString()}
+                    </Text>
+                  </View>
+                ))
+              )}
+
+              {!!referralError && (
+                <Text style={{ color: "#D32F2F", marginTop: 10 }}>
+                  {referralError}
+                </Text>
+              )}
+
+              <TouchableOpacity
+                onPress={loadReferralDetails}
+                disabled={referralLoading}
+                style={{
+                  marginTop: 14,
+                  padding: 12,
+                  borderRadius: 9,
+                  backgroundColor: "#EAF3FF",
+                  alignItems: "center"
+                }}
+              >
+                <Text style={{ color: "#173F68", fontWeight: "bold" }}>
+                  ↻ Refresh Rewards
+                </Text>
+              </TouchableOpacity>
+            </>
           )}
         </View>
       )}
