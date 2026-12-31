@@ -5740,6 +5740,7 @@ function AdminApp() {
           "promos",
           "notifications",
       "service-areas",
+                "attendance",
           "settings"
         ].includes(active) && (
           <section className="content-card page-placeholder">
