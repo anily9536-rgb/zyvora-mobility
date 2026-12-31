@@ -6,7 +6,7 @@ import {
 } from "react-native";
 import { supabase } from "./supabase";
 import * as Location from "expo-location";
-export default function CaptainDashboard({ session, onLogout }) {
+export default function CaptainDashboard({ session, onLogout, notificationRideId }) {
   const [profile, setProfile] = useState(null);
   const [accountProfile, setAccountProfile] = useState(null);
 const [editProfile, setEditProfile] = useState(false);
@@ -375,6 +375,18 @@ const [captainReviews, setCaptainReviews] = useState([]);
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+    // Refresh available rides when Captain opens a ride notification.
+  useEffect(() => {
+    if (!notificationRideId) return;
+
+    setShowNotifications(false);
+    loadDashboard();
+
+    Alert.alert(
+      "New ZYVORA Ride Request",
+      "A new ride request is available. Check the available rides list."
+    );
+  }, [notificationRideId, loadDashboard]);
     // Load Active Ride Customer Contact
   useEffect(() => {
     let cancelled = false;
