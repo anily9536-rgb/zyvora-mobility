@@ -319,7 +319,9 @@ if (paymentMethod === "wallet" && !promoCode) {
     )
       .map((byte) => byte.toString(16).padStart(2, "0"))
       .join("");
-        // Create ride with PIN hash
+            // Create ride with PIN hash
+    let discountAmount = 0;
+
     const { data: ride, error: insertError } =
       await adminClient
         .from("rides")
@@ -333,9 +335,7 @@ if (paymentMethod === "wallet" && !promoCode) {
           drop_latitude: dropLat,
           drop_longitude: dropLng,
           stops: stops,
-          estimated_fare: Number(ride.estimated_fare),
-discount_amount: discountAmount,
-promo_code: promoCode || null
+          estimated_fare: estimatedFare,
           payment_method: paymentMethod,
           ride_pin_hash: ridePinHash,
           status: "requested"
@@ -346,43 +346,44 @@ promo_code: promoCode || null
     if (insertError) {
       throw insertError;
     }
-let discountAmount = 0;
 
-if (promoCode) {
-  const { data: promoResult, error: promoError } =
-    await adminClient.rpc("zyvora_redeem_promo", {
-      p_code: promoCode,
-      p_customer_id: userId,
-      p_ride_id: ride.id,
-      p_ride_type: rideType,
-      p_base_fare: estimatedFare,
-      p_payment_method: paymentMethod
-    });
+    if (promoCode) {
+      const { data: promoResult, error: promoError } =
+        await adminClient.rpc("zyvora_redeem_promo", {
+          p_code: promoCode,
+          p_customer_id: userId,
+          p_ride_id: ride.id,
+          p_ride_type: rideType,
+          p_base_fare: estimatedFare,
+          p_payment_method: paymentMethod
+        });
 
-  if (promoError || !promoResult?.success) {
-    await adminClient
-      .from("rides")
-      .delete()
-      .eq("id", ride.id)
-      .eq("customer_id", userId);
+      if (promoError || !promoResult?.success) {
+        await adminClient
+          .from("rides")
+          .delete()
+          .eq("id", ride.id)
+          .eq("customer_id", userId);
 
-    return json({
-      error: promoError?.message || "Promo code could not be applied"
-    }, 400);
-  }
+        return json({
+          error: promoError?.message || "Promo code could not be applied"
+        }, 400);
+      }
 
-  discountAmount = Number(promoResult.discount_amount);
-  ride.estimated_fare = Number(promoResult.final_fare);
-}
+      discountAmount = Number(promoResult.discount_amount);
+      ride.estimated_fare = Number(promoResult.final_fare);
+    }
+
     // PIN is returned only to the authenticated booking customer
     return json({
       success: true,
       ride,
       ride_pin: ridePin,
       distance_km: Number(distanceKm.toFixed(2)),
-                  estimated_fare: estimatedFare
+      estimated_fare: Number(ride.estimated_fare),
+      discount_amount: discountAmount,
+      promo_code: promoCode || null
     });
-
   } catch (error) {
     return json({
       error: error instanceof Error
