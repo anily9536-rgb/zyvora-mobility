@@ -266,7 +266,24 @@ Deno.serve(async (req) => {
     const sent = tickets.filter(
       (ticket) => ticket.status === "ok"
     ).length;
+    // Save dispatch result for tracking and duplicate prevention.
+    const { error: updateDispatchError } = await adminClient
+      .from("zyvora_ride_dispatches")
+      .update({
+        status: sent > 0 ? "sent" : "failed",
+        completed_at: new Date().toISOString(),
+        selected_captain_ids: captainIds,
+        attempted_count: uniqueTokens.length,
+        sent_count: sent,
+        last_error: sent > 0
+          ? null
+          : "Expo did not accept any captain notification."
+      })
+      .eq("ride_id", ride.id);
 
+    if (updateDispatchError) {
+      console.error("Dispatch result save failed:", updateDispatchError);
+    }
     return json({
       success: true,
       ride_id: ride.id,
