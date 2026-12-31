@@ -957,6 +957,74 @@ const [captainReviews, setCaptainReviews] = useState([]);
         <Text style={styles.welcome}>Welcome, Captain!</Text>
 
         <View style={styles.card}>
+          <Text style={styles.cardLabel}>ZYVORA DAILY ATTENDANCE</Text>
+
+          {attendanceLoading ? (
+            <ActivityIndicator color="#12A58F" />
+          ) : (
+            <>
+              <Text style={{
+                color: attendance?.status === "checked_in"
+                  ? "#15803D"
+                  : attendance?.status === "checked_out"
+                    ? "#64748B"
+                    : "#D97706",
+                fontSize: 16,
+                fontWeight: "900",
+                marginTop: 8
+              }}>
+                {attendance?.status === "checked_in"
+                  ? "● CHECKED IN"
+                  : attendance?.status === "checked_out"
+                    ? "✓ CHECKED OUT"
+                    : "● NOT CHECKED IN"}
+              </Text>
+
+              {attendance?.check_in_at && (
+                <Text style={styles.muted}>
+                  Check-In: {new Date(attendance.check_in_at).toLocaleTimeString("en-IN")}
+                </Text>
+              )}
+
+              {attendance?.check_out_at && (
+                <Text style={styles.muted}>
+                  Check-Out: {new Date(attendance.check_out_at).toLocaleTimeString("en-IN")}
+                </Text>
+              )}
+
+              {!attendance ? (
+                <TouchableOpacity
+                  style={[styles.button, { marginTop: 14 }]}
+                  disabled={attendanceBusy}
+                  onPress={captainCheckIn}
+                >
+                  <Text style={styles.buttonText}>
+                    {attendanceBusy ? "PLEASE WAIT..." : "CHECK IN"}
+                  </Text>
+                </TouchableOpacity>
+              ) : attendance.status === "checked_in" ? (
+                <TouchableOpacity
+                  style={[styles.button, {
+                    marginTop: 14,
+                    backgroundColor: "#B45309"
+                  }]}
+                  disabled={attendanceBusy}
+                  onPress={captainCheckOut}
+                >
+                  <Text style={styles.buttonText}>
+                    {attendanceBusy ? "PLEASE WAIT..." : "CHECK OUT"}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={[styles.muted, { marginTop: 12 }]}>
+                  Today's attendance is complete.
+                </Text>
+              )}
+            </>
+          )}
+        </View>
+
+        <View style={styles.card}>
           <TouchableOpacity
             onPress={() => setShowNotifications(!showNotifications)}
             style={{
