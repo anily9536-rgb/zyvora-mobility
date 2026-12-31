@@ -292,7 +292,12 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, []);
-
+  // Load promo codes when admin opens Promo Management
+  useEffect(() => {
+    if (session && active === "promos") {
+      loadPromoCodes();
+    }
+  }, [session, active]);
   // Dashboard
   useEffect(() => {
     if (!session) return;
@@ -4539,7 +4544,313 @@ export default function App() {
             )}
           </section>
         )}
+        {active === "promos" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Promo Code Management</h2>
+                <p>Create, edit and manage customer discounts.</p>
+              </div>
+              <strong>{promoCodes.length} Promo Codes</strong>
+            </div>
 
+            {promosError && (
+              <div style={errorStyle}>{promosError}</div>
+            )}
+
+            <form onSubmit={savePromoCode}>
+              <h3>{editingPromoId ? "Edit Promo Code" : "Create New Promo Code"}</h3>
+
+              <div style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 14
+              }}>
+                <div>
+                  <label>Promo Code *</label>
+                  <input
+                    required
+                    maxLength={40}
+                    style={inputStyle}
+                    placeholder="WELCOME50"
+                    value={promoForm.code}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, code: e.target.value.toUpperCase().replace(/\s/g, "")
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Description</label>
+                  <input
+                    style={inputStyle}
+                    placeholder="Welcome offer"
+                    value={promoForm.description}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, description: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Discount Type *</label>
+                  <select
+                    style={inputStyle}
+                    value={promoForm.discount_type}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, discount_type: e.target.value
+                    }))}
+                  >
+                    <option value="percentage">Percentage (%)</option>
+                    <option value="fixed">Fixed Amount (₹)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label>Discount Value *</label>
+                  <input
+                    required
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    style={inputStyle}
+                    value={promoForm.discount_value}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, discount_value: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Maximum Discount (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    style={inputStyle}
+                    value={promoForm.max_discount}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, max_discount: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Minimum Fare (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    style={inputStyle}
+                    value={promoForm.minimum_fare}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, minimum_fare: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Maximum Total Uses</label>
+                  <input
+                    type="number"
+                    min="1"
+                    style={inputStyle}
+                    placeholder="Unlimited"
+                    value={promoForm.max_uses}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, max_uses: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Per Customer Limit</label>
+                  <input
+                    required
+                    type="number"
+                    min="1"
+                    style={inputStyle}
+                    value={promoForm.per_user_limit}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, per_user_limit: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Eligible Ride Type</label>
+                  <select
+                    style={inputStyle}
+                    value={promoForm.eligible_ride_type}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, eligible_ride_type: e.target.value
+                    }))}
+                  >
+                    <option value="all">All Rides</option>
+                    <option value="Bike">Bike</option>
+                    <option value="Auto">Auto</option>
+                    <option value="Cab">Cab</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label>Start Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    style={inputStyle}
+                    value={promoForm.starts_at}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, starts_at: e.target.value
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label>Expiry Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    style={inputStyle}
+                    value={promoForm.expires_at}
+                    onChange={(e) => setPromoForm(p => ({
+                      ...p, expires_at: e.target.value
+                    }))}
+                  />
+                </div>
+              </div>
+
+              <label style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                marginTop: 16
+              }}>
+                <input
+                  type="checkbox"
+                  checked={promoForm.is_active}
+                  onChange={(e) => setPromoForm(p => ({
+                    ...p, is_active: e.target.checked
+                  }))}
+                />
+                Activate this promo code
+              </label>
+
+              <div style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                marginTop: 18
+              }}>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={promoSaving}
+                >
+                  {promoSaving
+                    ? "Saving..."
+                    : editingPromoId
+                      ? "Update Promo Code"
+                      : "Create Promo Code"}
+                </button>
+
+                {editingPromoId && (
+                  <button
+                    type="button"
+                    className="outline-button"
+                    onClick={resetPromoForm}
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <hr style={{ margin: "28px 0", borderColor: "#e2e8f0" }} />
+
+            <h3>All Promo Codes</h3>
+
+            {promosLoading && <p>Loading promo codes...</p>}
+
+            {!promosLoading && promoCodes.length === 0 && (
+              <div className="empty-state">
+                <h3>No Promo Codes Yet</h3>
+                <p>Create your first customer discount above.</p>
+              </div>
+            )}
+
+            <div style={{
+              display: "grid",
+              gap: 14,
+              marginTop: 16
+            }}>
+              {promoCodes.map((promo) => (
+                <div
+                  key={promo.id}
+                  style={{
+                    border: "1px solid #dbe3ed",
+                    borderRadius: 12,
+                    padding: 16,
+                    background: "#ffffff"
+                  }}
+                >
+                  <div style={sectionTitleStyle}>
+                    <h3>{promo.code}</h3>
+                    <strong style={{
+                      color: promo.is_active ? "#15803d" : "#dc2626"
+                    }}>
+                      {promo.is_active ? "ACTIVE" : "INACTIVE"}
+                    </strong>
+                  </div>
+
+                  <p>{promo.description || "No description"}</p>
+                  <p>
+                    <strong>Discount:</strong>{" "}
+                    {promo.discount_type === "percentage"
+                      ? `${promo.discount_value}%`
+                      : money(promo.discount_value)}
+                  </p>
+                  <p><strong>Maximum Discount:</strong> {promo.max_discount == null ? "No limit" : money(promo.max_discount)}</p>
+                  <p><strong>Minimum Fare:</strong> {money(promo.minimum_fare)}</p>
+                  <p><strong>Uses:</strong> {promo.used_count} / {promo.max_uses ?? "Unlimited"}</p>
+                  <p><strong>Per Customer:</strong> {promo.per_user_limit}</p>
+                  <p><strong>Ride Type:</strong> {promo.eligible_ride_type}</p>
+                  <p><strong>Starts:</strong> {dateTime(promo.starts_at)}</p>
+                  <p><strong>Expires:</strong> {dateTime(promo.expires_at)}</p>
+
+                  <div style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 10,
+                    marginTop: 12
+                  }}>
+                    <button
+                      type="button"
+                      className="outline-button"
+                      onClick={() => editPromoCode(promo)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="outline-button"
+                      onClick={() => togglePromoStatus(promo)}
+                    >
+                      {promo.is_active ? "Deactivate" : "Activate"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="outline-button"
+                      onClick={() => deletePromoCode(promo)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
                 {active === "settings" && (
           <section className="content-card">
             <div className="section-title">
