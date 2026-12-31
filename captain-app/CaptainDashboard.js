@@ -30,7 +30,9 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [withdrawBusy, setWithdrawBusy] = useState(false);
     const [withdrawalHistory, setWithdrawalHistory] = useState([]);
  const [walletTransactions, setWalletTransactions] = useState([]);
-  
+    // Captain Incentive Progress
+  const [captainIncentives, setCaptainIncentives] = useState([]);
+  const [incentivesLoading, setIncentivesLoading] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -39,7 +41,64 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [showEmergencyAlertHistory, setShowEmergencyAlertHistory] = useState(false);
   const captainId = session?.user?.id;
 
-  
+    async function loadCaptainIncentives() {
+    if (!captainId) return;
+
+    setIncentivesLoading(true);
+
+    try {
+      const now = new Date().toISOString();
+
+      const { data: rules, error: rulesError } = await supabase
+        .from("zyvora_captain_incentive_rules")
+        .select("id, title, description, target_completed_rides, bonus_amount, starts_at, ends_at")
+        .eq("active", true)
+        .lte("starts_at", now)
+        .gte("ends_at", now)
+        .order("ends_at", { ascending: true });
+
+      if (rulesError) throw rulesError;
+
+      const { data: rewards, error: rewardsError } = await supabase
+        .from("zyvora_captain_incentive_rewards")
+        .select("rule_id, bonus_amount, created_at")
+        .eq("captain_id", captainId);
+
+      if (rewardsError) throw rewardsError;
+
+      const progress = await Promise.all(
+        (rules || []).map(async (rule) => {
+          const { count, error } = await supabase
+            .from("rides")
+            .select("id", { count: "exact", head: true })
+            .eq("captain_id", captainId)
+            .eq("status", "completed")
+            .gte("completed_at", rule.starts_at)
+            .lte("completed_at", rule.ends_at);
+
+          if (error) throw error;
+
+          const reward = (rewards || []).find(
+            item => item.rule_id === rule.id
+          );
+
+          return {
+            ...rule,
+            completed_rides: count || 0,
+            earned: Boolean(reward),
+            earned_amount: reward?.bonus_amount || 0
+          };
+        })
+      );
+
+      setCaptainIncentives(progress);
+    } catch (error) {
+      console.log("Captain incentive loading error:", error.message);
+      setCaptainIncentives([]);
+    } finally {
+      setIncentivesLoading(false);
+    }
+  }
   const loadDashboard = useCallback(async () => {
     if (!captainId) {
       setLoading(false);
@@ -118,7 +177,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
       if (transactionError) throw transactionError;
       setWalletTransactions(transactionData || []);
-
+      await loadCaptainIncentives();
       const { data: notificationData, error: notificationError } =
         await supabase
           .from("captain_notifications")
@@ -1019,6 +1078,89 @@ const [captainReviews, setCaptainReviews] = useState([]);
               </Text>
             </View>
           ))}
+                    <View style={styles.card}>
+          <Text style={styles.cardLabel}>
+            ZYVORA CAPTAIN INCENTIVES
+          </Text>
+
+          {incentivesLoading ? (
+            <ActivityIndicator color="#12A58F" />
+          ) : captainIncentives.length === 0 ? (
+            <Text style={styles.muted}>
+              No active incentives available right now.
+            </Text>
+          ) : (
+            captainIncentives.map((item) => {
+              const progress = Math.min(
+                100,
+                (item.completed_rides /
+                  item.target_completed_rides) * 100
+              );
+
+              return (
+                <View
+                  key={item.id}
+                  style={{
+                    backgroundColor: "#F3F6FA",
+                    padding: 14,
+                    borderRadius: 12,
+                    marginTop: 12
+                  }}
+                >
+                  <Text style={styles.vehicle}>
+                    {item.title}
+                  </Text>
+
+                  {item.description ? (
+                    <Text style={styles.muted}>
+                      {item.description}
+                    </Text>
+                  ) : null}
+
+                  <Text style={styles.cardLabel}>
+                    BONUS: ₹{Number(item.bonus_amount).toFixed(2)}
+                  </Text>
+
+                  <Text style={styles.muted}>
+                    Completed rides: {item.completed_rides} / {item.target_completed_rides}
+                  </Text>
+
+                  <View style={{
+                    height: 9,
+                    backgroundColor: "#DCE4EC",
+                    borderRadius: 10,
+                    overflow: "hidden",
+                    marginTop: 10
+                  }}>
+                    <View style={{
+                      height: 9,
+                      width: `${progress}%`,
+                      backgroundColor: "#12A58F",
+                      borderRadius: 10
+                    }} />
+                  </View>
+
+                  <Text style={{
+                    color: item.earned ? "#15803D" : "#526273",
+                    fontWeight: "700",
+                    marginTop: 10
+                  }}>
+                    {item.earned
+                      ? `BONUS EARNED: ₹${Number(item.earned_amount).toFixed(2)}`
+                      : `${Math.max(
+                          0,
+                          item.target_completed_rides - item.completed_rides
+                        )} more rides to earn bonus`}
+                  </Text>
+
+                  <Text style={styles.muted}>
+                    Valid till: {new Date(item.ends_at).toLocaleString("en-IN")}
+                  </Text>
+                </View>
+              );
+            })
+          )}
+        </View>
                     <View style={styles.card}>
           <Text style={styles.cardLabel}>YOUR EARNINGS</Text>
 
