@@ -2526,9 +2526,7 @@ async function sendEmergencySOS(ride) {
                 {myReferralCode || "Not available"}
               </Text>
 
-              <Text style={{ color: "#526779", marginTop: 8 }}>
-                Share this code with friends.
-                                        <Text style={{ color: "#526779", marginTop: 8 }}>
+                            <Text style={{ color: "#526779", marginTop: 8 }}>
                 Share this code with friends.
               </Text>
 
