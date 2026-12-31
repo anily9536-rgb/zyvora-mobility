@@ -5795,7 +5795,14 @@ function AdminApp() {
                 <p>Captain attendance records will appear here.</p>
               </div>
             )}
-
+            {!attendanceLoading &&
+              captainAttendance.length > 0 &&
+              filteredCaptainAttendance.length === 0 && (
+                <div className="empty-state">
+                  <h3>No Matching Records</h3>
+                  <p>Try changing the date, status, or search filter.</p>
+                </div>
+              )}
             <div style={{ display: "grid", gap: 14 }}>
               {filteredCaptainAttendance.map((item) => (
                 <div
