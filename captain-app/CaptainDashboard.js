@@ -142,19 +142,18 @@ const [captainReviews, setCaptainReviews] = useState([]);
         ? activeData[0] || null
         : activeData || null;
 
-      if (active?.id) {
-        const { data: rideStops, error: stopsError } =
-          await supabase
-            .from("rides")
-            .select("stops")
-            .eq("id", active.id)
-            .maybeSingle();
+            if (active?.id) {
+        const { data: stopRows, error: stopsError } =
+          await supabase.rpc("captain_get_ride_stops", {
+            p_ride_ids: [active.id]
+          });
 
         if (stopsError) throw stopsError;
 
         active = {
           ...active,
-          stops: rideStops?.stops || []
+          stops:
+            stopRows?.find((row) => row.ride_id === active.id)?.stops || []
         };
       }
 
