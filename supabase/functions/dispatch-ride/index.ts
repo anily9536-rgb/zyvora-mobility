@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
       pickupLng < -180 ||
       pickupLng > 180
     ) {
-      await adminClient
+            const { error: invalidCoordinatesUpdateError } = await adminClient
         .from("zyvora_ride_dispatches")
         .update({
           status: "failed",
@@ -153,6 +153,10 @@ Deno.serve(async (req) => {
           last_error: "Invalid ride pickup coordinates."
         })
         .eq("ride_id", ride.id);
+
+      if (invalidCoordinatesUpdateError) {
+        throw invalidCoordinatesUpdateError;
+      }
 
       return json({ error: "Invalid ride pickup coordinates" }, 400);
     }
