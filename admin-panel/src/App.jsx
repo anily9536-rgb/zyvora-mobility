@@ -1829,6 +1829,204 @@ export default function App() {
       setUpdatingWithdrawal(null);
     }
   }
+    // Promo Code Management Functions
+  async function loadPromoCodes() {
+    setPromosLoading(true);
+    setPromosError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("zyvora_promo_codes")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setPromoCodes(data || []);
+    } catch (error) {
+      setPromosError(error.message);
+    } finally {
+      setPromosLoading(false);
+    }
+  }
+
+  function resetPromoForm() {
+    setEditingPromoId(null);
+    setPromoForm({
+      code: "",
+      description: "",
+      discount_type: "percentage",
+      discount_value: "",
+      max_discount: "",
+      minimum_fare: "0",
+      max_uses: "",
+      per_user_limit: "1",
+      eligible_ride_type: "all",
+      starts_at: "",
+      expires_at: "",
+      is_active: true
+    });
+  }
+
+  function editPromoCode(promo) {
+    setEditingPromoId(promo.id);
+    setPromoForm({
+      code: promo.code || "",
+      description: promo.description || "",
+      discount_type: promo.discount_type || "percentage",
+      discount_value: String(promo.discount_value ?? ""),
+      max_discount: String(promo.max_discount ?? ""),
+      minimum_fare: String(promo.minimum_fare ?? "0"),
+      max_uses: String(promo.max_uses ?? ""),
+      per_user_limit: String(promo.per_user_limit ?? "1"),
+      eligible_ride_type: promo.eligible_ride_type || "all",
+      starts_at: promo.starts_at
+        ? new Date(promo.starts_at).toISOString().slice(0, 16)
+        : "",
+      expires_at: promo.expires_at
+        ? new Date(promo.expires_at).toISOString().slice(0, 16)
+        : "",
+      is_active: Boolean(promo.is_active)
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function savePromoCode(event) {
+    event.preventDefault();
+
+    if (promoSaving) return;
+
+    const code = promoForm.code.trim().toUpperCase();
+    const discountValue = Number(promoForm.discount_value);
+
+    if (!code || !Number.isFinite(discountValue) || discountValue <= 0) {
+      window.alert("Valid promo code aur discount value enter karein.");
+      return;
+    }
+
+    if (
+      promoForm.discount_type === "percentage" &&
+      discountValue > 100
+    ) {
+      window.alert("Percentage discount 100 se zyada nahi ho sakta.");
+      return;
+    }
+
+    const payload = {
+      code,
+      description: promoForm.description.trim() || null,
+      discount_type: promoForm.discount_type,
+      discount_value: discountValue,
+      max_discount: promoForm.max_discount === ""
+        ? null : Number(promoForm.max_discount),
+      minimum_fare: Number(promoForm.minimum_fare || 0),
+      max_uses: promoForm.max_uses === ""
+        ? null : Number(promoForm.max_uses),
+      per_user_limit: Number(promoForm.per_user_limit || 1),
+      eligible_ride_type: promoForm.eligible_ride_type,
+      starts_at: promoForm.starts_at
+        ? new Date(promoForm.starts_at).toISOString() : null,
+      expires_at: promoForm.expires_at
+        ? new Date(promoForm.expires_at).toISOString() : null,
+      is_active: promoForm.is_active,
+      updated_at: new Date().toISOString()
+    };
+
+    if (
+      payload.max_discount !== null &&
+      (!Number.isFinite(payload.max_discount) || payload.max_discount < 0)
+    ) {
+      window.alert("Maximum discount valid amount hona chahiye.");
+      return;
+    }
+
+    if (
+      !Number.isFinite(payload.minimum_fare) ||
+      payload.minimum_fare < 0 ||
+      !Number.isInteger(payload.per_user_limit) ||
+      payload.per_user_limit < 1 ||
+      (payload.max_uses !== null &&
+        (!Number.isInteger(payload.max_uses) || payload.max_uses < 1))
+    ) {
+      window.alert("Fare aur usage limits sahi enter karein.");
+      return;
+    }
+
+    if (
+      payload.starts_at &&
+      payload.expires_at &&
+      new Date(payload.expires_at) <= new Date(payload.starts_at)
+    ) {
+      window.alert("Expiry date start date ke baad honi chahiye.");
+      return;
+    }
+
+    try {
+      setPromoSaving(true);
+
+      const query = supabase.from("zyvora_promo_codes");
+
+      const result = editingPromoId
+        ? await query.update(payload).eq("id", editingPromoId)
+        : await query.insert({
+            ...payload,
+            used_count: 0
+          });
+
+      if (result.error) throw result.error;
+
+      window.alert(
+        editingPromoId
+          ? "Promo code updated successfully."
+          : "Promo code created successfully."
+      );
+
+      resetPromoForm();
+      await loadPromoCodes();
+    } catch (error) {
+      window.alert("Promo save failed: " + error.message);
+    } finally {
+      setPromoSaving(false);
+    }
+  }
+
+  async function togglePromoStatus(promo) {
+    const { error } = await supabase
+      .from("zyvora_promo_codes")
+      .update({
+        is_active: !promo.is_active,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", promo.id);
+
+    if (error) {
+      window.alert("Promo status update failed: " + error.message);
+      return;
+    }
+
+    await loadPromoCodes();
+  }
+
+  async function deletePromoCode(promo) {
+    if (!window.confirm(
+      `Delete promo code ${promo.code}?`
+    )) return;
+
+    const { error } = await supabase
+      .from("zyvora_promo_codes")
+      .delete()
+      .eq("id", promo.id);
+
+    if (error) {
+      window.alert("Promo delete failed: " + error.message);
+      return;
+    }
+
+    if (editingPromoId === promo.id) resetPromoForm();
+
+    await loadPromoCodes();
+  }
     async function loadFinancialReport() {
     try {
       setFinancialReportLoading(true);
