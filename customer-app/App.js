@@ -2528,7 +2528,11 @@ async function sendEmergencySOS(ride) {
 
               <Text style={{ color: "#526779", marginTop: 8 }}>
                 Share this code with friends.
-                          <TouchableOpacity
+                                        <Text style={{ color: "#526779", marginTop: 8 }}>
+                Share this code with friends.
+              </Text>
+
+              <TouchableOpacity
                 onPress={async () => {
                   if (!myReferralCode) {
                     Alert.alert("Referral Code", "Your referral code is not available yet.");
@@ -2537,8 +2541,7 @@ async function sendEmergencySOS(ride) {
 
                   try {
                     await Share.share({
-                      message:
-                        `Join me on ZYVORA! Use my referral code ${myReferralCode} when signing up. I get ₹50 and you get ₹25 after your first completed ride.`
+                      message: `Join me on ZYVORA! Use my referral code ${myReferralCode} when signing up. I get ₹50 and you get ₹25 after your first completed ride.`
                     });
                   } catch (error) {
                     Alert.alert("Share Error", error.message || "Unable to share referral code.");
@@ -2556,8 +2559,6 @@ async function sendEmergencySOS(ride) {
                   Share Referral Code
                 </Text>
               </TouchableOpacity>
-              </Text>
-
               <View style={{
                 backgroundColor: "#EAF7EF",
                 padding: 13,
