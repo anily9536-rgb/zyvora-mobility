@@ -211,6 +211,9 @@ function AdminApp() {
   const [captainAttendance, setCaptainAttendance] = useState([]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceError, setAttendanceError] = useState("");
+   const [attendanceDateFilter, setAttendanceDateFilter] = useState("");
+  const [attendanceStatusFilter, setAttendanceStatusFilter] = useState("all");
+  const [attendanceSearch, setAttendanceSearch] = useState("");
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
