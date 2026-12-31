@@ -130,6 +130,10 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationError, setNotificationError] = useState("");
 
+  function showAppMessage(title, message) {
+    Alert.alert(String(title || "ZYVORA"), String(message || ""));
+  }
+
   async function loadCustomerNotifications() {
     const userId = session?.user?.id;
     if (!userId) {
