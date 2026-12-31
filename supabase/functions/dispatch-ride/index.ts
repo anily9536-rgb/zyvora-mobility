@@ -220,7 +220,22 @@ Deno.serve(async (req) => {
     }
 
     const captainIds = nearestCaptains.map((captain) => captain.id);
+    // Add an in-app notification for every selected captain.
+    const { error: inAppNotificationError } = await adminClient
+      .from("captain_notifications")
+      .insert(
+        captainIds.map((captainId) => ({
+          captain_id: captainId,
+          title: "NEW ZYVORA RIDE REQUEST",
+          message: `Pickup: ${ride.pickup_address || "New pickup nearby"}`,
+          notification_type: "ride_request",
+          is_read: false
+        }))
+      );
 
+    if (inAppNotificationError) {
+      throw inAppNotificationError;
+    }
     // Get active push tokens only for selected captains.
     const { data: tokenRows, error: tokenError } = await adminClient
       .from("captain_push_tokens")
