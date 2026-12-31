@@ -171,18 +171,18 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
         let ridesWithStops = available || [];
 
+        
         if (availableIds.length > 0) {
           const { data: stopsRows, error: stopsError } =
-            await supabase
-              .from("rides")
-              .select("id, stops")
-              .in("id", availableIds);
+            await supabase.rpc("captain_get_ride_stops", {
+              p_ride_ids: availableIds
+            });
 
           if (stopsError) throw stopsError;
 
           const stopsByRide = new Map(
             (stopsRows || []).map((row) => [
-              row.id,
+              row.ride_id,
               row.stops || []
             ])
           );
@@ -192,7 +192,6 @@ const [captainReviews, setCaptainReviews] = useState([]);
             stops: stopsByRide.get(ride.id) || []
           }));
         }
-
         setRides(ridesWithStops);
       } else {
         setRides([]);
