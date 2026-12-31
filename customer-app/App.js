@@ -2987,6 +2987,102 @@ async function sendEmergencySOS(ride) {
               ))}
             </View>
           )}
+            <View style={{ marginTop: 12, marginBottom: 12 }}>
+  <Text style={styles.label}>RIDE STOPS (OPTIONAL)</Text>
+
+  {stops.map((stop, index) => (
+    <View key={index} style={{ marginBottom: 12 }}>
+      <Text style={{ color: "#173B50", fontWeight: "bold", marginBottom: 6 }}>
+        STOP {index + 1}
+      </Text>
+
+      <TextInput
+        value={stop.address}
+        onChangeText={(value) => {
+          setStops((current) =>
+            current.map((item, i) =>
+              i === index
+                ? { ...item, address: value, latitude: null, longitude: null }
+                : item
+            )
+          );
+
+          setStopSuggestions([]);
+          setEstimatedFare(null);
+          setRouteDistanceKm(null);
+
+          if (stopSearchTimers.current[index]) {
+            clearTimeout(stopSearchTimers.current[index]);
+          }
+
+          if (value.trim().length >= 3) {
+            stopSearchTimers.current[index] = setTimeout(() => {
+              handleStopLocationSearch(value, index);
+            }, 500);
+          }
+        }}
+        placeholder="Enter stop location"
+        style={styles.input}
+      />
+
+      {locationSearchLoading === "stop-" + index && (
+        <ActivityIndicator color="#173B50" style={{ margin: 8 }} />
+      )}
+
+      {activeStopIndex === index && stopSuggestions.length > 0 && (
+        <View style={{
+          backgroundColor: "#FFFFFF",
+          borderWidth: 1,
+          borderColor: "#DCE6EC",
+          borderRadius: 10,
+          marginBottom: 8
+        }}>
+          {stopSuggestions.map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              onPress={() => selectStopLocation(item, index)}
+              style={{
+                padding: 12,
+                borderBottomWidth: 1,
+                borderBottomColor: "#E8EEF2"
+              }}
+            >
+              <Text style={{ color: "#173B50", fontWeight: "bold" }}>
+                📍 {item.name}
+              </Text>
+              <Text style={{ color: "#687782", fontSize: 12, marginTop: 3 }}>
+                Select this stop
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      <TouchableOpacity onPress={() => removeRideStop(index)}>
+        <Text style={{ color: "#D32F2F", fontWeight: "bold" }}>
+          ✕ Remove Stop
+        </Text>
+      </TouchableOpacity>
+    </View>
+  ))}
+
+  {stops.length < 3 && (
+    <TouchableOpacity
+      onPress={addRideStop}
+      style={{
+        padding: 12,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: "#173B50",
+        alignItems: "center"
+      }}
+    >
+      <Text style={{ color: "#173B50", fontWeight: "bold" }}>
+        + ADD ANOTHER STOP
+      </Text>
+    </TouchableOpacity>
+  )}
+</View>
         </View>
 
 
