@@ -1337,15 +1337,32 @@ const [captainReviews, setCaptainReviews] = useState([]);
                   marginTop: 10,
                   marginBottom: 10
                 }}
-                                onPress={() => {
+                                                onPress={() => {
                   const destination =
                     currentRide.drop_latitude != null &&
                     currentRide.drop_longitude != null
                       ? `${currentRide.drop_latitude},${currentRide.drop_longitude}`
                       : encodeURIComponent(currentRide.drop_address || "");
 
+                  const waypoints = (
+                    Array.isArray(currentRide.stops)
+                      ? currentRide.stops
+                      : []
+                  )
+                    .map((stop) =>
+                      stop.latitude != null &&
+                      stop.longitude != null
+                        ? `${stop.latitude},${stop.longitude}`
+                        : stop.address || ""
+                    )
+                    .filter(Boolean);
+
+                  const waypointsParam = waypoints.length
+                    ? `&waypoints=${encodeURIComponent(waypoints.join("|"))}`
+                    : "";
+
                   Linking.openURL(
-                    `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`
+                    `https://www.google.com/maps/dir/?api=1&destination=${destination}${waypointsParam}&travelmode=driving`
                   );
                 }}
               >
@@ -1354,7 +1371,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
                   fontWeight: "bold",
                   textAlign: "center"
                 }}>
-                  NAVIGATE TO DROP
+                                    NAVIGATE VIA STOPS & DROP
                 </Text>
               </TouchableOpacity>
             )}
