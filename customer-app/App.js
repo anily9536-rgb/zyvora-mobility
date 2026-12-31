@@ -84,6 +84,7 @@ const stopSearchTimers = useRef({});
 const [estimatedFare, setEstimatedFare] = useState(null);
 const [fareLoading, setFareLoading] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [promoCode, setPromoCode] = useState("");
   const [sosSendingRideId, setSosSendingRideId] = useState(null);
   const fareInputsRef = useRef({
   pickup,
@@ -1908,7 +1909,8 @@ async function bookRide() {
           drop_latitude: Number(destinationCoordinates.latitude),
           drop_longitude: Number(destinationCoordinates.longitude),
           stops: bookingStops,
-          payment_method: paymentMethod
+          payment_method: paymentMethod,
+promo_code: promoCode.trim().toUpperCase() || null
         }
       }
     );
@@ -1955,7 +1957,7 @@ async function bookRide() {
     setActiveStopIndex(null);
     setEstimatedFare(null);
     setRouteDistanceKm(null);
-
+setPromoCode("");
     await loadRides(true);
   } catch (error) {
     showAppMessage(
