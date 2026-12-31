@@ -3463,7 +3463,22 @@ async function sendEmergencySOS(ride) {
                             <Text style={styles.historyText}>
                 To: {ride.drop_address}
               </Text>
-
+              {Array.isArray(ride.stops) &&
+                ride.stops.length > 0 && (
+                  <View style={{ marginTop: 8, marginBottom: 8 }}>
+                    <Text style={styles.historyText}>
+                      Intermediate Stops:
+                    </Text>
+                    {ride.stops.map((stop, index) => (
+                      <Text
+                        key={`customer-stop-${index}`}
+                        style={styles.historyText}
+                      >
+                        {index + 1}. {stop.address}
+                      </Text>
+                    ))}
+                  </View>
+                )}
               {captainLocations[ride.id] && (
   <View style={{
     marginTop: 12,
