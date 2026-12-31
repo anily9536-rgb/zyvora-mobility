@@ -381,6 +381,23 @@ if (promoCode.length > 40) {
       discountAmount = Number(promoResult.discount_amount);
       ride.estimated_fare = Number(promoResult.final_fare);
     }
+        // Detect rapid customer bookings for fraud monitoring.
+    // Fraud alert failure must never cancel a valid ride.
+    try {
+      const { error: fraudError } = await adminClient.rpc(
+        "zyvora_detect_rapid_bookings",
+        {
+          p_customer_id: userId,
+          p_ride_id: ride.id
+        }
+      );
+
+      if (fraudError) {
+        console.error("Fraud detection error:", fraudError);
+      }
+    } catch (fraudError) {
+      console.error("Fraud monitoring failed:", fraudError);
+    }
         // Automatically notify nearby eligible captains.
     // Dispatch failure must not cancel a successfully booked ride.
     try {
