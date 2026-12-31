@@ -1917,7 +1917,12 @@ const [captainReviews, setCaptainReviews] = useState([]);
         ) : rides.length === 0 ? (
           <Text style={styles.empty}>No ride requests available right now.</Text>
         ) : (
-                    rides.map((ride) => (
+                    [...rides]
+  .sort((a, b) =>
+    Number(b.id === notificationRideId) -
+    Number(a.id === notificationRideId)
+  )
+  .map((ride) => (
             <View
               style={[
                 styles.rideCard,
