@@ -39,12 +39,16 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [showEmergencyAlertHistory, setShowEmergencyAlertHistory] = useState(false);
   const captainId = session?.user?.id;
 
+  
   const loadDashboard = useCallback(async () => {
     if (!captainId) {
       setLoading(false);
       setRefreshing(false);
+      setWalletLoading(false);
       return;
     }
+
+    setWalletLoading(true);
 
     try {
       const { data: captain, error: profileError } = await supabase
@@ -55,6 +59,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
       if (profileError) throw profileError;
       setProfile(captain);
+
       const { data: accountData, error: accountError } =
         await supabase
           .from("profiles")
@@ -67,12 +72,13 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setAccountProfile(accountData);
       setProfileName(accountData.full_name || "");
       setProfilePhone(accountData.phone || "");
+
       const { data: reviewData, error: reviewError } =
         await supabase.rpc("captain_get_my_reviews");
 
       if (reviewError) throw reviewError;
-
       setCaptainReviews(reviewData || []);
+
       const { data: earningsData, error: earningsError } =
         await supabase.rpc("captain_get_my_earnings");
 
@@ -81,7 +87,6 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setCaptainEarnings(
         Array.isArray(earningsData) ? earningsData[0] || null : earningsData
       );
-            setWalletLoading(true);
 
       const { data: walletData, error: walletError } =
         await supabase.rpc("captain_get_my_wallet");
@@ -91,6 +96,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setCaptainWallet(
         Array.isArray(walletData) ? walletData[0] || null : walletData
       );
+
       const { data: withdrawalData, error: withdrawalError } =
         await supabase
           .from("captain_withdrawals")
@@ -100,9 +106,9 @@ const [captainReviews, setCaptainReviews] = useState([]);
           .limit(10);
 
       if (withdrawalError) throw withdrawalError;
-
       setWithdrawalHistory(withdrawalData || []);
-            const { data: transactionData, error: transactionError } =
+
+      const { data: transactionData, error: transactionError } =
         await supabase
           .from("captain_wallet_transactions")
           .select("id, entry_type, amount, reference_id, description, created_at")
@@ -111,9 +117,8 @@ const [captainReviews, setCaptainReviews] = useState([]);
           .limit(30);
 
       if (transactionError) throw transactionError;
-
       setWalletTransactions(transactionData || []);
-      
+
       const { data: notificationData, error: notificationError } =
         await supabase
           .from("captain_notifications")
@@ -123,17 +128,15 @@ const [captainReviews, setCaptainReviews] = useState([]);
           .limit(30);
 
       if (notificationError) throw notificationError;
-
       setNotifications(notificationData || []);
 
-      setWalletLoading(false);
       if (captain.verification_status !== "approved") {
         setCurrentRide(null);
         setRides([]);
         return;
       }
 
-            const { data: activeData, error: activeError } =
+      const { data: activeData, error: activeError } =
         await supabase.rpc("captain_current_ride");
 
       if (activeError) throw activeError;
@@ -142,7 +145,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
         ? activeData[0] || null
         : activeData || null;
 
-            if (active?.id) {
+      if (active?.id) {
         const { data: stopRows, error: stopsError } =
           await supabase.rpc("captain_get_ride_stops", {
             p_ride_ids: [active.id]
@@ -159,7 +162,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
       setCurrentRide(active);
 
-            if (!active && captain.is_online) {
+      if (!active && captain.is_online) {
         const { data: available, error: rideError } =
           await supabase.rpc("captain_available_rides");
 
@@ -171,7 +174,6 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
         let ridesWithStops = available || [];
 
-        
         if (availableIds.length > 0) {
           const { data: stopsRows, error: stopsError } =
             await supabase.rpc("captain_get_ride_stops", {
@@ -192,19 +194,22 @@ const [captainReviews, setCaptainReviews] = useState([]);
             stops: stopsByRide.get(ride.id) || []
           }));
         }
+
         setRides(ridesWithStops);
       } else {
         setRides([]);
       }
-      }
     } catch (error) {
-      Alert.alert("Dashboard Error", error.message);
+      Alert.alert(
+        "Dashboard Error",
+        error?.message || "Unable to load dashboard."
+      );
     } finally {
+      setWalletLoading(false);
       setLoading(false);
       setRefreshing(false);
     }
   }, [captainId]);
-
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
