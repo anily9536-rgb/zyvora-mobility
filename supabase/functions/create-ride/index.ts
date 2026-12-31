@@ -315,10 +315,11 @@ Deno.serve(async (req) => {
 
     // Create ride with PIN hash
     const { data: ride, error: insertError } =
+        // Create ride with PIN hash
+    const { data: ride, error: insertError } =
       await adminClient
         .from("rides")
         .insert({
-                  .insert({
           customer_id: userId,
           ride_type: rideType,
           pickup_address: pickupAddress,
