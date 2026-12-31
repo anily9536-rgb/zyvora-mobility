@@ -318,6 +318,7 @@ Deno.serve(async (req) => {
       await adminClient
         .from("rides")
         .insert({
+                  .insert({
           customer_id: userId,
           ride_type: rideType,
           pickup_address: pickupAddress,
@@ -326,7 +327,8 @@ Deno.serve(async (req) => {
           pickup_longitude: pickupLng,
           drop_latitude: dropLat,
           drop_longitude: dropLng,
-                    estimated_fare: estimatedFare,
+          stops: stops,
+          estimated_fare: estimatedFare,
           payment_method: paymentMethod,
           ride_pin_hash: ridePinHash,
           status: "requested"
