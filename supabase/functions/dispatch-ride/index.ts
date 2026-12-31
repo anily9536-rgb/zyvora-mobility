@@ -118,7 +118,22 @@ Deno.serve(async (req) => {
         message: "Ride is not waiting for captain assignment."
       });
     }
+    // Claim this ride so duplicate calls cannot notify captains again.
+    const { data: dispatchClaimed, error: claimError } =
+      await adminClient.rpc("zyvora_claim_ride_dispatch", {
+        p_ride_id: ride.id
+      });
 
+    if (claimError) throw claimError;
+
+    if (!dispatchClaimed) {
+      return json({
+        success: true,
+        duplicate: true,
+        sent: 0,
+        message: "This ride has already been dispatched or is being processed."
+      });
+    }
     const pickupLat = Number(ride.pickup_latitude);
     const pickupLng = Number(ride.pickup_longitude);
 
