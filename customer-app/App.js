@@ -487,7 +487,7 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
       const { data, error } = await supabase
         .from("rides")
         .select(
-          "id, ride_type, pickup_address, drop_address, status, estimated_fare, final_fare, requested_at, accepted_at, completed_at"
+          "id, ride_type, pickup_address, drop_address, stops, status, estimated_fare, final_fare, requested_at, accepted_at, completed_at"
         )
         .eq("customer_id", userId)
         .order("requested_at", { ascending: false })
