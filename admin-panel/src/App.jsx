@@ -23,6 +23,7 @@ const menuItems = [
   { id: "incentives", label: "Captain Incentives", icon: "★" },
   { id: "service-areas", label: "Service Area Management", icon: "⌖" },
   { id: "attendance", label: "Captain Attendance", icon: "◷" },
+    { id: "fraud-alerts", label: "Fraud Alerts", icon: "⚠" },
 { id: "settings", label: "Settings", icon: "⚙" }
 ];
 
@@ -214,6 +215,12 @@ function AdminApp() {
    const [attendanceDateFilter, setAttendanceDateFilter] = useState("");
   const [attendanceStatusFilter, setAttendanceStatusFilter] = useState("all");
   const [attendanceSearch, setAttendanceSearch] = useState("");
+    // Fraud Alert Management
+  const [fraudAlerts, setFraudAlerts] = useState([]);
+  const [fraudAlertsLoading, setFraudAlertsLoading] = useState(false);
+  const [fraudAlertsError, setFraudAlertsError] = useState("");
+  const [fraudAlertFilter, setFraudAlertFilter] = useState("open");
+  const [updatingFraudAlert, setUpdatingFraudAlert] = useState(null);
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
