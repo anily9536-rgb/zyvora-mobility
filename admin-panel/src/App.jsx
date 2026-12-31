@@ -5405,6 +5405,187 @@ function AdminApp() {
             </div>
           </section>
         )}
+        
+        {active === "service-areas" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Service Area Management</h2>
+                <p>Manage cities and locations where ZYVORA operates.</p>
+              </div>
+              <strong>{serviceAreas.length} Areas</strong>
+            </div>
+
+            {serviceAreasError && (
+              <div style={errorStyle}>{serviceAreasError}</div>
+            )}
+
+            <form onSubmit={saveServiceArea}>
+              <h3>
+                {editingServiceAreaId ? "Edit Service Area" : "Add New Service Area"}
+              </h3>
+
+              <div style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 14
+              }}>
+                <div>
+                  <label>Area Name *</label>
+                  <input required style={inputStyle}
+                    value={serviceAreaForm.name}
+                    onChange={(e) => setServiceAreaForm(p => ({
+                      ...p, name: e.target.value
+                    }))}
+                    placeholder="Ahmedabad" />
+                </div>
+
+                <div>
+                  <label>City *</label>
+                  <input required style={inputStyle}
+                    value={serviceAreaForm.city}
+                    onChange={(e) => setServiceAreaForm(p => ({
+                      ...p, city: e.target.value
+                    }))}
+                    placeholder="Ahmedabad" />
+                </div>
+
+                <div>
+                  <label>State *</label>
+                  <input required style={inputStyle}
+                    value={serviceAreaForm.state}
+                    onChange={(e) => setServiceAreaForm(p => ({
+                      ...p, state: e.target.value
+                    }))}
+                    placeholder="Gujarat" />
+                </div>
+
+                <div>
+                  <label>Minimum Latitude *</label>
+                  <input required type="number" step="any" style={inputStyle}
+                    value={serviceAreaForm.min_latitude}
+                    onChange={(e) => setServiceAreaForm(p => ({
+                      ...p, min_latitude: e.target.value
+                    }))} />
+                </div>
+
+                <div>
+                  <label>Maximum Latitude *</label>
+                  <input required type="number" step="any" style={inputStyle}
+                    value={serviceAreaForm.max_latitude}
+                    onChange={(e) => setServiceAreaForm(p => ({
+                      ...p, max_latitude: e.target.value
+                    }))} />
+                </div>
+
+                <div>
+                  <label>Minimum Longitude *</label>
+                  <input required type="number" step="any" style={inputStyle}
+                    value={serviceAreaForm.min_longitude}
+                    onChange={(e) => setServiceAreaForm(p => ({
+                      ...p, min_longitude: e.target.value
+                    }))} />
+                </div>
+
+                <div>
+                  <label>Maximum Longitude *</label>
+                  <input required type="number" step="any" style={inputStyle}
+                    value={serviceAreaForm.max_longitude}
+                    onChange={(e) => setServiceAreaForm(p => ({
+                      ...p, max_longitude: e.target.value
+                    }))} />
+                </div>
+              </div>
+
+              <label style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                marginTop: 16
+              }}>
+                <input type="checkbox"
+                  checked={serviceAreaForm.active}
+                  onChange={(e) => setServiceAreaForm(p => ({
+                    ...p, active: e.target.checked
+                  }))} />
+                Activate this service area
+              </label>
+
+              <div style={buttonRowStyle}>
+                <button type="submit" className="primary-button"
+                  disabled={serviceAreaSaving}>
+                  {serviceAreaSaving
+                    ? "Saving..."
+                    : editingServiceAreaId
+                      ? "Update Service Area"
+                      : "Add Service Area"}
+                </button>
+
+                {editingServiceAreaId && (
+                  <button type="button" className="outline-button"
+                    onClick={resetServiceAreaForm}>
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <hr style={{ margin: "28px 0", borderColor: "#e2e8f0" }} />
+
+            <div className="section-title">
+              <h3>All Service Areas</h3>
+              <button type="button" className="outline-button"
+                onClick={loadServiceAreas}>
+                Refresh
+              </button>
+            </div>
+
+            {serviceAreasLoading && <p>Loading service areas...</p>}
+
+            {!serviceAreasLoading && serviceAreas.length === 0 && (
+              <div className="empty-state">
+                <h3>No Service Areas Found</h3>
+                <p>Add your first service area above.</p>
+              </div>
+            )}
+
+            <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
+              {serviceAreas.map((area) => (
+                <div key={area.id} style={{
+                  border: "1px solid #dbe3ed",
+                  borderRadius: 12,
+                  padding: 16,
+                  background: "#ffffff"
+                }}>
+                  <div style={sectionTitleStyle}>
+                    <h3>{area.name} — {area.city}</h3>
+                    <strong style={{
+                      color: area.active ? "#15803d" : "#dc2626"
+                    }}>
+                      {area.active ? "ACTIVE" : "INACTIVE"}
+                    </strong>
+                  </div>
+
+                  <p><strong>State:</strong> {area.state}</p>
+                  <p><strong>Latitude:</strong> {area.min_latitude} to {area.max_latitude}</p>
+                  <p><strong>Longitude:</strong> {area.min_longitude} to {area.max_longitude}</p>
+
+                  <div style={buttonRowStyle}>
+                    <button type="button" className="outline-button"
+                      onClick={() => editServiceArea(area)}>
+                      Edit
+                    </button>
+                    <button type="button" className="outline-button"
+                      onClick={() => toggleServiceAreaStatus(area)}>
+                      {area.active ? "Deactivate" : "Activate"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
                 {active === "settings" && (
           <section className="content-card">
             <div className="section-title">
