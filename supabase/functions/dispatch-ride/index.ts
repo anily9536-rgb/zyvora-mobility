@@ -136,7 +136,6 @@ Deno.serve(async (req) => {
     }
     const pickupLat = Number(ride.pickup_latitude);
     const pickupLng = Number(ride.pickup_longitude);
-
     if (
       !Number.isFinite(pickupLat) ||
       !Number.isFinite(pickupLng) ||
@@ -145,6 +144,15 @@ Deno.serve(async (req) => {
       pickupLng < -180 ||
       pickupLng > 180
     ) {
+      await adminClient
+        .from("zyvora_ride_dispatches")
+        .update({
+          status: "failed",
+          completed_at: new Date().toISOString(),
+          last_error: "Invalid ride pickup coordinates."
+        })
+        .eq("ride_id", ride.id);
+
       return json({ error: "Invalid ride pickup coordinates" }, 400);
     }
 
