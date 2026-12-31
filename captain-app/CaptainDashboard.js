@@ -41,6 +41,108 @@ const [captainReviews, setCaptainReviews] = useState([]);
   const [showEmergencyAlertHistory, setShowEmergencyAlertHistory] = useState(false);
   const captainId = session?.user?.id;
 
+  // Captain Daily Attendance
+  const [attendance, setAttendance] = useState(null);
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
+  const [attendanceBusy, setAttendanceBusy] = useState(false);
+
+  async function loadCaptainAttendance() {
+    if (!captainId) return;
+
+    setAttendanceLoading(true);
+
+    try {
+      const today = new Date().toLocaleDateString("en-CA", {
+        timeZone: "Asia/Kolkata"
+      });
+
+      const { data, error } = await supabase
+        .from("zyvora_captain_attendance")
+        .select("*")
+        .eq("captain_id", captainId)
+        .eq("attendance_date", today)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      setAttendance(data || null);
+    } catch (error) {
+      console.log("Attendance loading error:", error.message);
+    } finally {
+      setAttendanceLoading(false);
+    }
+  }
+
+  async function getAttendanceLocation() {
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+
+      if (permission.status !== "granted") {
+        return { p_latitude: null, p_longitude: null };
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced
+      });
+
+      return {
+        p_latitude: position.coords.latitude,
+        p_longitude: position.coords.longitude
+      };
+    } catch (error) {
+      console.log("Attendance location error:", error.message);
+      return { p_latitude: null, p_longitude: null };
+    }
+  }
+
+  async function captainCheckIn() {
+    if (attendanceBusy) return;
+
+    setAttendanceBusy(true);
+
+    try {
+      const location = await getAttendanceLocation();
+
+      const { error } = await supabase.rpc(
+        "zyvora_captain_check_in",
+        location
+      );
+
+      if (error) throw error;
+
+      Alert.alert("ZYVORA Attendance", "Your check-in is successful.");
+      await loadCaptainAttendance();
+    } catch (error) {
+      Alert.alert("Check-In Failed", error.message);
+    } finally {
+      setAttendanceBusy(false);
+    }
+  }
+
+  async function captainCheckOut() {
+    if (attendanceBusy) return;
+
+    setAttendanceBusy(true);
+
+    try {
+      const location = await getAttendanceLocation();
+
+      const { error } = await supabase.rpc(
+        "zyvora_captain_check_out",
+        location
+      );
+
+      if (error) throw error;
+
+      Alert.alert("ZYVORA Attendance", "Your check-out is successful.");
+      await loadCaptainAttendance();
+    } catch (error) {
+      Alert.alert("Check-Out Failed", error.message);
+    } finally {
+      setAttendanceBusy(false);
+    }
+  }
+
     async function loadCaptainIncentives() {
     if (!captainId) return;
 
