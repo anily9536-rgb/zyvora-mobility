@@ -2315,7 +2315,7 @@ function AdminApp() {
       setAttendanceLoading(false);
     }
   }
-      // Fraud Alert Management
+        // Fraud Alert Management
   async function loadFraudAlerts() {
     setFraudAlertsLoading(true);
     setFraudAlertsError("");
@@ -2334,7 +2334,42 @@ function AdminApp() {
 
       if (error) throw error;
 
-      setFraudAlerts(data || []);
+      const alerts = data || [];
+      const subjectIds = [
+        ...new Set(
+          alerts
+            .map((alert) => alert.subject_id)
+            .filter(Boolean)
+        )
+      ];
+
+      let profilesById = {};
+
+      if (subjectIds.length > 0) {
+        const { data: profiles, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, full_name, phone")
+          .in("id", subjectIds);
+
+        if (!profileError) {
+          profilesById = Object.fromEntries(
+            (profiles || []).map((profile) => [
+              profile.id,
+              profile
+            ])
+          );
+        }
+      }
+
+      setFraudAlerts(
+        alerts.map((alert) => ({
+          ...alert,
+          subject_name:
+            profilesById[alert.subject_id]?.full_name || "Name unavailable",
+          subject_phone:
+            profilesById[alert.subject_id]?.phone || "Phone unavailable"
+        }))
+      );
     } catch (error) {
       setFraudAlertsError(error.message);
       setFraudAlerts([]);
