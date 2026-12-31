@@ -20,6 +20,7 @@ const menuItems = [
 
     { id: "withdrawals", label: "Captain Withdrawals", icon: "₹" },
 { id: "promos", label: "Promo Code Management", icon: "%" },
+  { id: "incentives", label: "Captain Incentives", icon: "★" },
 { id: "settings", label: "Settings", icon: "⚙" }
 ];
 
@@ -173,6 +174,21 @@ function AdminApp() {
     expires_at: "",
     is_active: true
   });
+    // Captain Incentive Management
+  const [incentiveRules, setIncentiveRules] = useState([]);
+  const [incentivesLoading, setIncentivesLoading] = useState(false);
+  const [incentivesError, setIncentivesError] = useState("");
+  const [incentiveSaving, setIncentiveSaving] = useState(false);
+  const [editingIncentiveId, setEditingIncentiveId] = useState(null);
+  const [incentiveForm, setIncentiveForm] = useState({
+    title: "",
+    description: "",
+    target_completed_rides: "10",
+    bonus_amount: "200",
+    starts_at: "",
+    ends_at: "",
+    active: true
+  });
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
@@ -286,7 +302,12 @@ function AdminApp() {
         if (activeEffect) verifyAdmin(newSession);
       }, 0);
     });
-
+  // Load incentive rules when Admin opens Captain Incentives
+  useEffect(() => {
+    if (session && active === "incentives") {
+      loadIncentiveRules();
+    }
+  }, [session, active]);
     return () => {
       activeEffect = false;
       subscription.unsubscribe();
@@ -2035,6 +2056,148 @@ function AdminApp() {
     if (editingPromoId === promo.id) resetPromoForm();
 
     await loadPromoCodes();
+  }
+    // Captain Incentive Management Functions
+  async function loadIncentiveRules() {
+    setIncentivesLoading(true);
+    setIncentivesError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("zyvora_captain_incentive_rules")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setIncentiveRules(data || []);
+    } catch (error) {
+      setIncentivesError(error.message);
+    } finally {
+      setIncentivesLoading(false);
+    }
+  }
+
+  function resetIncentiveForm() {
+    setEditingIncentiveId(null);
+    setIncentiveForm({
+      title: "",
+      description: "",
+      target_completed_rides: "10",
+      bonus_amount: "200",
+      starts_at: "",
+      ends_at: "",
+      active: true
+    });
+  }
+
+  function editIncentiveRule(rule) {
+    setEditingIncentiveId(rule.id);
+    setIncentiveForm({
+      title: rule.title || "",
+      description: rule.description || "",
+      target_completed_rides: String(rule.target_completed_rides),
+      bonus_amount: String(rule.bonus_amount),
+      starts_at: rule.starts_at
+        ? new Date(rule.starts_at).toISOString().slice(0, 16)
+        : "",
+      ends_at: rule.ends_at
+        ? new Date(rule.ends_at).toISOString().slice(0, 16)
+        : "",
+      active: Boolean(rule.active)
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function saveIncentiveRule(event) {
+    event.preventDefault();
+
+    if (incentiveSaving) return;
+
+    const target = Number(incentiveForm.target_completed_rides);
+    const bonus = Number(incentiveForm.bonus_amount);
+
+    if (
+      !incentiveForm.title.trim() ||
+      !Number.isInteger(target) ||
+      target <= 0 ||
+      !Number.isFinite(bonus) ||
+      bonus <= 0 ||
+      !incentiveForm.starts_at ||
+      !incentiveForm.ends_at
+    ) {
+      window.alert("Please enter valid incentive details.");
+      return;
+    }
+
+    const startsAt = new Date(incentiveForm.starts_at);
+    const endsAt = new Date(incentiveForm.ends_at);
+
+    if (
+      Number.isNaN(startsAt.getTime()) ||
+      Number.isNaN(endsAt.getTime()) ||
+      endsAt <= startsAt
+    ) {
+      window.alert("End date must be after start date.");
+      return;
+    }
+
+    const payload = {
+      title: incentiveForm.title.trim(),
+      description: incentiveForm.description.trim() || null,
+      target_completed_rides: target,
+      bonus_amount: bonus,
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      active: incentiveForm.active,
+      updated_at: new Date().toISOString()
+    };
+
+    try {
+      setIncentiveSaving(true);
+
+      const result = editingIncentiveId
+        ? await supabase
+            .from("zyvora_captain_incentive_rules")
+            .update(payload)
+            .eq("id", editingIncentiveId)
+        : await supabase
+            .from("zyvora_captain_incentive_rules")
+            .insert(payload);
+
+      if (result.error) throw result.error;
+
+      window.alert(
+        editingIncentiveId
+          ? "Incentive rule updated successfully."
+          : "Incentive rule created successfully."
+      );
+
+      resetIncentiveForm();
+      await loadIncentiveRules();
+    } catch (error) {
+      window.alert("Incentive save failed: " + error.message);
+    } finally {
+      setIncentiveSaving(false);
+    }
+  }
+
+  async function toggleIncentiveStatus(rule) {
+    const { error } = await supabase
+      .from("zyvora_captain_incentive_rules")
+      .update({
+        active: !rule.active,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", rule.id);
+
+    if (error) {
+      window.alert("Incentive status update failed: " + error.message);
+      return;
+    }
+
+    await loadIncentiveRules();
   }
     async function loadFinancialReport() {
     try {
