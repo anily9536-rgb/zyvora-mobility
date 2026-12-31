@@ -337,6 +337,12 @@ function AdminApp() {
     }
   }, [session, active]);
   // Dashboard
+    // Load service areas when Admin opens Service Area Management
+  useEffect(() => {
+    if (session && active === "service-areas") {
+      loadServiceAreas();
+    }
+  }, [session, active]);
   useEffect(() => {
     if (!session) return;
 
