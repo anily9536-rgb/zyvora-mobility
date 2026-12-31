@@ -257,8 +257,8 @@ Deno.serve(async (req) => {
       ).values()
     );
 
-        if (uniqueTokens.length === 0) {
-      await adminClient
+            if (uniqueTokens.length === 0) {
+      const { error: noTokensUpdateError } = await adminClient
         .from("zyvora_ride_dispatches")
         .update({
           status: "failed",
@@ -269,6 +269,10 @@ Deno.serve(async (req) => {
           last_error: "Selected captains have no active push tokens."
         })
         .eq("ride_id", ride.id);
+
+      if (noTokensUpdateError) {
+        throw noTokensUpdateError;
+      }
 
       return json({
         success: true,
