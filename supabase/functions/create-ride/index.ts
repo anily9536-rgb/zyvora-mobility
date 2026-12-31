@@ -72,20 +72,19 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
 
-        const rideType = String(body.ride_type || "");
+
+    const rideType = String(body.ride_type || "");
     const paymentMethod = String(body.payment_method || "cash");
     const pickupAddress = String(body.pickup_address || "").trim();
     const dropAddress = String(body.drop_address || "").trim();
 
-    if (!["cash", "wallet"].includes(paymentMethod)) {
+    const rawStops = Array.isArray(body.stops) ? body.stops : [];
+
+    if (![ "cash", "wallet" ].includes(paymentMethod)) {
       return json({ error: "Invalid payment method" }, 400);
     }
-    const pickupLat = Number(body.pickup_latitude);
-    const pickupLng = Number(body.pickup_longitude);
-    const dropLat = Number(body.drop_latitude);
-    const dropLng = Number(body.drop_longitude);
 
-    if (!["Bike", "Auto", "Cab"].includes(rideType)) {
+    if (![ "Bike", "Auto", "Cab" ].includes(rideType)) {
       return json({ error: "Invalid ride type" }, 400);
     }
 
@@ -95,10 +94,17 @@ Deno.serve(async (req) => {
       pickupAddress.length > 300 ||
       dropAddress.length > 300
     ) {
-      return json({
-        error: "Invalid pickup or drop address"
-      }, 400);
+      return json({ error: "Invalid pickup or drop address" }, 400);
     }
+
+    if (rawStops.length > 3) {
+      return json({ error: "Maximum 3 stops allowed" }, 400);
+    }
+
+    const pickupLat = Number(body.pickup_latitude);
+    const pickupLng = Number(body.pickup_longitude);
+    const dropLat = Number(body.drop_latitude);
+    const dropLng = Number(body.drop_longitude);
 
     const coordinates = [
       pickupLat,
@@ -108,9 +114,24 @@ Deno.serve(async (req) => {
     ];
 
     if (!coordinates.every(Number.isFinite)) {
-      return json({
-        error: "Invalid location coordinates"
-      }, 400);
+      return json({ error: "Invalid location coordinates" }, 400);
+    }
+
+    const stops = rawStops.map((stop: any) => ({
+      address: String(stop?.address || "").trim(),
+      latitude: Number(stop?.latitude),
+      longitude: Number(stop?.longitude)
+    }));
+
+    if (
+      stops.some((stop: any) =>
+        !stop.address ||
+        stop.address.length > 300 ||
+        !Number.isFinite(stop.latitude) ||
+        !Number.isFinite(stop.longitude)
+      )
+    ) {
+      return json({ error: "Invalid stop details" }, 400);
     }
 
     // Ahmedabad service area validation
@@ -120,35 +141,55 @@ Deno.serve(async (req) => {
       lng >= 72.25 &&
       lng <= 72.95;
 
+    const allPoints = [
+      { latitude: pickupLat, longitude: pickupLng },
+      ...stops.map((stop: any) => ({
+        latitude: stop.latitude,
+        longitude: stop.longitude
+      })),
+      { latitude: dropLat, longitude: dropLng }
+    ];
+
     if (
-      !validLocation(pickupLat, pickupLng) ||
-      !validLocation(dropLat, dropLng)
+      allPoints.some((point) =>
+        !validLocation(point.latitude, point.longitude)
+      )
     ) {
       return json({
-        error:
-          "Pickup aur drop Ahmedabad service area mein hone chahiye."
+        error: "Pickup, stops aur drop Ahmedabad service area mein hone chahiye."
       }, 400);
     }
 
-    if (
-      Math.abs(pickupLat - dropLat) < 0.000001 &&
-      Math.abs(pickupLng - dropLng) < 0.000001
-    ) {
-      return json({
-        error: "Pickup aur drop alag hone chahiye."
-      }, 400);
+    for (let i = 1; i < allPoints.length; i++) {
+      if (
+        Math.abs(allPoints[i - 1].latitude - allPoints[i].latitude) < 0.000001 &&
+        Math.abs(allPoints[i - 1].longitude - allPoints[i].longitude) < 0.000001
+      ) {
+        return json({
+          error: "Pickup, stops aur drop ki locations alag honi chahiye."
+        }, 400);
+      }
     }
 
-    // Road route calculation
+    // Road route through pickup, all stops and destination
+    const routeCoordinates = allPoints
+      .map((point) => `${point.longitude},${point.latitude}`)
+      .join(";");
+
     const routeUrls = [
       "https://router.project-osrm.org/route/v1/driving/" +
-      `${pickupLng},${pickupLat};${dropLng},${dropLat}` +
-      "?overview=false",
+      routeCoordinates + "?overview=false",
 
       "https://routing.openstreetmap.de/routed-car/route/v1/driving/" +
-      `${pickupLng},${pickupLat};${dropLng},${dropLat}` +
-      "?overview=false"
+      routeCoordinates + "?overview=false"
     ];
+
+
+    
+
+
+
+    
 
     let distanceMeters = 0;
 
