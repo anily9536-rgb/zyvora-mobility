@@ -129,11 +129,7 @@ Deno.serve(async (req) => {
       return json({ error: "Ride not found or access denied" }, 404);
     }
 
-    if (rideError) throw rideError;
-
-    if (!ride) {
-      return json({ error: "Ride not found or access denied" }, 404);
-    }
+    
 
     if (ride.status !== "requested" || ride.captain_id) {
       return json({
