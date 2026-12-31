@@ -185,7 +185,16 @@ Deno.serve(async (req) => {
       .sort((a, b) => a.distance - b.distance)
       .slice(0, 5);
 
-    if (nearestCaptains.length === 0) {
+        if (nearestCaptains.length === 0) {
+      await adminClient
+        .from("zyvora_ride_dispatches")
+        .update({
+          status: "failed",
+          completed_at: new Date().toISOString(),
+          last_error: "No eligible online captains found within 15 km."
+        })
+        .eq("ride_id", ride.id);
+
       return json({
         success: true,
         sent: 0,
