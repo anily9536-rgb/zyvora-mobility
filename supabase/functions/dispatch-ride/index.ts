@@ -225,7 +225,19 @@ Deno.serve(async (req) => {
       ).values()
     );
 
-    if (uniqueTokens.length === 0) {
+        if (uniqueTokens.length === 0) {
+      await adminClient
+        .from("zyvora_ride_dispatches")
+        .update({
+          status: "failed",
+          completed_at: new Date().toISOString(),
+          selected_captain_ids: captainIds,
+          attempted_count: 0,
+          sent_count: 0,
+          last_error: "Selected captains have no active push tokens."
+        })
+        .eq("ride_id", ride.id);
+
       return json({
         success: true,
         sent: 0,
