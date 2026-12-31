@@ -2316,6 +2316,7 @@ function AdminApp() {
     }
   }
         // Fraud Alert Management
+  
   async function loadFraudAlerts() {
     setFraudAlertsLoading(true);
     setFraudAlertsError("");
@@ -2331,44 +2332,128 @@ function AdminApp() {
       }
 
       const { data, error } = await query;
-
       if (error) throw error;
 
       const alerts = data || [];
-      const subjectIds = [
+
+      const rideIds = [
         ...new Set(
           alerts
-            .map((alert) => alert.subject_id)
+            .map((alert) =>
+              alert.ride_id ||
+              (alert.subject_type === "ride" ? alert.subject_id : null)
+            )
             .filter(Boolean)
         )
       ];
 
+      let ridesById = {};
+
+      if (rideIds.length > 0) {
+        const { data: rides, error: ridesError } = await supabase
+          .from("rides")
+          .select(
+            "id, customer_id, captain_id, ride_type, pickup_address, drop_address, status, requested_at"
+          )
+          .in("id", rideIds);
+
+        if (ridesError) throw ridesError;
+
+        ridesById = Object.fromEntries(
+          (rides || []).map((ride) => [ride.id, ride])
+        );
+      }
+
+      const relatedUserIds = [
+        ...new Set([
+          ...alerts.map((alert) => alert.subject_id),
+          ...(Object.values(ridesById).flatMap((ride) => [
+            ride.customer_id,
+            ride.captain_id
+          ]))
+        ].filter(Boolean))
+      ];
+
       let profilesById = {};
 
-      if (subjectIds.length > 0) {
+      if (relatedUserIds.length > 0) {
         const { data: profiles, error: profileError } = await supabase
           .from("profiles")
-          .select("id, full_name, phone")
-          .in("id", subjectIds);
+          .select("id, full_name, phone, email")
+          .in("id", relatedUserIds);
 
-        if (!profileError) {
-          profilesById = Object.fromEntries(
-            (profiles || []).map((profile) => [
-              profile.id,
-              profile
-            ])
-          );
-        }
+        if (profileError) throw profileError;
+
+        profilesById = Object.fromEntries(
+          (profiles || []).map((profile) => [profile.id, profile])
+        );
+      }
+
+      const captainIds = [
+        ...new Set([
+          ...alerts
+            .filter((alert) => alert.subject_type === "captain")
+            .map((alert) => alert.subject_id),
+          ...Object.values(ridesById)
+            .map((ride) => ride.captain_id)
+        ].filter(Boolean))
+      ];
+
+      let captainDetailsById = {};
+
+      if (captainIds.length > 0) {
+        const { data: captainDetails, error: captainError } = await supabase
+          .from("captain_profiles")
+          .select(
+            "id, verification_status, is_online, vehicle_type, vehicle_number, license_number"
+          )
+          .in("id", captainIds);
+
+        if (captainError) throw captainError;
+
+        captainDetailsById = Object.fromEntries(
+          (captainDetails || []).map((captain) => [
+            captain.id,
+            captain
+          ])
+        );
       }
 
       setFraudAlerts(
-        alerts.map((alert) => ({
-          ...alert,
-          subject_name:
-            profilesById[alert.subject_id]?.full_name || "Name unavailable",
-          subject_phone:
-            profilesById[alert.subject_id]?.phone || "Phone unavailable"
-        }))
+        alerts.map((alert) => {
+          const relatedRideId =
+            alert.ride_id ||
+            (alert.subject_type === "ride" ? alert.subject_id : null);
+
+          const ride = ridesById[relatedRideId] || null;
+          const captainId =
+            alert.subject_type === "captain"
+              ? alert.subject_id
+              : ride?.captain_id;
+
+          const subjectProfile = profilesById[alert.subject_id];
+
+          return {
+            ...alert,
+            subject_name:
+              subjectProfile?.full_name || "Name unavailable",
+            subject_phone:
+              subjectProfile?.phone || "Phone unavailable",
+            ride_details: ride,
+            ride_customer:
+              ride?.customer_id
+                ? profilesById[ride.customer_id] || null
+                : null,
+            related_captain:
+              captainId
+                ? profilesById[captainId] || null
+                : null,
+            captain_details:
+              captainId
+                ? captainDetailsById[captainId] || null
+                : null
+          };
+        })
       );
     } catch (error) {
       setFraudAlertsError(error.message);
@@ -2376,7 +2461,7 @@ function AdminApp() {
     } finally {
       setFraudAlertsLoading(false);
     }
-  }
+  }        
     async function updateFraudAlertStatus(alertId, nextStatus) {
     setUpdatingFraudAlert(alertId);
 
