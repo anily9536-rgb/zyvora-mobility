@@ -360,19 +360,26 @@ Deno.serve(async (req) => {
       const supabaseUrl = Deno.env.get("SUPABASE_URL");
       const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-      if (supabaseUrl && serviceKey) {
-        const adminClient = createClient(supabaseUrl, serviceKey);
+            if (supabaseUrl && serviceKey) {
+        try {
+          const adminClient = createClient(supabaseUrl, serviceKey);
 
-        await adminClient
-          .from("zyvora_ride_dispatches")
-          .update({
-            status: "failed",
-            completed_at: new Date().toISOString(),
-            last_error: errorMessage
-          })
-          .eq("ride_id", claimedRideId);
+          const { error: catchUpdateError } = await adminClient
+            .from("zyvora_ride_dispatches")
+            .update({
+              status: "failed",
+              completed_at: new Date().toISOString(),
+              last_error: errorMessage
+            })
+            .eq("ride_id", claimedRideId);
+
+          if (catchUpdateError) {
+            console.error("Failed to save dispatch error:", catchUpdateError);
+          }
+        } catch (saveError) {
+          console.error("Failed to update dispatch failure status:", saveError);
+        }
       }
-    }
 
     return json({ error: errorMessage }, 500);
   }
