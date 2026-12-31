@@ -160,14 +160,44 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
       setCurrentRide(active);
 
-      if (!active && captain.is_online) {
+            if (!active && captain.is_online) {
         const { data: available, error: rideError } =
           await supabase.rpc("captain_available_rides");
 
         if (rideError) throw rideError;
-        setRides(available || []);
+
+        const availableIds = (available || [])
+          .map((ride) => ride.id)
+          .filter(Boolean);
+
+        let ridesWithStops = available || [];
+
+        if (availableIds.length > 0) {
+          const { data: stopsRows, error: stopsError } =
+            await supabase
+              .from("rides")
+              .select("id, stops")
+              .in("id", availableIds);
+
+          if (stopsError) throw stopsError;
+
+          const stopsByRide = new Map(
+            (stopsRows || []).map((row) => [
+              row.id,
+              row.stops || []
+            ])
+          );
+
+          ridesWithStops = (available || []).map((ride) => ({
+            ...ride,
+            stops: stopsByRide.get(ride.id) || []
+          }));
+        }
+
+        setRides(ridesWithStops);
       } else {
         setRides([]);
+      }
       }
     } catch (error) {
       Alert.alert("Dashboard Error", error.message);
