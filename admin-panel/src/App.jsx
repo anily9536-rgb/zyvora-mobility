@@ -287,6 +287,7 @@ function AdminApp() {
     return true;
   }
 
+  
   useEffect(() => {
     let activeEffect = true;
 
@@ -319,17 +320,23 @@ function AdminApp() {
         if (activeEffect) verifyAdmin(newSession);
       }, 0);
     });
+
+    return () => {
+      activeEffect = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   // Load incentive rules when Admin opens Captain Incentives
   useEffect(() => {
     if (session && active === "incentives") {
       loadIncentiveRules();
     }
   }, [session, active]);
-    return () => {
-      activeEffect = false;
-      subscription.unsubscribe();
-    };
-  }, []);
+
+
+      
+
   // Load promo codes when admin opens Promo Management
   useEffect(() => {
     if (session && active === "promos") {
