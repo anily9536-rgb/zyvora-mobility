@@ -354,6 +354,12 @@ function AdminApp() {
     if (session && active === "service-areas") {
       loadServiceAreas();
     }
+      // Load captain attendance when Admin opens Attendance
+  useEffect(() => {
+    if (session && active === "attendance") {
+      loadCaptainAttendance();
+    }
+  }, [session, active]);
   }, [session, active]);
   useEffect(() => {
     if (!session) return;
