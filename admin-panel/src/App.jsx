@@ -372,6 +372,12 @@ function AdminApp() {
     if (session && active === "attendance") {
       loadCaptainAttendance();
     }
+      // Load fraud alerts when Admin opens Fraud Alerts
+  useEffect(() => {
+    if (session && active === "fraud-alerts") {
+      loadFraudAlerts();
+    }
+  }, [session, active, fraudAlertFilter]);
   }, [session, active]);
   useEffect(() => {
     if (!session) return;
@@ -5932,6 +5938,115 @@ function AdminApp() {
                     {item.check_out_latitude ?? "—"},{" "}
                     {item.check_out_longitude ?? "—"}
                   </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+                  {active === "fraud-alerts" && (
+          <section className="content-card">
+            <div className="section-title">
+              <div>
+                <h2>Fraud Alert Management</h2>
+                <p>Monitor suspicious customer, captain and ride activity.</p>
+              </div>
+              <button
+                type="button"
+                className="outline-button"
+                onClick={loadFraudAlerts}
+                disabled={fraudAlertsLoading}
+              >
+                {fraudAlertsLoading ? "Loading..." : "Refresh"}
+              </button>
+            </div>
+
+            <div style={{ marginTop: 16 }}>
+              <label>Alert Status</label>
+              <select
+                value={fraudAlertFilter}
+                onChange={(e) => setFraudAlertFilter(e.target.value)}
+              >
+                <option value="open">Open</option>
+                <option value="reviewing">Reviewing</option>
+                <option value="resolved">Resolved</option>
+                <option value="false_positive">False Positive</option>
+                <option value="all">All Alerts</option>
+              </select>
+            </div>
+
+            {fraudAlertsError && (
+              <p style={{ color: "#dc2626" }}>{fraudAlertsError}</p>
+            )}
+
+            {fraudAlertsLoading && <p>Loading fraud alerts...</p>}
+
+            {!fraudAlertsLoading && fraudAlerts.length === 0 && (
+              <p>No fraud alerts found for this filter.</p>
+            )}
+
+            <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
+              {fraudAlerts.map((alert) => (
+                <div
+                  key={alert.id}
+                  style={{
+                    border: "1px solid #dbe3ed",
+                    borderRadius: 12,
+                    padding: 16,
+                    background: "#ffffff"
+                  }}
+                >
+                  <div className="section-title">
+                    <strong>{alert.alert_type}</strong>
+                    <strong style={{
+                      color: ["high", "critical"].includes(alert.severity)
+                        ? "#dc2626"
+                        : "#b45309"
+                    }}>
+                      {String(alert.severity || "").toUpperCase()}
+                    </strong>
+                  </div>
+
+                  <p><strong>Type:</strong> {alert.subject_type}</p>
+                  <p><strong>Subject ID:</strong> {alert.subject_id || "—"}</p>
+                  <p><strong>Ride ID:</strong> {alert.ride_id || "—"}</p>
+                  <p><strong>Description:</strong> {alert.description || "—"}</p>
+                  <p><strong>Created:</strong> {new Date(alert.created_at).toLocaleString("en-IN")}</p>
+                  <p><strong>Status:</strong> {alert.status}</p>
+
+                  <div style={buttonRowStyle}>
+                    {alert.status === "open" && (
+                      <button
+                        type="button"
+                        className="outline-button"
+                        disabled={updatingFraudAlert === alert.id}
+                        onClick={() => updateFraudAlertStatus(alert.id, "reviewing")}
+                      >
+                        Mark Reviewing
+                      </button>
+                    )}
+
+                    {alert.status !== "resolved" && (
+                      <button
+                        type="button"
+                        className="outline-button"
+                        disabled={updatingFraudAlert === alert.id}
+                        onClick={() => updateFraudAlertStatus(alert.id, "resolved")}
+                      >
+                        Resolve
+                      </button>
+                    )}
+
+                    {alert.status !== "false_positive" && (
+                      <button
+                        type="button"
+                        className="outline-button"
+                        disabled={updatingFraudAlert === alert.id}
+                        onClick={() => updateFraudAlertStatus(alert.id, "false_positive")}
+                      >
+                        False Positive
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
