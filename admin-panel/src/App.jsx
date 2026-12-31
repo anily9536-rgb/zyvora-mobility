@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
-
+import PublicRideTracker from "./PublicRideTracker";
 const BUCKET = "zyvora-captain-documents";
 
 const menuItems = [
@@ -64,7 +64,7 @@ const statusColor = (status) => {
   return "#d97706";
 };
 
-export default function App() {
+function AdminApp() {
   const [active, setActive] = useState("overview");
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -4986,7 +4986,17 @@ export default function App() {
     </div>
   );
 }
+export default function App() {
+  const match = window.location.pathname.match(
+    /^\/track\/([a-f0-9]{64})\/?$/i
+  );
 
+  if (match) {
+    return <PublicRideTracker token={match[1]} />;
+  }
+
+  return <AdminApp />;
+}
 const centerStyle = {
   minHeight: "100vh",
   display: "flex",
