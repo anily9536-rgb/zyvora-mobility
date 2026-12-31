@@ -372,13 +372,14 @@ function AdminApp() {
     if (session && active === "attendance") {
       loadCaptainAttendance();
     }
-      // Load fraud alerts when Admin opens Fraud Alerts
+  }, [session, active]);
+
+  // Load fraud alerts when Admin opens Fraud Alerts
   useEffect(() => {
     if (session && active === "fraud-alerts") {
       loadFraudAlerts();
     }
   }, [session, active, fraudAlertFilter]);
-  }, [session, active]);
   useEffect(() => {
     if (!session) return;
 
