@@ -2636,7 +2636,25 @@ function AdminApp() {
       </div>
     );
   }
+  const filteredCaptainAttendance = captainAttendance.filter((item) => {
+    const matchesDate =
+      !attendanceDateFilter ||
+      item.attendance_date === attendanceDateFilter;
 
+    const matchesStatus =
+      attendanceStatusFilter === "all" ||
+      item.status === attendanceStatusFilter;
+
+    const searchText = attendanceSearch.trim().toLowerCase();
+
+    const matchesSearch =
+      !searchText ||
+      (item.captain_name || "").toLowerCase().includes(searchText) ||
+      (item.captain_phone || "").toLowerCase().includes(searchText) ||
+      (item.captain_id || "").toLowerCase().includes(searchText);
+
+    return matchesDate && matchesStatus && matchesSearch;
+  });
   return (
     <div className="admin-layout">
       <aside className="sidebar">
@@ -5779,7 +5797,7 @@ function AdminApp() {
             )}
 
             <div style={{ display: "grid", gap: 14 }}>
-              {captainAttendance.map((item) => (
+              {filteredCaptainAttendance.map((item) => (
                 <div
                   key={item.id}
                   style={{
