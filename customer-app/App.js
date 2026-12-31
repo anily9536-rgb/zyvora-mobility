@@ -69,12 +69,16 @@ const [destinationCoordinates, setDestinationCoordinates] = useState(null);
 const [pickup, setPickup] = useState("");
 const [destination, setDestination] = useState("");
 
+const [stops, setStops] = useState([]);
+const [stopSuggestions, setStopSuggestions] = useState([]);
+
 const [pickupSuggestions, setPickupSuggestions] = useState([]);
 const [dropSuggestions, setDropSuggestions] = useState([]);
 
 const [locationSearchLoading, setLocationSearchLoading] = useState("");
 const pickupSearchTimer = useRef(null);
 const dropSearchTimer = useRef(null);
+const stopSearchTimers = useRef({});
   const [selectedRide, setSelectedRide] = useState("Bike");
   const [routeDistanceKm, setRouteDistanceKm] = useState(null);
 const [estimatedFare, setEstimatedFare] = useState(null);
