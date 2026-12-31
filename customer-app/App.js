@@ -86,8 +86,10 @@ const [fareLoading, setFareLoading] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState("cash");
   const [sosSendingRideId, setSosSendingRideId] = useState(null);
   const fareInputsRef = useRef({
+  const fareInputsRef = useRef({
   pickup,
   destination,
+  stops,
   selectedRide,
   pickupCoordinates,
   destinationCoordinates
@@ -97,6 +99,7 @@ useEffect(() => {
   fareInputsRef.current = {
     pickup,
     destination,
+    stops,
     selectedRide,
     pickupCoordinates,
     destinationCoordinates
@@ -104,6 +107,7 @@ useEffect(() => {
 }, [
   pickup,
   destination,
+  stops,
   selectedRide,
   pickupCoordinates,
   destinationCoordinates
