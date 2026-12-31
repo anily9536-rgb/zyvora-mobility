@@ -21,6 +21,7 @@ const menuItems = [
     { id: "withdrawals", label: "Captain Withdrawals", icon: "₹" },
 { id: "promos", label: "Promo Code Management", icon: "%" },
   { id: "incentives", label: "Captain Incentives", icon: "★" },
+  { id: "service-areas", label: "Service Area Management", icon: "⌖" },
 { id: "settings", label: "Settings", icon: "⚙" }
 ];
 
@@ -187,6 +188,22 @@ function AdminApp() {
     bonus_amount: "200",
     starts_at: "",
     ends_at: "",
+    active: true
+  });
+    // Service Area Management
+  const [serviceAreas, setServiceAreas] = useState([]);
+  const [serviceAreasLoading, setServiceAreasLoading] = useState(false);
+  const [serviceAreasError, setServiceAreasError] = useState("");
+  const [serviceAreaSaving, setServiceAreaSaving] = useState(false);
+  const [editingServiceAreaId, setEditingServiceAreaId] = useState(null);
+  const [serviceAreaForm, setServiceAreaForm] = useState({
+    name: "",
+    city: "",
+    state: "Gujarat",
+    min_latitude: "",
+    max_latitude: "",
+    min_longitude: "",
+    max_longitude: "",
     active: true
   });
   // Support Management
