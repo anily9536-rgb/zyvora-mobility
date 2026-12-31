@@ -348,18 +348,20 @@ function AdminApp() {
       loadPromoCodes();
     }
   }, [session, active]);
-  // Dashboard
-    // Load service areas when Admin opens Service Area Management
+    // Dashboard
+
+  // Load service areas when Admin opens Service Area Management
   useEffect(() => {
     if (session && active === "service-areas") {
       loadServiceAreas();
     }
-      // Load captain attendance when Admin opens Attendance
+  }, [session, active]);
+
+  // Load captain attendance when Admin opens Attendance
   useEffect(() => {
     if (session && active === "attendance") {
       loadCaptainAttendance();
     }
-  }, [session, active]);
   }, [session, active]);
   useEffect(() => {
     if (!session) return;
