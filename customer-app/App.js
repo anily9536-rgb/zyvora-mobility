@@ -3884,7 +3884,26 @@ async function sendEmergencySOS(ride) {
                     )}
                   </View>
                 )}
-
+                {ride.booking_type === "parcel" &&
+                  ride.parcel_pickup_arrived_at && (
+                    <View style={{
+                      backgroundColor: "#FFF7ED",
+                      padding: 10,
+                      borderRadius: 10,
+                      marginTop: 8,
+                      marginBottom: 8
+                    }}>
+                      <Text style={{ fontWeight: "bold", color: "#9A3412" }}>
+                        PICKUP WAITING CHARGES
+                      </Text>
+                      <Text style={styles.historyText}>
+                        Chargeable minutes: {ride.parcel_waiting_minutes || 0}
+                      </Text>
+                      <Text style={styles.historyText}>
+                        Waiting fee: ₹{Number(ride.parcel_waiting_fee || 0).toFixed(2)}
+                      </Text>
+                    </View>
+                  )}
                 <Text
                   style={[
                     styles.status,
