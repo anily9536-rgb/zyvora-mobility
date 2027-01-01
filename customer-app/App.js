@@ -3506,7 +3506,40 @@ async function sendEmergencySOS(ride) {
         </View>
 
 
-        <Text style={styles.sectionTitle}>Choose your ride</Text>
+        <Text style={styles.sectionTitle}>Choose Service</Text>
+
+<View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
+  {[
+    { id: "ride", label: "🚕 Book a Ride" },
+    { id: "parcel", label: "📦 Send a Parcel" }
+  ].map((item) => (
+    <TouchableOpacity
+      key={item.id}
+      onPress={() => {
+        setBookingType(item.id);
+        setEstimatedFare(null);
+        setRouteDistanceKm(null);
+      }}
+      style={{
+        flex: 1,
+        padding: 14,
+        borderRadius: 12,
+        borderWidth: 2,
+        borderColor: bookingType === item.id ? "#173B50" : "#D1D5DB",
+        backgroundColor: bookingType === item.id ? "#E8F1F5" : "#FFFFFF",
+        alignItems: "center"
+      }}
+    >
+      <Text style={{ color: "#173B50", fontWeight: "bold" }}>
+        {item.label}
+      </Text>
+    </TouchableOpacity>
+  ))}
+</View>
+
+{bookingType === "ride" && (
+  <Text style={styles.sectionTitle}>Choose your ride</Text>
+)}
 
         {rideTypes.map((ride) => (
           <TouchableOpacity
