@@ -1857,10 +1857,13 @@ async function calculateFare() {
       throw new Error("Road distance valid nahi mila.");
     }
 
+        const fareRideType =
+      bookingType === "parcel" ? "Bike" : snapshot.selectedRide;
+
     const { data: rate, error: fareError } = await supabase
       .from("ride_fare_settings")
       .select("base_fare, per_km_fare, minimum_fare")
-      .eq("ride_type", snapshot.selectedRide)
+      .eq("ride_type", fareRideType)
       .maybeSingle();
 
     if (!inputsAreUnchanged()) {
