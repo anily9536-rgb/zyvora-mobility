@@ -1,0 +1,57 @@
+
+name: Build ZYVORA Admin APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-admin-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Admin dependencies
+        working-directory: admin-panel
+        run: npm install --no-audit --no-fund
+
+      - name: Build Admin web app
+        working-directory: admin-panel
+        run: npm run build
+
+      - name: Add Android platform
+        working-directory: admin-panel
+        run: npx cap add android
+
+      - name: Sync Android project
+        working-directory: admin-panel
+        run: npx cap sync android
+
+      - name: Build Admin APK
+        working-directory: admin-panel/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZYVORA-Admin-APK
+          path: admin-panel/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
