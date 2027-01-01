@@ -1,8 +1,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-    View, Text, Image, ScrollView, TouchableOpacity,
-        ActivityIndicator, Alert, StyleSheet, RefreshControl, TextInput, Linking
+  View, Text, Image, ScrollView, TouchableOpacity,
+  ActivityIndicator, Alert, StyleSheet, RefreshControl, TextInput, Linking
+} from "react-native";
 import { supabase } from "./supabase";
 import * as Location from "expo-location";
 export default function CaptainDashboard({ session, onLogout, notificationRideId }) {
