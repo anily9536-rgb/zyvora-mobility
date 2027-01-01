@@ -1,35 +1,36 @@
-  } catch (error) {
-    const errorMessage =
-      error instanceof Error
-        ? error.message
-        : "Automatic dispatch failed";
+name: ZYVORA Automatic Dispatch Retry
 
-    if (claimedRideId) {
-      const supabaseUrl = Deno.env.get("SUPABASE_URL");
-      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
 
-      if (supabaseUrl && serviceKey) {
-        try {
-          const adminClient = createClient(supabaseUrl, serviceKey);
+permissions:
+  contents: read
 
-          const { error: catchUpdateError } = await adminClient
-            .from("zyvora_ride_dispatches")
-            .update({
-              status: "failed",
-              completed_at: new Date().toISOString(),
-              last_error: errorMessage
-            })
-            .eq("ride_id", claimedRideId);
+jobs:
+  retry-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
 
-          if (catchUpdateError) {
-            console.error("Failed to save dispatch error:", catchUpdateError);
-          }
-        } catch (saveError) {
-          console.error("Failed to update dispatch failure status:", saveError);
-        }
-      }
-    }
+    steps:
+      - name: Retry failed ride dispatches
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DISPATCH_CRON_SECRET: ${{ secrets.DISPATCH_CRON_SECRET }}
+        run: |
+          set -e
 
-    return json({ error: errorMessage }, 500);
-  }
-});
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$DISPATCH_CRON_SECRET"
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            "$SUPABASE_URL/functions/v1/retry-dispatch" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "x-dispatch-secret: $DISPATCH_CRON_SECRET" \
+            --header "Content-Type: application/json" \
+            --data '{}'
