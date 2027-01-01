@@ -3978,21 +3978,29 @@ function AdminApp() {
     ) : supportReplies.length === 0 ? (
       <p>No replies yet.</p>
     ) : (
-      supportReplies.map((reply) => (
-        <div key={reply.id} style={{
-          background: "#fff",
-          padding: 12,
-          borderRadius: 8,
-          marginBottom: 10,
-          border: "1px solid #e2e8f0"
-        }}>
-          <strong>ZYVORA Admin</strong>
-          <p style={{ whiteSpace: "pre-wrap" }}>
-            {reply.message}
-          </p>
-          <small>{dateTime(reply.created_at)}</small>
-        </div>
-      ))
+            supportReplies.map((reply) => {
+        const isCustomer = reply.sender_role === "customer";
+
+        return (
+          <div key={reply.id} style={{
+            background: isCustomer ? "#eff6ff" : "#ecfdf5",
+            padding: 12,
+            borderRadius: 8,
+            marginBottom: 10,
+            border: "1px solid #e2e8f0",
+            marginLeft: isCustomer ? 0 : 24,
+            marginRight: isCustomer ? 24 : 0
+          }}>
+            <strong>
+              {isCustomer ? "Customer" : "ZYVORA Admin"}
+            </strong>
+            <p style={{ whiteSpace: "pre-wrap" }}>
+              {reply.message}
+            </p>
+            <small>{dateTime(reply.created_at)}</small>
+          </div>
+        );
+      })
     )}
 
     <h3>Send Reply to Customer</h3>
