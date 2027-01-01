@@ -1536,7 +1536,7 @@ function AdminApp() {
     };
   }, [session, active]);
 
-  // Support Management - Load Replies
+  // Support Management - Load Conversation
   useEffect(() => {
     if (!session || !selectedTicket?.id) {
       setSupportReplies([]);
@@ -1551,19 +1551,44 @@ function AdminApp() {
       setRepliesLoading(true);
       setReplyError("");
 
-      const { data, error } = await supabase
-        .from("support_replies")
-        .select("id, ticket_id, admin_id, message, created_at")
-        .eq("ticket_id", selectedTicket.id)
-        .order("created_at", { ascending: true });
+      const [oldRepliesResult, messagesResult] = await Promise.all([
+        supabase
+          .from("support_replies")
+          .select("id, ticket_id, admin_id, message, created_at")
+          .eq("ticket_id", selectedTicket.id)
+          .order("created_at", { ascending: true }),
+
+        supabase
+          .from("support_messages")
+          .select("id, ticket_id, sender_id, sender_role, message, created_at")
+          .eq("ticket_id", selectedTicket.id)
+          .order("created_at", { ascending: true })
+      ]);
 
       if (cancelled) return;
 
-      if (error) {
-        setReplyError(error.message);
+      if (oldRepliesResult.error || messagesResult.error) {
+        setReplyError(
+          oldRepliesResult.error?.message ||
+          messagesResult.error?.message
+        );
         setSupportReplies([]);
       } else {
-        setSupportReplies(data || []);
+        const oldReplies = (oldRepliesResult.data || []).map((reply) => ({
+          ...reply,
+          sender_role: "admin"
+        }));
+
+        const conversation = [
+          ...oldReplies,
+          ...(messagesResult.data || [])
+        ].sort(
+          (a, b) =>
+            new Date(a.created_at).getTime() -
+            new Date(b.created_at).getTime()
+        );
+
+        setSupportReplies(conversation);
       }
 
       setRepliesLoading(false);
@@ -1575,6 +1600,9 @@ function AdminApp() {
       cancelled = true;
     };
   }, [session, selectedTicket?.id]);
+
+
+      
 
   // Support Management - Send Reply
   async function sendSupportReply() {
