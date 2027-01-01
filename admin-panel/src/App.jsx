@@ -6204,7 +6204,42 @@ function AdminApp() {
                 Export CSV
               </button>
             </div>
-
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+              gap: 12,
+              marginTop: 20,
+              marginBottom: 20
+            }}>
+              {[
+                { label: "Total Alerts", value: fraudAlertSummary.total },
+                { label: "Critical", value: fraudAlertSummary.critical },
+                { label: "High", value: fraudAlertSummary.high },
+                { label: "Open", value: fraudAlertSummary.open },
+                { label: "Resolved", value: fraudAlertSummary.resolved }
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  style={{
+                    padding: 16,
+                    border: "1px solid #dbe3ed",
+                    borderRadius: 10,
+                    background: "#f8fafc"
+                  }}
+                >
+                  <div style={{ fontSize: 13, color: "#64748b" }}>
+                    {item.label}
+                  </div>
+                  <div style={{
+                    fontSize: 26,
+                    fontWeight: 800,
+                    marginTop: 6
+                  }}>
+                    {item.value}
+                  </div>
+                </div>
+              ))}
+            </div>
             <div style={{ marginTop: 16 }}>
               <label>Alert Status</label>
               <select
