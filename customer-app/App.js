@@ -4670,7 +4670,7 @@ async function sendEmergencySOS(ride) {
                                                                       )}
             </View>
                     );
-                    }))}
+              }))}
         
         <Text style={styles.bottomNote}>
           Safe rides. Simple journeys. Powered by ZYVORA.
