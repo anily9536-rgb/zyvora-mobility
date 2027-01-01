@@ -3893,7 +3893,7 @@ async function sendEmergencySOS(ride) {
                     )}
                   </View>
                 )}
-                {ride.booking_type === "parcel" &&
+                                {ride.booking_type === "parcel" &&
                   ride.parcel_pickup_arrived_at && (
                     <View style={{
                       backgroundColor: "#FFF7ED",
@@ -3903,14 +3903,40 @@ async function sendEmergencySOS(ride) {
                       marginBottom: 8
                     }}>
                       <Text style={{ fontWeight: "bold", color: "#9A3412" }}>
-                        PICKUP WAITING CHARGES
+                        PARCEL PICKUP WAITING CHARGES
                       </Text>
-                      <Text style={styles.historyText}>
-                        Chargeable minutes: {ride.parcel_waiting_minutes || 0}
-                      </Text>
-                      <Text style={styles.historyText}>
-                        Waiting fee: ₹{Number(ride.parcel_waiting_fee || 0).toFixed(2)}
-                      </Text>
+
+                      {ride.status === "arriving" ? (
+                        <>
+                          <Text style={styles.historyText}>
+                            Elapsed: {Math.floor(Math.max(
+                              0,
+                              parcelClockNow - new Date(ride.parcel_pickup_arrived_at).getTime()
+                            ) / 60000)} minutes
+                          </Text>
+                          <Text style={styles.historyText}>
+                            First 10 minutes: FREE
+                          </Text>
+                          <Text style={styles.historyText}>
+                            Estimated waiting fee: ₹{Math.max(
+                              0,
+                              Math.ceil(Math.max(
+                                0,
+                                parcelClockNow - new Date(ride.parcel_pickup_arrived_at).getTime()
+                              ) / 60000) - 10
+                            )}
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <Text style={styles.historyText}>
+                            Chargeable minutes: {ride.parcel_waiting_minutes || 0}
+                          </Text>
+                          <Text style={styles.historyText}>
+                            Final waiting fee: ₹{Number(ride.parcel_waiting_fee || 0).toFixed(2)}
+                          </Text>
+                        </>
+                      )}
                     </View>
                   )}
                 <Text
