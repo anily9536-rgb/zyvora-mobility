@@ -383,8 +383,8 @@ const [captainReviews, setCaptainReviews] = useState([]);
     loadDashboard();
 
     Alert.alert(
-      "New ZYVORA Ride Request",
-      "A new ride request is available. Check the available rides list."
+            "New ZYVORA Ride or Parcel Request",
+      "A new booking is available. Check the available requests list."
     );
   }, [notificationRideId, loadDashboard]);
     // Load Active Ride Customer Contact
