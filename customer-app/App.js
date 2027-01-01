@@ -2026,7 +2026,20 @@ async function bookRide() {
     );
     return;
   }
-
+  if (
+    bookingType === "parcel" &&
+    (
+      !Number.isFinite(Number(parcelWeight)) ||
+      Number(parcelWeight) <= 0 ||
+      Number(parcelWeight) > 50
+    )
+  ) {
+    showAppMessage(
+      "Invalid Parcel Weight",
+      "Parcel ka weight 0 se zyada aur maximum 50 KG hona chahiye."
+    );
+    return;
+  }
   if (
     estimatedFare == null ||
     !Number.isFinite(Number(estimatedFare)) ||
