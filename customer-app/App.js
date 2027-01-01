@@ -3646,7 +3646,6 @@ async function sendEmergencySOS(ride) {
   </>
 )}
 
-        ))}
 
         <TouchableOpacity
           style={[
