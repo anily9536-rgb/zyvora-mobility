@@ -107,6 +107,7 @@ function AdminApp() {
   const [ridesError, setRidesError] = useState("");
   const [rideSearch, setRideSearch] = useState("");
   const [rideStatusFilter, setRideStatusFilter] = useState("all");
+  const [rideTypeFilter, setRideTypeFilter] = useState("all");
   const [selectedRide, setSelectedRide] = useState(null);
   // Payments Management
   const [payments, setPayments] = useState([]);
