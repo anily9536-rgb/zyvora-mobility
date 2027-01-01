@@ -109,6 +109,15 @@ function AdminApp() {
   const [rideStatusFilter, setRideStatusFilter] = useState("all");
   const [rideTypeFilter, setRideTypeFilter] = useState("all");
   const [selectedRide, setSelectedRide] = useState(null);
+    const [parcelClockNow, setParcelClockNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setParcelClockNow(Date.now());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
   // Payments Management
   const [payments, setPayments] = useState([]);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
