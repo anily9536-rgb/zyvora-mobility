@@ -1536,7 +1536,7 @@ function AdminApp() {
     };
   }, [session, active]);
 
-  // Support Management - Load Conversation
+    // Support Management - Auto Refresh Conversation
   useEffect(() => {
     if (!session || !selectedTicket?.id) {
       setSupportReplies([]);
@@ -1547,9 +1547,8 @@ function AdminApp() {
 
     let cancelled = false;
 
-    async function loadSupportReplies() {
-      setRepliesLoading(true);
-      setReplyError("");
+    async function loadSupportReplies(showLoading = false) {
+      if (showLoading) setRepliesLoading(true);
 
       const [oldRepliesResult, messagesResult] = await Promise.all([
         supabase
@@ -1572,7 +1571,6 @@ function AdminApp() {
           oldRepliesResult.error?.message ||
           messagesResult.error?.message
         );
-        setSupportReplies([]);
       } else {
         const oldReplies = (oldRepliesResult.data || []).map((reply) => ({
           ...reply,
@@ -1589,22 +1587,24 @@ function AdminApp() {
         );
 
         setSupportReplies(conversation);
+        setReplyError("");
       }
 
-      setRepliesLoading(false);
+      if (showLoading) setRepliesLoading(false);
     }
 
-    loadSupportReplies();
+    loadSupportReplies(true);
+
+    const interval = setInterval(() => {
+      loadSupportReplies(false);
+    }, 5000);
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
   }, [session, selectedTicket?.id]);
 
-
-      
-
-  // Support Management - Send Reply
     // Support Management - Send Reply
   async function sendSupportReply() {
     const message = replyMessage.trim();
