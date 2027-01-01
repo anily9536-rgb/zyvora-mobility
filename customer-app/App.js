@@ -3145,8 +3145,7 @@ async function sendEmergencySOS(ride) {
         <View style={{ marginHorizontal: 16, marginBottom: 18 }}>
           <TouchableOpacity
             onPress={() => setShowSavedAddresses(!showSavedAddresses)}
-            style={{
-              
+            
             style={{
               backgroundColor: "#102D62",
               padding: 18,
@@ -3158,6 +3157,7 @@ async function sendEmergencySOS(ride) {
               borderColor: "#C7D5E5",
               elevation: 3
             }}
+
 
           >
             <View>
