@@ -3599,33 +3599,64 @@ async function sendEmergencySOS(ride) {
         <Text style={styles.sectionTitle}>Choose Service</Text>
 
 <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
-  {[
-    { id: "ride", label: "🚕 Book a Ride" },
-    { id: "parcel", label: "📦 Send a Parcel" }
-  ].map((item) => (
-    <TouchableOpacity
-      key={item.id}
-      onPress={() => {
-        setBookingType(item.id);
-        setEstimatedFare(null);
-        setRouteDistanceKm(null);
-      }}
-      style={{
-        flex: 1,
-        padding: 14,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: bookingType === item.id ? "#173B50" : "#D1D5DB",
-        backgroundColor: bookingType === item.id ? "#E8F1F5" : "#FFFFFF",
-        alignItems: "center"
-      }}
-    >
-      <Text style={{ color: "#173B50", fontWeight: "bold" }}>
-        {item.label}
-      </Text>
-    </TouchableOpacity>
-  ))}
-</View>
+
+        <View style={{ flexDirection: "row", gap: 12, marginBottom: 20 }}>
+          {[
+            { id: "ride", label: "Book a Ride", emoji: "🚕", subtitle: "Travel to your destination" },
+            { id: "parcel", label: "Send a Parcel", emoji: "📦", subtitle: "Deliver your package" }
+          ].map((item) => (
+            <TouchableOpacity
+              key={item.id}
+              onPress={() => {
+                setBookingType(item.id);
+                setEstimatedFare(null);
+                setRouteDistanceKm(null);
+              }}
+              style={{
+                flex: 1,
+                paddingVertical: 20,
+                paddingHorizontal: 10,
+                borderRadius: 17,
+                borderWidth: 2,
+                borderColor: bookingType === item.id ? "#102D62" : "#C7D5E5",
+                backgroundColor: bookingType === item.id ? "#E8EEF8" : "#FFFFFF",
+                alignItems: "center",
+                elevation: bookingType === item.id ? 4 : 1
+              }}
+            >
+              <Text style={{ fontSize: 30, marginBottom: 10 }}>
+                {item.emoji}
+              </Text>
+              <Text style={{
+                color: "#102D62",
+                fontSize: 15,
+                fontWeight: "900",
+                textAlign: "center"
+              }}>
+                {item.label}
+              </Text>
+              <Text style={{
+                color: "#64748B",
+                fontSize: 10,
+                marginTop: 6,
+                textAlign: "center"
+              }}>
+                {item.subtitle}
+              </Text>
+              {bookingType === item.id && (
+                <Text style={{
+                  color: "#102D62",
+                  fontSize: 10,
+                  fontWeight: "900",
+                  marginTop: 9
+                }}>
+                  ✓ SELECTED
+                </Text>
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+
 {bookingType === "parcel" ? (
   <View style={{ marginBottom: 18 }}>
     <Text style={styles.sectionTitle}>Parcel Details</Text>
