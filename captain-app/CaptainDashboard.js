@@ -340,7 +340,22 @@ const [captainReviews, setCaptainReviews] = useState([]);
             stopRows?.find((row) => row.ride_id === active.id)?.stops || []
         };
       }
+      if (active?.id && active.booking_type === "parcel") {
+        const { data: parcelTiming, error: timingError } = await supabase
+          .from("rides")
+          .select(
+            "parcel_pickup_arrived_at, parcel_waiting_minutes, parcel_waiting_fee"
+          )
+          .eq("id", active.id)
+          .single();
 
+        if (timingError) throw timingError;
+
+        active = {
+          ...active,
+          ...parcelTiming
+        };
+      }
       setCurrentRide(active);
 
       if (!active && captain.is_online) {
