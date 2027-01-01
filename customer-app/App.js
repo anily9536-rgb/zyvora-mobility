@@ -3786,20 +3786,28 @@ async function sendEmergencySOS(ride) {
 
         {estimatedFare != null && (
           <View
+            
             style={{
-              marginTop: 12,
-              marginBottom: 12,
-              padding: 14,
-              borderRadius: 12,
-              backgroundColor: "#EAF7EF"
+              marginTop: 14,
+              marginBottom: 14,
+              padding: 18,
+              borderRadius: 16,
+              backgroundColor: "#EAF0FA",
+              borderWidth: 1.5,
+              borderColor: "#AFC2DF",
+              elevation: 3
             }}
+
           >
+            
             <Text
               style={{
-                color: "#16723B",
-                fontWeight: "bold",
-                fontSize: 18
+                color: "#102D62",
+                fontWeight: "900",
+                fontSize: 20
               }}
+            >
+
             >
               Estimated Fare: ₹{estimatedFare.toFixed(2)}
             </Text>
