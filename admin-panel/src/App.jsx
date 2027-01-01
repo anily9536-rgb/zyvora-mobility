@@ -3749,7 +3749,13 @@ return matchesSearch && matchesStatus && matchesBookingType;
 </td>
                             <td style={cellStyle}>
                               <strong style={{ color: statusColor(ride.status) }}>
-                                {(ride.status || "").toUpperCase()}
+                                {ride.booking_type === "parcel"
+  ? ride.status === "started"
+    ? "PICKED UP"
+    : ride.status === "completed"
+      ? "DELIVERED"
+      : (ride.status || "").toUpperCase()
+  : (ride.status || "").toUpperCase()}
                               </strong>
                             </td>
                             <td style={cellStyle}>
