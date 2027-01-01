@@ -2039,12 +2039,12 @@ async function bookRide() {
     (
       !Number.isFinite(Number(parcelWeight)) ||
       Number(parcelWeight) <= 0 ||
-      Number(parcelWeight) > 50
+      Number(parcelWeight) > 20
     )
   ) {
     showAppMessage(
       "Invalid Parcel Weight",
-      "Parcel ka weight 0 se zyada aur maximum 50 KG hona chahiye."
+      "Parcel ka weight 0 se zyada aur maximum 20 KG hona chahiye."
     );
     return;
   }
