@@ -1605,6 +1605,7 @@ function AdminApp() {
       
 
   // Support Management - Send Reply
+    // Support Management - Send Reply
   async function sendSupportReply() {
     const message = replyMessage.trim();
 
@@ -1616,25 +1617,27 @@ function AdminApp() {
     setSendingReply(true);
     setReplyError("");
 
-    const { data, error } = await supabase
-      .from("support_replies")
-      .insert({
-        ticket_id: selectedTicket.id,
-        admin_id: session.user.id,
-        message
-      })
-      .select("id, ticket_id, admin_id, message, created_at")
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("support_messages")
+        .insert({
+          ticket_id: selectedTicket.id,
+          sender_id: session.user.id,
+          sender_role: "admin",
+          message
+        })
+        .select("id, ticket_id, sender_id, sender_role, message, created_at")
+        .single();
 
-    if (error) {
-      setReplyError(error.message);
+      if (error) throw error;
+
+      setSupportReplies((previous) => [...previous, data]);
+      setReplyMessage("");
+    } catch (error) {
+      setReplyError(error.message || "Reply send nahi hua.");
+    } finally {
       setSendingReply(false);
-      return;
     }
-
-    setSupportReplies((previous) => [...previous, data]);
-    setReplyMessage("");
-    setSendingReply(false);
   }
 
   // Support Management - Update Ticket Status
