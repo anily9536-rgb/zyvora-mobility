@@ -5215,22 +5215,7 @@ return matchesSearch && matchesStatus && matchesBookingType;
                   CLEAR
                 </button>
               </div>
-                <button
-                  type="button"
-                  onClick={() => setEmergencyAlertSearch("")}
-                  style={{
-                    padding: "10px 14px",
-                    border: "1px solid #64748B",
-                    borderRadius: 8,
-                    background: "#FFFFFF",
-                    color: "#334155",
-                    fontWeight: 700,
-                    cursor: "pointer"
-                  }}
-                >
-                  CLEAR
-                </button>
-              </div>
+                
               {emergencyAlertsError && (
                 <div style={errorStyle}>
                   {emergencyAlertsError}
