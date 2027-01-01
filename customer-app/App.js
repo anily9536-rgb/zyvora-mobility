@@ -4817,28 +4817,40 @@ customerHeaderLogoZ: {
     color: "#172B3B",
     fontSize: 14
   },
+  
   gpsButton: {
-    backgroundColor: "#0B8F6A",
-    paddingVertical: 13,
-    borderRadius: 10,
+    backgroundColor: "#102D62",
+    paddingVertical: 15,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 10,
-    minHeight: 45,
+    marginTop: 12,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: "#C7D5E5"
   },
+
 
   gpsButtonText: {
     color: "#FFFFFF",
     fontSize: 14,
     fontWeight: "800",
   },
+
   locationCard: {
     marginHorizontal: 16,
-    backgroundColor: "#fff",
-    padding: 17,
-    borderRadius: 15,
-    elevation: 2
+    backgroundColor: "#FFFFFF",
+    padding: 20,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: "#C7D5E5",
+    elevation: 4,
+    shadowColor: "#102D62",
+    shadowOpacity: 0.10,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 }
   },
+
 
   line: { height: 1, backgroundColor: "#E9EDF2", marginTop: 15 },
 
