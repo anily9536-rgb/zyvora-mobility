@@ -345,25 +345,35 @@ if (bookingType === "parcel") {
     let discountAmount = 0;
 
     const { data: ride, error: insertError } =
-      await adminClient
-        .from("rides")
-        .insert({
-          customer_id: userId,
-          ride_type: rideType,
-          pickup_address: pickupAddress,
-          drop_address: dropAddress,
-          pickup_latitude: pickupLat,
-          pickup_longitude: pickupLng,
-          drop_latitude: dropLat,
-          drop_longitude: dropLng,
-          stops: stops,
-          estimated_fare: estimatedFare,
-          payment_method: paymentMethod,
-          ride_pin_hash: ridePinHash,
-          status: "requested"
-        })
-        .select("id, ride_type, estimated_fare, status")
-        .single();
+  await adminClient
+    .from("rides")
+    .insert({
+      customer_id: userId,
+      ride_type: rideType,
+      booking_type: bookingType,
+      parcel_type: bookingType === "parcel" ? parcelType : null,
+      parcel_weight_kg: bookingType === "parcel" ? parcelWeight : null,
+      parcel_size: bookingType === "parcel" ? parcelSize : null,
+      parcel_notes: bookingType === "parcel" ? parcelNotes : null,
+      parcel_is_fragile: bookingType === "parcel" ? parcelIsFragile : false,
+      pickup_address: pickupAddress,
+      drop_address: dropAddress,
+      pickup_latitude: pickupLat,
+      pickup_longitude: pickupLng,
+      drop_latitude: dropLat,
+      drop_longitude: dropLng,
+      stops: stops,
+      estimated_fare: estimatedFare,
+      payment_method: paymentMethod,
+      ride_pin_hash: ridePinHash,
+      status: "requested"
+    })
+    .select("id, ride_type, booking_type, estimated_fare, status")
+    .single();
+
+if (insertError) {
+  throw insertError;
+}
 
     if (insertError) {
       throw insertError;
