@@ -770,6 +770,46 @@ async function sendSupportTicket() {
     setSupportSending(false);
   }
 }
+    // Customer Support - Send Follow-up Message
+  async function sendCustomerSupportMessage(ticketId) {
+    const message = (supportReplyDrafts[ticketId] || "").trim();
+
+    if (!message || !session?.user?.id) {
+      return;
+    }
+
+    setSupportReplySending(ticketId);
+    setSupportError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("support_messages")
+        .insert({
+          ticket_id: ticketId,
+          sender_id: session.user.id,
+          sender_role: "customer",
+          message
+        })
+        .select("id, ticket_id, sender_id, sender_role, message, created_at")
+        .single();
+
+      if (error) throw error;
+
+      setSupportReplies((previous) => ({
+        ...previous,
+        [ticketId]: [...(previous[ticketId] || []), data]
+      }));
+
+      setSupportReplyDrafts((previous) => ({
+        ...previous,
+        [ticketId]: ""
+      }));
+    } catch (error) {
+      setSupportError(error.message || "Message send nahi hua.");
+    } finally {
+      setSupportReplySending(null);
+    }
+  }
   async function authenticate() {
     if (busy) return;
 
