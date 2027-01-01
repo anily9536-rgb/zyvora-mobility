@@ -4221,39 +4221,36 @@ async function sendEmergencySOS(ride) {
                 marginVertical: 13
               }} />
 
-              <Text style={{
+                            <Text style={{
                 color: "#172B3B",
                 fontWeight: "900",
                 marginBottom: 8
               }}>
-                Admin Replies
+                Support Conversation
               </Text>
 
-              {(supportReplies[ticket.id] || []).length === 0 ? (
-                <Text style={{
-                  color: "#98A3AF",
-                  fontSize: 12
-                }}>
-                  No reply yet. Our team will respond soon.
-                </Text>
-              ) : (
-                supportReplies[ticket.id].map((reply) => (
+              {(supportReplies[ticket.id] || []).map((reply) => {
+                const isCustomer = reply.sender_role === "customer";
+
+                return (
                   <View
                     key={reply.id}
                     style={{
-                      backgroundColor: "#F0FBF8",
+                      backgroundColor: isCustomer ? "#EAF2FF" : "#F0FBF8",
                       padding: 12,
                       borderRadius: 10,
-                      marginTop: 7
+                      marginTop: 7,
+                      alignSelf: isCustomer ? "flex-end" : "flex-start",
+                      width: "90%"
                     }}
                   >
                     <Text style={{
-                      color: "#087F73",
+                      color: isCustomer ? "#2457A6" : "#087F73",
                       fontWeight: "800",
                       fontSize: 11,
                       marginBottom: 5
                     }}>
-                      ZYVORA SUPPORT
+                      {isCustomer ? "YOU" : "ZYVORA SUPPORT"}
                     </Text>
 
                     <Text style={{
@@ -4267,8 +4264,69 @@ async function sendEmergencySOS(ride) {
                       {new Date(reply.created_at).toLocaleString()}
                     </Text>
                   </View>
-                ))
-              )}
+                );
+              })}
+
+              {ticket.status === "closed" ? (
+                <Text style={{
+                  color: "#B45309",
+                  fontSize: 12,
+                  marginTop: 12
+                }}>
+                  This ticket is closed. You cannot send more messages.
+                </Text>
+              ) : (
+                <View style={{ marginTop: 12 }}>
+                  <TextInput
+                    value={supportReplyDrafts[ticket.id] || ""}
+                    onChangeText={(value) => {
+                      setSupportReplyDrafts((previous) => ({
+                        ...previous,
+                        [ticket.id]: value
+                      }));
+                    }}
+                    placeholder="Write your message..."
+                    multiline
+                    style={{
+                      minHeight: 75,
+                      borderWidth: 1,
+                      borderColor: "#D9E1E8",
+                      borderRadius: 10,
+                      padding: 12,
+                      color: "#263746",
+                      textAlignVertical: "top"
+                    }}
+                  />
+
+                  <TouchableOpacity
+                    disabled={
+                      !supportReplyDrafts[ticket.id]?.trim() ||
+                      supportReplySending === ticket.id
+                    }
+                    onPress={() => sendCustomerSupportMessage(ticket.id)}
+                    style={{
+                      backgroundColor:
+                        !supportReplyDrafts[ticket.id]?.trim() ||
+                        supportReplySending === ticket.id
+                          ? "#9AA8B5"
+                          : "#1769D2",
+                      padding: 12,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      marginTop: 8
+                    }}
+                  >
+                    <Text style={{
+                      color: "#FFFFFF",
+                      fontWeight: "800"
+                    }}>
+                      {supportReplySending === ticket.id
+                        ? "Sending..."
+                        : "Send Message"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ))       
             </View>
           ))
         )}
