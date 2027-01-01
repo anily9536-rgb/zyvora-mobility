@@ -1891,10 +1891,15 @@ async function calculateFare() {
       throw new Error("Database fare settings valid nahi hain.");
     }
 
-    const calculatedFare = Math.max(
-      minimumFare,
-      baseFare + km * perKmFare
-    );
+        const calculatedFare = bookingType === "parcel"
+      ? Math.max(
+          48,
+          48 + Math.max(0, km - 1) * perKmFare
+        )
+      : Math.max(
+          minimumFare,
+          baseFare + km * perKmFare
+        );
 
     if (!inputsAreUnchanged()) {
       throw new Error("LOCATION_CHANGED");
