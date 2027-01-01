@@ -6245,6 +6245,30 @@ function AdminApp() {
               >
                 Export CSV
               </button>
+                            <button
+                type="button"
+                className="outline-button"
+                onClick={async () => {
+                  if (!("Notification" in window)) {
+                    window.alert("This browser does not support notifications.");
+                    return;
+                  }
+
+                  const permission = await Notification.requestPermission();
+
+                  if (permission === "granted") {
+                    window.alert("ZYVORA notifications enabled successfully.");
+                  } else {
+                    window.alert("Notification permission was not granted.");
+                  }
+                }}
+              >
+                {!("Notification" in window)
+                  ? "Notifications Unsupported"
+                  : Notification.permission === "granted"
+                    ? "Notifications Enabled"
+                    : "Enable Notifications"}
+              </button>
             </div>
             <div style={{
               display: "grid",
