@@ -1642,11 +1642,22 @@ function AdminApp() {
     }
   }
 
-  // Support Management - Update Ticket Status
+    // Support Management - Update Ticket Status
   async function updateSupportTicket(ticketId, newStatus) {
     const allowedStatuses = ["open", "in_progress", "closed"];
 
     if (!allowedStatuses.includes(newStatus)) return;
+
+    const ticket = supportTickets.find(
+      (item) => item.id === ticketId
+    );
+
+    if (!ticket) {
+      setSupportError("Support ticket not found.");
+      return;
+    }
+
+    if (ticket.status === newStatus) return;
 
     if (!window.confirm(
       `Is support ticket ka status ${newStatus.toUpperCase()} karna hai?`
@@ -1667,10 +1678,10 @@ function AdminApp() {
     }
 
     setSupportTickets((previous) =>
-      previous.map((ticket) =>
-        ticket.id === ticketId
-          ? { ...ticket, status: newStatus }
-          : ticket
+      previous.map((item) =>
+        item.id === ticketId
+          ? { ...item, status: newStatus }
+          : item
       )
     );
 
@@ -1680,9 +1691,31 @@ function AdminApp() {
         : previous
     );
 
+    try {
+      const { error: notificationError } =
+        await supabase.functions.invoke("send-customer-push", {
+          body: {
+            customer_ids: [ticket.user_id],
+            title: "ZYVORA Support Update",
+            message: `Your support ticket "${ticket.subject}" status is now ${newStatus.replace("_", " ")}.`,
+            notification_type: "support"
+          }
+        });
+
+      if (notificationError) {
+        setSupportError(
+          "Status updated, but customer notification failed: " +
+          notificationError.message
+        );
+      }
+    } catch (notificationError) {
+      setSupportError(
+        "Status updated, but customer notification failed."
+      );
+    }
+
     setUpdatingTicket(null);
   }
-
   // Document review
   async function reviewDocument(documentId, newStatus) {
     const note = documentNotes[documentId] || "";
