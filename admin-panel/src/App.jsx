@@ -1607,7 +1607,7 @@ function AdminApp() {
     };
   }, [session, selectedTicket?.id]);
 
-    // Support Management - Send Reply
+      // Support Management - Send Reply
   async function sendSupportReply() {
     const message = replyMessage.trim();
 
@@ -1635,13 +1635,35 @@ function AdminApp() {
 
       setSupportReplies((previous) => [...previous, data]);
       setReplyMessage("");
+
+      try {
+        const { error: notificationError } =
+          await supabase.functions.invoke("send-customer-push", {
+            body: {
+              customer_ids: [selectedTicket.user_id],
+              title: "New ZYVORA Support Reply",
+              message: `Admin replied to your ticket: ${selectedTicket.subject}`,
+              notification_type: "support_reply"
+            }
+          });
+
+        if (notificationError) {
+          setReplyError(
+            "Reply sent, but notification failed: " +
+            notificationError.message
+          );
+        }
+      } catch (notificationError) {
+        setReplyError("Reply sent, but customer notification failed.");
+      }
+
     } catch (error) {
       setReplyError(error.message || "Reply send nahi hua.");
     } finally {
       setSendingReply(false);
     }
   }
-
+    
     // Support Management - Update Ticket Status
   async function updateSupportTicket(ticketId, newStatus) {
     const allowedStatuses = ["open", "in_progress", "closed"];
