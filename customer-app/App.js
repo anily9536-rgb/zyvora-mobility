@@ -4666,12 +4666,16 @@ customerHeaderLogoZ: {
 },
   header: {
     backgroundColor: "#102C3D",
+    header: {
+    backgroundColor: "#102D62",
     paddingHorizontal: 22,
     paddingTop: 45,
     paddingBottom: 22,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "#C7D5E5"
   },
 
   logo: {
@@ -4681,10 +4685,24 @@ customerHeaderLogoZ: {
     letterSpacing: 3
   },
 
-  tagline: { color: "#9DDCD4", fontSize: 11, marginTop: 4 },
+  tagline: {
+    color: "#C7D5E5",
+    fontSize: 11,
+    marginTop: 4
+  },
 
-  logout: { backgroundColor: "#294B5B", padding: 10, borderRadius: 9 },
-  logoutText: { color: "#fff", fontWeight: "700" },
+  logout: {
+    backgroundColor: "#1B417A",
+    padding: 10,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#C7D5E5"
+  },
+
+  logoutText: {
+    color: "#FFFFFF",
+    fontWeight: "700"
+  },
 
   authContent: { padding: 22, paddingTop: 30 },
   welcome: { padding: 22, paddingBottom: 15 },
