@@ -4664,9 +4664,7 @@ customerHeaderLogoZ: {
   textShadowColor: "#8EB9E8",
   textShadowRadius: 5
 },
-  header: {
-    backgroundColor: "#102C3D",
-    header: {
+   header: {
     backgroundColor: "#102D62",
     paddingHorizontal: 22,
     paddingTop: 45,
@@ -4703,6 +4701,7 @@ customerHeaderLogoZ: {
     color: "#FFFFFF",
     fontWeight: "700"
   },
+
 
   authContent: { padding: 22, paddingTop: 30 },
   welcome: { padding: 22, paddingBottom: 15 },
