@@ -32,6 +32,9 @@ Deno.serve(async (req) => {
     }
 
     const adminClient = createClient(supabaseUrl, serviceKey);
+        const failedBefore = new Date(Date.now() - 60_000).toISOString();
+    const processingBefore = new Date(Date.now() - 120_000).toISOString();
+
     const { data: pending, error: pendingError } = await adminClient
       .from("zyvora_ride_dispatches")
       .select("ride_id, retry_count")
@@ -41,9 +44,8 @@ Deno.serve(async (req) => {
       )
       .order("claimed_at", { ascending: true })
       .limit(20);
-    )
-      .order("claimed_at", { ascending: true })
-      .limit(20);
+
+    if (pendingError) throw pendingError;
 
     if (pendingError) throw pendingError;
 
