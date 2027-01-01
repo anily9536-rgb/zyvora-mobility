@@ -32,17 +32,16 @@ Deno.serve(async (req) => {
     }
 
     const adminClient = createClient(supabaseUrl, serviceKey);
-
-    const failedBefore = new Date(Date.now() - 60_000).toISOString();
-    const processingBefore = new Date(Date.now() - 120_000).toISOString();
-
     const { data: pending, error: pendingError } = await adminClient
       .from("zyvora_ride_dispatches")
       .select("ride_id, retry_count")
       .lt("retry_count", 5)
       .or(
-        `and(status.eq.failed,completed_at.lt.${failedBefore}),and(status.eq.processing,claimed_at.lt.${processingBefore})`
+        `and(status.eq.failed,or(completed_at.is.null,completed_at.lt.${failedBefore})),and(status.eq.processing,claimed_at.lt.${processingBefore})`
       )
+      .order("claimed_at", { ascending: true })
+      .limit(20);
+    )
       .order("claimed_at", { ascending: true })
       .limit(20);
 
