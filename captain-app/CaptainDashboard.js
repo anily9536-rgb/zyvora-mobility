@@ -940,9 +940,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
   const approved = profile.verification_status === "approved";
 
-  const nextAction = {
-    accepted: { status: "arriving", label: "I AM GOING TO PICKUP" },
-      const isParcelRide = currentRide?.booking_type === "parcel";
+    const isParcelRide = currentRide?.booking_type === "parcel";
 
   const nextAction = {
     accepted: {
