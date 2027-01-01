@@ -4666,7 +4666,7 @@ async function sendEmergencySOS(ride) {
                   </TouchableOpacity>
                 </View>
               
-                            })}
+                                                                      )}
             </View>
           ))}
         )}
