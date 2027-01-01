@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
       .order("claimed_at", { ascending: true })
       .limit(20);
 
-    if (pendingError) throw pendingError;
+    
 
     if (pendingError) throw pendingError;
 
