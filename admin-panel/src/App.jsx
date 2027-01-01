@@ -4060,33 +4060,51 @@ function AdminApp() {
       })
     )}
 
-    <h3>Send Reply to Customer</h3>
-
-    <textarea
-      value={replyMessage}
-      onChange={(e) => setReplyMessage(e.target.value)}
-      placeholder="Type your reply here..."
-      rows={4}
-      style={{
-        width: "100%",
-        padding: 12,
+        {selectedTicket.status === "closed" ? (
+      <div style={{
+        marginTop: 16,
+        padding: 14,
         borderRadius: 8,
-        border: "1px solid #cbd5e1",
-        boxSizing: "border-box"
-      }}
-    />
+        background: "#fef2f2",
+        border: "1px solid #fecaca",
+        color: "#991b1b"
+      }}>
+        <strong>Conversation Closed</strong>
+        <p style={{ marginBottom: 0 }}>
+          This support ticket is closed. Admin cannot send more replies.
+        </p>
+      </div>
+    ) : (
+      <>
+        <h3>Send Reply to Customer</h3>
 
-    {replyError && (
-      <p style={{ color: "#dc2626" }}>{replyError}</p>
+        <textarea
+          value={replyMessage}
+          onChange={(e) => setReplyMessage(e.target.value)}
+          placeholder="Type your reply here..."
+          rows={4}
+          style={{
+            width: "100%",
+            padding: 12,
+            borderRadius: 8,
+            border: "1px solid #cbd5e1",
+            boxSizing: "border-box"
+          }}
+        />
+
+        {replyError && (
+          <p style={{ color: "#dc2626" }}>{replyError}</p>
+        )}
+
+        <button
+          className="primary-button"
+          disabled={sendingReply || !replyMessage.trim()}
+          onClick={sendSupportReply}
+        >
+          {sendingReply ? "Sending..." : "Send Reply"}
+        </button>
+      </>
     )}
-
-    <button
-      className="primary-button"
-      disabled={sendingReply || !replyMessage.trim()}
-      onClick={sendSupportReply}
-    >
-      {sendingReply ? "Sending..." : "Send Reply"}
-    </button>
   </div>
 
                 <div style={{
