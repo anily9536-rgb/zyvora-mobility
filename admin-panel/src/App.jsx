@@ -3240,7 +3240,15 @@ return matchesSearch && matchesStatus && matchesBookingType;
 </td>
                           <td style={cellStyle}>{ride.pickup_address}</td>
                           <td style={cellStyle}>{ride.drop_address}</td>
-                          <td style={cellStyle}>{ride.status}</td>
+                          <td style={cellStyle}>
+  {ride.booking_type === "parcel"
+    ? ride.status === "started"
+      ? "PICKED UP"
+      : ride.status === "completed"
+        ? "DELIVERED"
+        : (ride.status || "").toUpperCase()
+    : (ride.status || "").toUpperCase()}
+</td>
                           <td style={cellStyle}>
                             {money(ride.final_fare ?? ride.estimated_fare)}
                           </td>
