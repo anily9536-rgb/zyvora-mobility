@@ -1,0 +1,81 @@
+
+name: Build ZYVORA Customer APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-customer-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Customer dependencies
+        working-directory: customer-app
+        run: npm install --no-audit --no-fund
+
+      - name: Build Customer APK
+        working-directory: customer-app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@latest build \
+            --platform android \
+            --profile preview \
+            --non-interactive
+
+      - name: Find latest build
+        id: latest
+        working-directory: customer-app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@latest build:list \
+            --platform android \
+            --limit 1 \
+            --json > builds.json
+
+          BUILD_ID=$(node -e "
+            const d = JSON.parse(require('fs').readFileSync('builds.json'));
+            const b = Array.isArray(d) ? d[0] : d.builds?.[0];
+            if (!b?.id) process.exit(1);
+            console.log(b.id);
+          ")
+
+          echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Download APK
+        working-directory: customer-app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@latest build:download \
+            --build-id "${{ steps.latest.outputs.build_id }}" \
+            --non-interactive
+
+          APK=$(find /tmp/runner/eas-cli-nodejs/eas-build-run-cache \
+            -type f -name '*.apk' | head -n 1)
+
+          test -n "$APK"
+          mkdir -p ../apk-output
+          cp "$APK" ../apk-output/ZYVORA-Customer.apk
+          test -s ../apk-output/ZYVORA-Customer.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZYVORA-Customer-APK
+          path: apk-output/ZYVORA-Customer.apk
+          if-no-files-found: error
+          retention-days: 14
