@@ -375,10 +375,6 @@ if (insertError) {
   throw insertError;
 }
 
-    if (insertError) {
-      throw insertError;
-    }
-
     // Wallet booking: reserve the final fare atomically.
     // Promo redemption and wallet debit happen in one DB transaction.
     if (paymentMethod === "wallet") {
