@@ -20,7 +20,26 @@ const [profileSaving, setProfileSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ridePin, setRidePin] = useState("");
+const [parcelClockNow, setParcelClockNow] = useState(Date.now());
 
+useEffect(() => {
+  if (
+    currentRide?.booking_type !== "parcel" ||
+    !currentRide?.parcel_pickup_arrived_at
+  ) {
+    return;
+  }
+
+  const timer = setInterval(() => {
+    setParcelClockNow(Date.now());
+  }, 1000);
+
+  return () => clearInterval(timer);
+}, [
+  currentRide?.id,
+  currentRide?.booking_type,
+  currentRide?.parcel_pickup_arrived_at
+]);
 const [captainReviews, setCaptainReviews] = useState([]);
   const [captainEarnings, setCaptainEarnings] = useState(null);
     const [captainWallet, setCaptainWallet] = useState(null);
