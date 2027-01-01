@@ -3848,9 +3848,42 @@ async function sendEmergencySOS(ride) {
           rides.map((ride) => (
             <View key={ride.id} style={styles.historyCard}>
               <View style={styles.historyTop}>
-                <Text style={styles.rideName}>
-                  {ride.ride_type} Ride
+                                <Text style={styles.rideName}>
+                  {ride.booking_type === "parcel"
+                    ? "📦 Parcel Delivery"
+                    : `${ride.ride_type} Ride`}
                 </Text>
+
+                {ride.booking_type === "parcel" && (
+                  <View style={{
+                    backgroundColor: "#ECFDF5",
+                    padding: 10,
+                    borderRadius: 10,
+                    marginTop: 8,
+                    marginBottom: 8
+                  }}>
+                    <Text style={{ fontWeight: "bold", color: "#047857" }}>
+                      PARCEL DETAILS
+                    </Text>
+                    <Text style={styles.historyText}>
+                      Type: {ride.parcel_type || "Other"}
+                    </Text>
+                    <Text style={styles.historyText}>
+                      Weight: {ride.parcel_weight_kg || "—"} KG
+                    </Text>
+                    <Text style={styles.historyText}>
+                      Size: {ride.parcel_size || "Not specified"}
+                    </Text>
+                    <Text style={styles.historyText}>
+                      Fragile: {ride.parcel_is_fragile ? "Yes" : "No"}
+                    </Text>
+                    {!!ride.parcel_notes && (
+                      <Text style={styles.historyText}>
+                        Notes: {ride.parcel_notes}
+                      </Text>
+                    )}
+                  </View>
+                )}
 
                 <Text
                   style={[
