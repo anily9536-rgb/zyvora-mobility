@@ -1934,11 +1934,44 @@ const [captainReviews, setCaptainReviews] = useState([]);
               ]}
               key={ride.id}
             >
-              <Text style={styles.rideTitle}>
-                {notificationRideId === ride.id
-                  ? "★ NEW NOTIFIED RIDE"
-                  : "NEW RIDE REQUEST"}
+                            <Text style={styles.rideTitle}>
+                {ride.booking_type === "parcel"
+                  ? "📦 NEW PARCEL REQUEST"
+                  : notificationRideId === ride.id
+                    ? "★ NEW NOTIFIED RIDE"
+                    : "NEW RIDE REQUEST"}
               </Text>
+
+              {ride.booking_type === "parcel" && (
+                <View style={{
+                  backgroundColor: "#ECFDF5",
+                  padding: 12,
+                  borderRadius: 10,
+                  marginTop: 10,
+                  marginBottom: 12
+                }}>
+                  <Text style={{ fontWeight: "900", color: "#047857" }}>
+                    PARCEL DETAILS
+                  </Text>
+                  <Text style={styles.rideAddress}>
+                    Type: {ride.parcel_type || "Other"}
+                  </Text>
+                  <Text style={styles.rideAddress}>
+                    Weight: {ride.parcel_weight_kg} KG
+                  </Text>
+                  <Text style={styles.rideAddress}>
+                    Size: {ride.parcel_size || "Not specified"}
+                  </Text>
+                  <Text style={styles.rideAddress}>
+                    Fragile: {ride.parcel_is_fragile ? "Yes" : "No"}
+                  </Text>
+                  {!!ride.parcel_notes && (
+                    <Text style={styles.rideAddress}>
+                      Notes: {ride.parcel_notes}
+                    </Text>
+                  )}
+                </View>
+              )}
 
               <Text style={styles.rideLabel}>PICKUP</Text>
               <Text style={styles.rideAddress}>{ride.pickup_address}</Text>
