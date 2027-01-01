@@ -1612,7 +1612,45 @@ const [captainReviews, setCaptainReviews] = useState([]);
         {currentRide ? (
           <View style={styles.rideCard}>
             <Text style={styles.rideTitle}>ACTIVE RIDE</Text>
+            {currentRide.booking_type === "parcel" && (
+              <View style={{
+                backgroundColor: "#ECFDF5",
+                padding: 12,
+                borderRadius: 10,
+                marginTop: 10,
+                marginBottom: 12
+              }}>
+                <Text style={{
+                  fontWeight: "900",
+                  color: "#047857",
+                  fontSize: 16
+                }}>
+                  📦 PARCEL DETAILS
+                </Text>
 
+                <Text style={styles.rideAddress}>
+                  Type: {currentRide.parcel_type || "Other"}
+                </Text>
+
+                <Text style={styles.rideAddress}>
+                  Weight: {currentRide.parcel_weight_kg || "—"} KG
+                </Text>
+
+                <Text style={styles.rideAddress}>
+                  Size: {currentRide.parcel_size || "Not specified"}
+                </Text>
+
+                <Text style={styles.rideAddress}>
+                  Fragile: {currentRide.parcel_is_fragile ? "Yes" : "No"}
+                </Text>
+
+                {!!currentRide.parcel_notes && (
+                  <Text style={styles.rideAddress}>
+                    Notes: {currentRide.parcel_notes}
+                  </Text>
+                )}
+              </View>
+            )}
             <Text style={styles.cardLabel}>RIDE STATUS</Text>
             <Text style={styles.activeStatus}>
               {(currentRide.status || "").toUpperCase()}
