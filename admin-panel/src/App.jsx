@@ -405,7 +405,7 @@ function AdminApp() {
       window.clearInterval(fraudRefreshInterval);
     };
   }, [session, active, fraudAlertFilter]);
-  }, [session, active, fraudAlertFilter]);
+
   useEffect(() => {
     if (!session) return;
 
