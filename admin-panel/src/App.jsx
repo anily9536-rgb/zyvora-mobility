@@ -225,6 +225,13 @@ function AdminApp() {
     const [fraudAlertSearch, setFraudAlertSearch] = useState("");
     const [fraudDateFrom, setFraudDateFrom] = useState("");
   const [fraudDateTo, setFraudDateTo] = useState("");
+    const [fraudAlertSummary, setFraudAlertSummary] = useState({
+    total: 0,
+    critical: 0,
+    high: 0,
+    open: 0,
+    resolved: 0
+  });
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
@@ -2327,6 +2334,21 @@ function AdminApp() {
     setFraudAlertsError("");
 
     try {
+            const { data: summaryRows, error: summaryError } = await supabase
+        .from("zyvora_fraud_alerts")
+        .select("severity, status");
+
+      if (summaryError) throw summaryError;
+
+      const allAlerts = summaryRows || [];
+
+      setFraudAlertSummary({
+        total: allAlerts.length,
+        critical: allAlerts.filter((a) => a.severity === "critical").length,
+        high: allAlerts.filter((a) => a.severity === "high").length,
+        open: allAlerts.filter((a) => a.status === "open").length,
+        resolved: allAlerts.filter((a) => a.status === "resolved").length
+      });
       let query = supabase
         .from("zyvora_fraud_alerts")
         .select("*")
