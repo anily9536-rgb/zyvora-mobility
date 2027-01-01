@@ -334,10 +334,17 @@ if (bookingType === "parcel") {
       }, 500);
     }
 
-    const estimatedFare = Number(
-      Math.max(
-        minimumFare,
-        baseFare + distanceKm * perKmFare
+        const estimatedFare = Number(
+      (
+        bookingType === "parcel"
+          ? Math.max(
+              48,
+              48 + Math.max(0, distanceKm - 1) * perKmFare
+            )
+          : Math.max(
+              minimumFare,
+              baseFare + distanceKm * perKmFare
+            )
       ).toFixed(2)
     );
     
