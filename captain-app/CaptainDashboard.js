@@ -1,9 +1,8 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  View, Text, ScrollView, TouchableOpacity,
+    View, Text, Image, ScrollView, TouchableOpacity,
         ActivityIndicator, Alert, StyleSheet, RefreshControl, TextInput, Linking
-} from "react-native";
 import { supabase } from "./supabase";
 import * as Location from "expo-location";
 export default function CaptainDashboard({ session, onLogout, notificationRideId }) {
@@ -14,6 +13,7 @@ const [profileName, setProfileName] = useState("");
 const [profilePhone, setProfilePhone] = useState("");
 const [profileSaving, setProfileSaving] = useState(false);
     const [rides, setRides] = useState([]);
+  const [captainAvatarUrl, setCaptainAvatarUrl] = useState(null);
   const [currentRide, setCurrentRide] = useState(null);
   const [activeCustomerContact, setActiveCustomerContact] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -252,7 +252,23 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setAccountProfile(accountData);
       setProfileName(accountData.full_name || "");
       setProfilePhone(accountData.phone || "");
+      const { data: selfieData } = await supabase
+        .from("captain_documents")
+        .select("storage_path")
+        .eq("captain_id", captainId)
+        .eq("document_type", "captain_selfie")
+        .limit(1)
+        .maybeSingle();
 
+      if (selfieData?.storage_path) {
+        const { data: signedPhoto } = await supabase.storage
+          .from("zyvora-captain-documents")
+          .createSignedUrl(selfieData.storage_path, 3600);
+
+        setCaptainAvatarUrl(signedPhoto?.signedUrl || null);
+      } else {
+        setCaptainAvatarUrl(null);
+      }
       const { data: reviewData, error: reviewError } =
         await supabase.rpc("captain_get_my_reviews");
 
