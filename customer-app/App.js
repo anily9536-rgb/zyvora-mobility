@@ -2975,10 +2975,59 @@ async function sendEmergencySOS(ride) {
           />
         }
       >
-        <View style={styles.welcome}>
-          <Text style={styles.heading}>Where are you going?</Text>
-          <Text style={styles.muted}>Book your ride in a few steps.</Text>
+        
+        <View
+          style={{
+            marginHorizontal: 16,
+            marginTop: 18,
+            marginBottom: 18,
+            padding: 24,
+            borderRadius: 20,
+            backgroundColor: "#102D62",
+            borderWidth: 1,
+            borderColor: "#C7D5E5",
+            elevation: 5,
+            shadowColor: "#102D62",
+            shadowOpacity: 0.18,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 4 }
+          }}
+        >
+          <Text
+            style={{
+              color: "#C7D5E5",
+              fontSize: 11,
+              fontWeight: "800",
+              letterSpacing: 2,
+              marginBottom: 12
+            }}
+          >
+            ZYVORA  •  CITY MOBILITY
+          </Text>
+
+          <Text
+            style={{
+              color: "#FFFFFF",
+              fontSize: 27,
+              fontWeight: "900",
+              lineHeight: 34
+            }}
+          >
+            Where are you going?
+          </Text>
+
+          <Text
+            style={{
+              color: "#D7E2F0",
+              fontSize: 14,
+              marginTop: 9,
+              lineHeight: 21
+            }}
+          >
+            Your journey starts here. Book your ride in just a few steps.
+          </Text>
         </View>
+
         {/* ZYVORA My Account */}
         <View style={{ marginHorizontal: 16, marginBottom: 18 }}>
           <TouchableOpacity
