@@ -3802,8 +3802,22 @@ return matchesSearch && matchesStatus && matchesBookingType;
                 </div>
 
                 <p><strong>Ride ID:</strong> {selectedRide.id}</p>
-                <p><strong>Status:</strong> {selectedRide.status}</p>
-                <p><strong>Ride Type:</strong> {selectedRide.ride_type}</p>
+                <p>
+  <strong>Status:</strong>{" "}
+  {selectedRide.booking_type === "parcel"
+    ? selectedRide.status === "started"
+      ? "PICKED UP"
+      : selectedRide.status === "completed"
+        ? "DELIVERED"
+        : (selectedRide.status || "").toUpperCase()
+    : (selectedRide.status || "").toUpperCase()}
+</p>
+<p>
+  <strong>Booking Type:</strong>{" "}
+  {selectedRide.booking_type === "parcel"
+    ? "📦 Parcel Delivery"
+    : `${selectedRide.ride_type} Ride`}
+</p>
                 {selectedRide.booking_type === "parcel" && (
   <div style={{
     background: "#ecfdf5",
