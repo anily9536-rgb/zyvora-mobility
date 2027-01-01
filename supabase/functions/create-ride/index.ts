@@ -74,9 +74,11 @@ Deno.serve(async (req) => {
 
 
     const rideType = String(body.ride_type || "");
-    const paymentMethod = String(body.payment_method || "cash");
-    const pickupAddress = String(body.pickup_address || "").trim();
-    const dropAddress = String(body.drop_address || "").trim();
+const bookingType = String(body.booking_type || "ride");
+const paymentMethod = String(body.payment_method || "cash");
+const pickupAddress = String(body.pickup_address || "").trim();
+const dropAddress = String(body.drop_address || "").trim();
+
 const promoCode = String(body.promo_code || "")
   .trim()
   .toUpperCase();
@@ -84,7 +86,47 @@ const promoCode = String(body.promo_code || "")
 if (promoCode.length > 40) {
   return json({ error: "Invalid promo code" }, 400);
 }
-    const rawStops = Array.isArray(body.stops) ? body.stops : [];
+
+const parcelType = String(body.parcel_type || "").trim();
+const parcelWeight = body.parcel_weight_kg == null
+  ? null
+  : Number(body.parcel_weight_kg);
+const parcelSize = String(body.parcel_size || "").trim();
+const parcelNotes = String(body.parcel_notes || "").trim();
+const parcelIsFragile = body.parcel_is_fragile === true;
+
+const rawStops = Array.isArray(body.stops) ? body.stops : [];
+
+if (!["ride", "parcel"].includes(bookingType)) {
+  return json({ error: "Invalid booking type" }, 400);
+}
+
+if (bookingType === "parcel") {
+  if (rideType !== "Bike") {
+    return json({ error: "Parcel delivery requires Bike service" }, 400);
+  }
+
+  if (!["document", "clothes", "food", "electronics", "other"].includes(parcelType)) {
+    return json({ error: "Invalid parcel type" }, 400);
+  }
+
+  if (
+    !Number.isFinite(parcelWeight) ||
+    parcelWeight === null ||
+    parcelWeight <= 0 ||
+    parcelWeight > 50
+  ) {
+    return json({ error: "Parcel weight must be between 0 and 50 kg" }, 400);
+  }
+
+  if (!["small", "medium", "large"].includes(parcelSize)) {
+    return json({ error: "Invalid parcel size" }, 400);
+  }
+
+  if (parcelNotes.length > 500) {
+    return json({ error: "Parcel notes are too long" }, 400);
+  }
+}
 
     if (![ "cash", "wallet" ].includes(paymentMethod)) {
       return json({ error: "Invalid payment method" }, 400);
