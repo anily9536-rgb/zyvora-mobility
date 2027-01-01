@@ -545,8 +545,8 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
       const { data, error } = await supabase
         .from("rides")
         .select(
-                    "id, ride_type, booking_type, parcel_type, parcel_weight_kg, parcel_size, parcel_notes, parcel_is_fragile, pickup_address, drop_address, stops, status, estimated_fare, final_fare, requested_at, accepted_at, completed_at"
-          )
+          "id, ride_type, booking_type, parcel_type, parcel_weight_kg, parcel_size, parcel_notes, parcel_is_fragile, parcel_pickup_arrived_at, parcel_waiting_minutes, parcel_waiting_fee, pickup_address, drop_address, stops, status, estimated_fare, final_fare, requested_at, accepted_at, completed_at"
+          )          
         .eq("customer_id", userId)
         .order("requested_at", { ascending: false })
         .limit(20);
