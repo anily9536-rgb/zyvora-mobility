@@ -3891,7 +3891,13 @@ async function sendEmergencySOS(ride) {
                     { color: getStatusColor(ride.status) }
                   ]}
                 >
-                  {statusLabels[ride.status] || ride.status?.toUpperCase()}
+                  {ride.booking_type === "parcel"
+  ? ride.status === "started"
+    ? "PICKED UP"
+    : ride.status === "completed"
+      ? "DELIVERED"
+      : (statusLabels[ride.status] || ride.status?.toUpperCase())
+  : (statusLabels[ride.status] || ride.status?.toUpperCase())}
                 </Text>
               </View>
 
