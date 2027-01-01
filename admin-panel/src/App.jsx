@@ -6665,7 +6665,7 @@ function AdminApp() {
             )}
           </section>
         )}
-        {![
+                {![
           "overview",
           "customers",
           "captains",
@@ -6679,10 +6679,23 @@ function AdminApp() {
           "withdrawals",
           "promos",
           "notifications",
-      "service-areas",
-                "attendance",
+          "service-areas",
+          "attendance",
+          "fraud-alerts",
           "settings"
         ].includes(active) && (
+          <section className="content-card page-placeholder">
+            <div className="empty-icon">{current?.icon}</div>
+            <h2>{current?.label}</h2>
+            <p>
+              This management section is not connected yet.
+              Its real database functions will be added next.
+            </p>
+            <button className="outline-button" onClick={() => setActive("overview")}>
+              Back to Overview
+            </button>
+          </section>
+        )}
           <section className="content-card page-placeholder">
             <div className="empty-icon">{current?.icon}</div>
             <h2>{current?.label}</h2>
