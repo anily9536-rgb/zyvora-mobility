@@ -911,6 +911,26 @@ const [captainReviews, setCaptainReviews] = useState([]);
             try {
               setBusy(true);
 
+                            if (
+                nextStatus === "started" &&
+                currentRide.booking_type === "parcel" &&
+                !currentRide.parcel_pickup_arrived_at
+              ) {
+                const { error } = await supabase.rpc(
+                  "captain_mark_parcel_arrived",
+                  { p_ride_id: currentRide.id }
+                );
+
+                if (error) throw error;
+
+                await loadDashboard();
+                Alert.alert(
+                  "Pickup Arrived",
+                  "Waiting timer has started. First 10 minutes are free."
+                );
+                return;
+              }
+
               const { error } = await supabase.rpc(
                 "captain_update_ride_status",
                 {
@@ -918,6 +938,8 @@ const [captainReviews, setCaptainReviews] = useState([]);
                   p_next_status: nextStatus
                 }
               );
+
+              if (error) throw error;
 
               if (error) throw error;
 
@@ -968,7 +990,11 @@ const [captainReviews, setCaptainReviews] = useState([]);
     },
     arriving: {
       status: "started",
-      label: isParcelRide ? "PICKED UP PARCEL" : "START RIDE"
+      label: isParcelRide
+  ? (currentRide.parcel_pickup_arrived_at
+      ? "PICKED UP PARCEL"
+      : "ARRIVED AT PICKUP")
+  : "START RIDE"
     },
     started: {
       status: "completed",
