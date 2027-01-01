@@ -4665,9 +4665,10 @@ async function sendEmergencySOS(ride) {
                     </Text>
                   </TouchableOpacity>
                 </View>
-              ))       
+              
+              )}
             </View>
-          ))
+          ))}
         )}
         <Text style={styles.bottomNote}>
           Safe rides. Simple journeys. Powered by ZYVORA.
