@@ -4524,7 +4524,8 @@ async function sendEmergencySOS(ride) {
         ) : supportTickets.length === 0 ? (
           <Text style={styles.empty}>No support tickets yet.</Text>
         ) : (
-          supportTickets.map((ticket) => (
+          supportTickets.map((ticket) => {
+  return (
             <View
               key={ticket.id}
               style={[styles.historyCard, { padding: 16 }]}
@@ -4668,8 +4669,9 @@ async function sendEmergencySOS(ride) {
               
                                                                       )}
             </View>
-          ))}
-        )}
+                    );
+          })}
+        
         <Text style={styles.bottomNote}>
           Safe rides. Simple journeys. Powered by ZYVORA.
         </Text>
