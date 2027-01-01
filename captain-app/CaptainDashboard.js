@@ -614,15 +614,9 @@ const [captainReviews, setCaptainReviews] = useState([]);
     }
   }
 
-  const saveCaptainProfile = async () => {
-    const cleanName = profileName.trim();
+    const saveCaptainProfile = async () => {
     const cleanPhone = profilePhone.trim();
     const phoneDigits = cleanPhone.replace(/\D/g, "");
-
-    if (cleanName.length < 2) {
-      Alert.alert("Invalid Name", "Please enter a valid full name.");
-      return;
-    }
 
     if (phoneDigits.length < 10 || phoneDigits.length > 15) {
       Alert.alert(
@@ -643,8 +637,7 @@ const [captainReviews, setCaptainReviews] = useState([]);
       const { data, error } = await supabase
         .from("profiles")
         .update({
-          full_name: cleanName,
-          phone: cleanPhone,
+          phone: cleanPhone
         })
         .eq("id", captainId)
         .select("id, full_name, phone, email")
@@ -653,11 +646,10 @@ const [captainReviews, setCaptainReviews] = useState([]);
       if (error) throw error;
 
       setAccountProfile(data);
-      setProfileName(data.full_name || "");
       setProfilePhone(data.phone || "");
       setEditProfile(false);
 
-      Alert.alert("Success", "Your profile has been updated.");
+      Alert.alert("Success", "Phone number updated successfully.");
     } catch (error) {
       Alert.alert(
         "Profile Update Failed",
@@ -667,6 +659,8 @@ const [captainReviews, setCaptainReviews] = useState([]);
       setProfileSaving(false);
     }
   };
+        
+        
 
   const markNotificationRead = async (notificationId) => {
     try {
