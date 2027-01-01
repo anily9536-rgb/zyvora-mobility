@@ -1611,13 +1611,11 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
         {currentRide ? (
           <View style={styles.rideCard}>
-            {currentRide.booking_type === "parcel"
-  ? currentRide.status === "started"
-    ? "PICKED UP"
-    : currentRide.status === "completed"
-      ? "DELIVERED"
-      : (currentRide.status || "").toUpperCase()
-  : (currentRide.status || "").toUpperCase()}
+                        <Text style={styles.rideTitle}>
+              {currentRide.booking_type === "parcel"
+                ? "📦 ACTIVE PARCEL DELIVERY"
+                : "ACTIVE RIDE"}
+            </Text>
             {currentRide.booking_type === "parcel" && (
               <View style={{
                 backgroundColor: "#ECFDF5",
