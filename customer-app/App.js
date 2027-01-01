@@ -3536,35 +3536,116 @@ async function sendEmergencySOS(ride) {
     </TouchableOpacity>
   ))}
 </View>
+{bookingType === "parcel" ? (
+  <View style={{ marginBottom: 18 }}>
+    <Text style={styles.sectionTitle}>Parcel Details</Text>
 
-{bookingType === "ride" && (
-  <Text style={styles.sectionTitle}>Choose your ride</Text>
+    <Text style={styles.muted}>Parcel Type</Text>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 10 }}>
+      {[
+        { id: "document", label: "📄 Documents" },
+        { id: "food", label: "🍱 Food" },
+        { id: "electronics", label: "📱 Electronics" },
+        { id: "clothes", label: "👕 Clothes" },
+        { id: "other", label: "📦 Other" }
+      ].map((item) => (
+        <TouchableOpacity
+          key={item.id}
+          onPress={() => setParcelType(item.id)}
+          style={{
+            padding: 10,
+            borderRadius: 9,
+            borderWidth: 1,
+            borderColor: parcelType === item.id ? "#173B50" : "#D1D5DB",
+            backgroundColor: parcelType === item.id ? "#E8F1F5" : "#FFFFFF"
+          }}
+        >
+          <Text style={{ color: "#173B50" }}>{item.label}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+
+    <Text style={styles.muted}>Parcel Weight (KG)</Text>
+    <TextInput
+      style={styles.input}
+      placeholder="Enter weight in KG"
+      keyboardType="decimal-pad"
+      value={parcelWeight}
+      onChangeText={setParcelWeight}
+    />
+
+    <Text style={styles.muted}>Parcel Size</Text>
+    <View style={{ flexDirection: "row", gap: 8, marginVertical: 10 }}>
+      {["small", "medium", "large"].map((item) => (
+        <TouchableOpacity
+          key={item}
+          onPress={() => setParcelSize(item)}
+          style={{
+            flex: 1,
+            padding: 12,
+            borderRadius: 9,
+            borderWidth: 1,
+            borderColor: parcelSize === item ? "#173B50" : "#D1D5DB",
+            backgroundColor: parcelSize === item ? "#E8F1F5" : "#FFFFFF",
+            alignItems: "center"
+          }}
+        >
+          <Text style={{ color: "#173B50", fontWeight: "bold" }}>
+            {item.toUpperCase()}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+
+    <Text style={styles.muted}>Parcel Instructions (Optional)</Text>
+    <TextInput
+      style={[styles.input, { minHeight: 75, textAlignVertical: "top" }]}
+      placeholder="Any special instructions..."
+      multiline
+      value={parcelNotes}
+      onChangeText={setParcelNotes}
+    />
+
+    <TouchableOpacity
+      onPress={() => setParcelIsFragile(!parcelIsFragile)}
+      style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12 }}
+    >
+      <Text style={{ fontSize: 20, marginRight: 10 }}>
+        {parcelIsFragile ? "☑" : "☐"}
+      </Text>
+      <Text style={styles.rideName}>Fragile Item (Handle with Care)</Text>
+    </TouchableOpacity>
+  </View>
+) : (
+  <>
+    {rideTypes.map((ride) => (
+      <TouchableOpacity
+        key={ride.id}
+        style={[
+          styles.rideCard,
+          selectedRide === ride.id && styles.selectedRide
+        ]}
+        onPress={() => {
+          setSelectedRide(ride.id);
+          setEstimatedFare(null);
+          setRouteDistanceKm(null);
+        }}
+      >
+        <Text style={styles.rideIcon}>{ride.icon}</Text>
+
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rideName}>{ride.id}</Text>
+          <Text style={styles.muted}>{ride.detail}</Text>
+        </View>
+
+        <Text style={styles.rideName}>
+          {selectedRide === ride.id ? "●" : "○"}
+        </Text>
+      </TouchableOpacity>
+    ))}
+  </>
 )}
 
-        {rideTypes.map((ride) => (
-          <TouchableOpacity
-            key={ride.id}
-            style={[
-              styles.rideCard,
-              selectedRide === ride.id && styles.selectedRide
-            ]}
-            onPress={() => {
-              setSelectedRide(ride.id);
-              setEstimatedFare(null);
-              setRouteDistanceKm(null);
-            }}
-          >
-            <Text style={styles.rideIcon}>{ride.icon}</Text>
-
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rideName}>{ride.id}</Text>
-              <Text style={styles.muted}>{ride.detail}</Text>
-            </View>
-
-            <Text style={styles.rideName}>
-              {selectedRide === ride.id ? "●" : "○"}
-            </Text>
-          </TouchableOpacity>
         ))}
 
         <TouchableOpacity
