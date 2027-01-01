@@ -1189,27 +1189,10 @@ const [captainReviews, setCaptainReviews] = useState([]);
           <View style={styles.card}>
             <Text style={styles.cardLabel}>MY ACCOUNT SETTINGS</Text>
 
-            <Text style={styles.muted}>FULL NAME</Text>
-            {editProfile ? (
-              <TextInput
-                value={profileName}
-                onChangeText={setProfileName}
-                placeholder="Enter your full name"
-                style={{
-                  borderWidth: 1,
-                  borderColor: "#DCE5EA",
-                  borderRadius: 10,
-                  padding: 12,
-                  color: "#172B3B",
-                  marginTop: 8
-                }}
-                maxLength={80}
-              />
-            ) : (
-              <Text style={styles.vehicle}>
-                {accountProfile.full_name || "Not available"}
-              </Text>
-            )}
+                        <Text style={styles.muted}>FULL NAME · READ ONLY</Text>
+            <Text style={styles.vehicle}>
+              {accountProfile.full_name || "Not available"}
+            </Text>
 
             <Text style={styles.muted}>PHONE NUMBER</Text>
             {editProfile ? (
