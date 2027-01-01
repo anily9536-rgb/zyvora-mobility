@@ -358,9 +358,10 @@ Deno.serve(async (req) => {
       })
       .eq("ride_id", ride.id);
 
-        if (updateDispatchError) {
+            if (updateDispatchError) {
       throw updateDispatchError;
     }
+
     return json({
       success: true,
       ride_id: ride.id,
