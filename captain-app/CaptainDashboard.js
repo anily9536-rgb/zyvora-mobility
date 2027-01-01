@@ -946,17 +946,27 @@ const [captainReviews, setCaptainReviews] = useState([]);
                 return;
               }
 
-              const { error } = await supabase.rpc(
-                "captain_update_ride_status",
-                {
-                  p_ride_id: currentRide.id,
-                  p_next_status: nextStatus
-                }
-              );
+                            if (
+                nextStatus === "started" &&
+                currentRide.booking_type === "parcel"
+              ) {
+                const { error } = await supabase.rpc(
+                  "captain_pickup_parcel",
+                  { p_ride_id: currentRide.id }
+                );
 
-              if (error) throw error;
+                if (error) throw error;
+              } else {
+                const { error } = await supabase.rpc(
+                  "captain_update_ride_status",
+                  {
+                    p_ride_id: currentRide.id,
+                    p_next_status: nextStatus
+                  }
+                );
 
-              if (error) throw error;
+                if (error) throw error;
+              }
 
               await loadDashboard();
 
