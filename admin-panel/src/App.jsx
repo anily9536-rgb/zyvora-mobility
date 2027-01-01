@@ -2961,7 +2961,13 @@ function AdminApp() {
     const matchesStatus =
       rideStatusFilter === "all" || ride.status === rideStatusFilter;
 
-    return matchesSearch && matchesStatus;
+    const matchesBookingType =
+  rideTypeFilter === "all" ||
+  (rideTypeFilter === "parcel"
+    ? ride.booking_type === "parcel"
+    : (ride.booking_type || "ride") === "ride");
+
+return matchesSearch && matchesStatus && matchesBookingType;
   });
 
   // Support Tickets Search and Status Filter
