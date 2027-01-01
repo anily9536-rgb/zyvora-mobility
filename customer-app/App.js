@@ -3598,7 +3598,6 @@ async function sendEmergencySOS(ride) {
 
         <Text style={styles.sectionTitle}>Choose Service</Text>
 
-<View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
 
         <View style={{ flexDirection: "row", gap: 12, marginBottom: 20 }}>
           {[
