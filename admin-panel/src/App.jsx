@@ -386,11 +386,14 @@ function AdminApp() {
   }, [session, active]);
 
   // Load fraud alerts when Admin opens Fraud Alerts
+    // Load fraud alerts when Admin opens Fraud Alerts
   useEffect(() => {
     if (session && active === "fraud-alerts") {
       loadFraudAlerts();
     }
-      // Automatically refresh fraud alerts every 30 seconds
+  }, [session, active, fraudAlertFilter]);
+
+  // Automatically refresh fraud alerts every 30 seconds
   useEffect(() => {
     if (!session || active !== "fraud-alerts") return;
 
