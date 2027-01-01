@@ -3682,6 +3682,15 @@ return matchesSearch && matchesStatus && matchesBookingType;
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>
+              <select
+  value={rideTypeFilter}
+  onChange={(event) => setRideTypeFilter(event.target.value)}
+  style={{ ...inputStyle, flex: "0 1 180px" }}
+>
+  <option value="all">All Bookings</option>
+  <option value="ride">Rides Only</option>
+  <option value="parcel">Parcels Only</option>
+</select>
             </div>
 
             {ridesLoading && <p>Loading rides...</p>}
