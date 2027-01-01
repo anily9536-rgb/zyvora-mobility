@@ -3235,7 +3235,9 @@ return matchesSearch && matchesStatus && matchesBookingType;
                     <tbody>
                       {recentRides.map((ride) => (
                         <tr key={ride.id}>
-                          <td style={cellStyle}>{ride.ride_type}</td>
+                          <td style={cellStyle}>
+  {ride.booking_type === "parcel" ? "📦 Parcel Delivery" : ride.ride_type}
+</td>
                           <td style={cellStyle}>{ride.pickup_address}</td>
                           <td style={cellStyle}>{ride.drop_address}</td>
                           <td style={cellStyle}>{ride.status}</td>
