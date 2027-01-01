@@ -1725,6 +1725,47 @@ const [captainReviews, setCaptainReviews] = useState([]);
                 )}
               </View>
             )}
+              {currentRide.booking_type === "parcel" &&
+ currentRide.parcel_pickup_arrived_at && (
+  <View style={{
+    backgroundColor: "#FFF7ED",
+    padding: 12,
+    borderRadius: 10,
+    marginTop: 10,
+    marginBottom: 12
+  }}>
+    <Text style={{ fontWeight: "900", color: "#9A3412" }}>
+      PARCEL PICKUP WAITING
+    </Text>
+
+    <Text style={{ color: "#9A3412", marginTop: 6 }}>
+      Elapsed: {Math.floor(
+        Math.max(
+          0,
+          parcelClockNow -
+          new Date(currentRide.parcel_pickup_arrived_at).getTime()
+        ) / 60000
+      )} minutes
+    </Text>
+
+    <Text style={{ color: "#047857", marginTop: 6 }}>
+      Free time: First 10 minutes
+    </Text>
+
+    <Text style={{ color: "#9A3412", marginTop: 6 }}>
+      Waiting fee: ₹{Math.max(
+        0,
+        Math.ceil(
+          Math.max(
+            0,
+            parcelClockNow -
+            new Date(currentRide.parcel_pickup_arrived_at).getTime()
+          ) / 60000
+        ) - 10
+      )}
+    </Text>
+  </View>
+)}
             <Text style={styles.cardLabel}>RIDE STATUS</Text>
             <Text style={styles.activeStatus}>
               {currentRide.booking_type === "parcel"
