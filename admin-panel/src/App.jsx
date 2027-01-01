@@ -2378,7 +2378,33 @@ function AdminApp() {
       if (error) throw error;
 
       const alerts = data || [];
+      // Detect newly created critical fraud alerts
+      const criticalAlerts = alerts.filter(
+        (alert) => alert.severity === "critical"
+      );
 
+      if (fraudAlertsInitialLoad.current) {
+        criticalAlerts.forEach((alert) => {
+          notifiedCriticalAlertIds.current.add(alert.id);
+        });
+
+        fraudAlertsInitialLoad.current = false;
+      } else {
+        criticalAlerts.forEach((alert) => {
+          if (notifiedCriticalAlertIds.current.has(alert.id)) return;
+
+          notifiedCriticalAlertIds.current.add(alert.id);
+
+          if (
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
+            new Notification("ZYVORA Critical Fraud Alert", {
+              body: alert.alert_type + ": " + (alert.description || "New critical alert requires attention.")
+            });
+          }
+        });
+      }
       const rideIds = [
         ...new Set(
           alerts
