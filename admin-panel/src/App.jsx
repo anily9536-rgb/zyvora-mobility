@@ -385,7 +385,6 @@ function AdminApp() {
     }
   }, [session, active]);
 
-  // Load fraud alerts when Admin opens Fraud Alerts
     // Load fraud alerts when Admin opens Fraud Alerts
   useEffect(() => {
     if (session && active === "fraud-alerts") {
