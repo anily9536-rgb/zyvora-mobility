@@ -98,6 +98,15 @@ const [parcelIsFragile, setParcelIsFragile] = useState(false);
 
 const [rideShareLinks, setRideShareLinks] = useState({});
 const [sharingRideId, setSharingRideId] = useState(null);
+    const [parcelClockNow, setParcelClockNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setParcelClockNow(Date.now());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
   const fareInputsRef = useRef({
   pickup,
   destination,
