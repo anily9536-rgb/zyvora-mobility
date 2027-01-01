@@ -3845,7 +3845,7 @@ return matchesSearch && matchesStatus && matchesBookingType;
     <p><strong>Notes:</strong> {selectedRide.parcel_notes || "None"}</p>
   </div>
 )}
-                                {selectedRide.booking_type === "parcel" &&
+                                               {selectedRide.booking_type === "parcel" &&
                   selectedRide.parcel_pickup_arrived_at && (
                     <div style={{
                       background: "#FFF7ED",
@@ -3857,16 +3857,42 @@ return matchesSearch && matchesStatus && matchesBookingType;
                       <h4 style={{ color: "#9A3412", marginTop: 0 }}>
                         PARCEL PICKUP WAITING CHARGES
                       </h4>
-                      <p>
-                        <strong>Chargeable Minutes:</strong>{" "}
-                        {selectedRide.parcel_waiting_minutes || 0}
-                      </p>
-                      <p>
-                        <strong>Waiting Fee:</strong>{" "}
-                        {money(selectedRide.parcel_waiting_fee || 0)}
-                      </p>
+
+                      {selectedRide.status === "arriving" ? (
+                        <>
+                          <p>
+                            <strong>Elapsed:</strong>{" "}
+                            {Math.floor(Math.max(
+                              0,
+                              parcelClockNow - new Date(selectedRide.parcel_pickup_arrived_at).getTime()
+                            ) / 60000)} minutes
+                          </p>
+                          <p><strong>First 10 minutes:</strong> FREE</p>
+                          <p>
+                            <strong>Estimated waiting fee:</strong>{" "}
+                            {money(Math.max(
+                              0,
+                              Math.ceil(Math.max(
+                                0,
+                                parcelClockNow - new Date(selectedRide.parcel_pickup_arrived_at).getTime()
+                              ) / 60000) - 10
+                            ))}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p>
+                            <strong>Chargeable Minutes:</strong>{" "}
+                            {selectedRide.parcel_waiting_minutes || 0}
+                          </p>
+                          <p>
+                            <strong>Final Waiting Fee:</strong>{" "}
+                            {money(selectedRide.parcel_waiting_fee || 0)}
+                          </p>
+                        </>
+                      )}
                     </div>
-                  )}
+                  )} 
                 <p><strong>Customer:</strong> {selectedRide.customer?.full_name || "Unknown"}</p>
                 <p><strong>Customer Phone:</strong> {selectedRide.customer?.phone || "—"}</p>
                 <p><strong>Captain:</strong> {selectedRide.captain?.full_name || "Not assigned"}</p>
