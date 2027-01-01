@@ -662,9 +662,9 @@ function AdminApp() {
 
       const { data: rideData, error: rideError } = await supabase
         .from("rides")
-        .select(
-          "id, customer_id, captain_id, ride_type, pickup_address, drop_address, stops, estimated_fare, final_fare, status, requested_at, accepted_at, completed_at"
-          )
+                .select(
+          "id, customer_id, captain_id, ride_type, booking_type, parcel_type, parcel_weight_kg, parcel_size, parcel_notes, parcel_is_fragile, pickup_address, drop_address, stops, estimated_fare, final_fare, status, requested_at, accepted_at, completed_at"
+        )
         .order("requested_at", { ascending: false })
         .limit(500);
 
