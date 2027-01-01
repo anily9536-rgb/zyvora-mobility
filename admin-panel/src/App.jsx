@@ -1463,15 +1463,14 @@ function AdminApp() {
     return () => clearInterval(interval);
   }, [session, active]);
 
-  // Support Management - Load Tickets
+    // Support Management - Auto Refresh Tickets
   useEffect(() => {
     if (!session || active !== "support") return;
 
     let cancelled = false;
 
-    async function loadSupportTickets() {
-      setSupportLoading(true);
-      setSupportError("");
+    async function loadSupportTickets(showLoading = false) {
+      if (showLoading) setSupportLoading(true);
 
       const { data: ticketData, error: ticketError } = await supabase
         .from("support_tickets")
@@ -1483,8 +1482,7 @@ function AdminApp() {
 
       if (ticketError) {
         setSupportError(ticketError.message);
-        setSupportTickets([]);
-        setSupportLoading(false);
+        if (showLoading) setSupportLoading(false);
         return;
       }
 
@@ -1508,8 +1506,7 @@ function AdminApp() {
 
         if (error) {
           setSupportError(error.message);
-          setSupportTickets([]);
-          setSupportLoading(false);
+          if (showLoading) setSupportLoading(false);
           return;
         }
 
@@ -1525,17 +1522,22 @@ function AdminApp() {
 
       if (!cancelled) {
         setSupportTickets(enrichedTickets);
-        setSupportLoading(false);
+        setSupportError("");
+        if (showLoading) setSupportLoading(false);
       }
     }
 
-    loadSupportTickets();
+    loadSupportTickets(true);
+
+    const interval = setInterval(() => {
+      loadSupportTickets(false);
+    }, 10000);
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
   }, [session, active]);
-
     // Support Management - Auto Refresh Conversation
   useEffect(() => {
     if (!session || !selectedTicket?.id) {
