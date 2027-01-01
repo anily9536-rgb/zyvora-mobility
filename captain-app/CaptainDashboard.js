@@ -942,8 +942,21 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
   const nextAction = {
     accepted: { status: "arriving", label: "I AM GOING TO PICKUP" },
-    arriving: { status: "started", label: "START RIDE" },
-    started: { status: "completed", label: "COMPLETE RIDE" }
+      const isParcelRide = currentRide?.booking_type === "parcel";
+
+  const nextAction = {
+    accepted: {
+      status: "arriving",
+      label: "I AM GOING TO PICKUP"
+    },
+    arriving: {
+      status: "started",
+      label: isParcelRide ? "PICKED UP PARCEL" : "START RIDE"
+    },
+    started: {
+      status: "completed",
+      label: isParcelRide ? "DELIVER PARCEL" : "COMPLETE RIDE"
+    }
   };
 
   const action = currentRide ? nextAction[currentRide.status] : null;
