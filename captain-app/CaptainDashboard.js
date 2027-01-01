@@ -2303,6 +2303,42 @@ const styles = StyleSheet.create({
   logo: { color: "#FFFFFF", fontSize: 25, fontWeight: "900", letterSpacing: 3 },
   headerSub: { color: "#9DDCD4", fontSize: 10, marginTop: 5 },
   logout: { color: "#FFFFFF", fontWeight: "900" },
+      headerRight: {
+    alignItems: "center"
+  },
+  headerProfile: {
+    alignItems: "center",
+    maxWidth: 105
+  },
+  headerAvatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 2,
+    borderColor: "#9DDCD4"
+  },
+  headerAvatarFallback: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#12A58F",
+    borderWidth: 2,
+    borderColor: "#9DDCD4",
+    justifyContent: "center",
+    alignItems: "center"
+  },
+  headerInitial: {
+    color: "#FFFFFF",
+    fontSize: 20,
+    fontWeight: "900"
+  },
+  headerName: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "800",
+    marginTop: 4,
+    maxWidth: 100
+  },
   content: { padding: 18, paddingBottom: 40 },
   welcome: { color: "#172B3B", fontSize: 23, fontWeight: "900", marginBottom: 18 },
   card: { backgroundColor: "#FFFFFF", padding: 18, borderRadius: 14, marginBottom: 14 },
