@@ -4808,15 +4808,18 @@ customerHeaderLogoZ: {
     marginBottom: 5
   },
 
+  
   input: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#E2E8EE",
-    borderRadius: 10,
-    padding: 13,
-    color: "#172B3B",
-    fontSize: 14
+    backgroundColor: "#F7F9FD",
+    borderWidth: 1.5,
+    borderColor: "#C7D5E5",
+    borderRadius: 12,
+    padding: 15,
+    color: "#102D62",
+    fontSize: 14,
+    fontWeight: "600"
   },
+
   
   gpsButton: {
     backgroundColor: "#102D62",
