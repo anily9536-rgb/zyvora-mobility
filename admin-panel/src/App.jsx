@@ -6240,6 +6240,23 @@ function AdminApp() {
                 </div>
               ))}
             </div>
+                        {fraudAlertSummary.critical > 0 && (
+              <div style={{
+                marginTop: 16,
+                marginBottom: 16,
+                padding: 16,
+                border: "1px solid #dc2626",
+                borderRadius: 10,
+                background: "#fef2f2",
+                color: "#991b1b"
+              }}>
+                <strong>⚠ Critical Fraud Alert Notification</strong>
+                <p style={{ marginBottom: 0 }}>
+                  There are {fraudAlertSummary.critical} critical fraud
+                  alerts requiring Admin attention.
+                </p>
+              </div>
+            )}
             <div style={{ marginTop: 16 }}>
               <label>Alert Status</label>
               <select
