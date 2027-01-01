@@ -319,7 +319,8 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
   const [supportSending, setSupportSending] = useState(false);
   const [supportError, setSupportError] = useState("");
-
+  const [supportReplyDrafts, setSupportReplyDrafts] = useState({});
+  const [supportReplySending, setSupportReplySending] = useState(null);
   useEffect(() => {
     let mounted = true;
 
