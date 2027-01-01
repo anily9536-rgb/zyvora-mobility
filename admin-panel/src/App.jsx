@@ -3720,7 +3720,17 @@ function AdminApp() {
                               <br />
                               <small>{ride.captain?.phone || ""}</small>
                             </td>
-                            <td style={cellStyle}>{ride.ride_type}</td>
+                            <td style={cellStyle}>
+  {ride.booking_type === "parcel" ? (
+    <>
+      <strong>📦 Parcel Delivery</strong>
+      <br />
+      <small>{ride.parcel_type || "Other"} · {ride.parcel_weight_kg || "—"} KG</small>
+    </>
+  ) : (
+    `${ride.ride_type} Ride`
+  )}
+</td>
                             <td style={cellStyle}>
                               <strong style={{ color: statusColor(ride.status) }}>
                                 {(ride.status || "").toUpperCase()}
