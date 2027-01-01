@@ -2053,17 +2053,23 @@ async function bookRide() {
       "create-ride",
       {
         body: {
-          ride_type: selectedRide,
-          pickup_address: cleanPickup,
-          drop_address: cleanDestination,
-          pickup_latitude: Number(pickupCoordinates.latitude),
-          pickup_longitude: Number(pickupCoordinates.longitude),
-          drop_latitude: Number(destinationCoordinates.latitude),
-          drop_longitude: Number(destinationCoordinates.longitude),
-          stops: bookingStops,
-          payment_method: paymentMethod,
-promo_code: promoCode.trim().toUpperCase() || null
-        }
+  ride_type: bookingType === "parcel" ? "Bike" : selectedRide,
+  booking_type: bookingType,
+  parcel_type: bookingType === "parcel" ? parcelType : null,
+  parcel_weight_kg: bookingType === "parcel" ? Number(parcelWeight) : null,
+  parcel_size: bookingType === "parcel" ? parcelSize : null,
+  parcel_notes: bookingType === "parcel" ? parcelNotes.trim() : null,
+  parcel_is_fragile: bookingType === "parcel" ? parcelIsFragile : false,
+  pickup_address: cleanPickup,
+  drop_address: cleanDestination,
+  pickup_latitude: Number(pickupCoordinates.latitude),
+  pickup_longitude: Number(pickupCoordinates.longitude),
+  drop_latitude: Number(destinationCoordinates.latitude),
+  drop_longitude: Number(destinationCoordinates.longitude),
+  stops: bookingStops,
+  payment_method: paymentMethod,
+  promo_code: promoCode.trim().toUpperCase() || null
+}
       }
     );
 
