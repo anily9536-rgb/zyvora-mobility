@@ -1041,16 +1041,37 @@ const [captainReviews, setCaptainReviews] = useState([]);
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+            <View style={styles.header}>
         <View>
           <Text style={styles.logo}>ZYVORA</Text>
           <Text style={styles.headerSub}>CAPTAIN DASHBOARD</Text>
         </View>
-        <TouchableOpacity onPress={onLogout}>
-          <Text style={styles.logout}>LOGOUT</Text>
-        </TouchableOpacity>
-      </View>
 
+        <View style={styles.headerRight}>
+          <View style={styles.headerProfile}>
+            {captainAvatarUrl ? (
+              <Image
+                source={{ uri: captainAvatarUrl }}
+                style={styles.headerAvatar}
+              />
+            ) : (
+              <View style={styles.headerAvatarFallback}>
+                <Text style={styles.headerInitial}>
+                  {(accountProfile?.full_name || "C").charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
+
+            <Text style={styles.headerName} numberOfLines={1}>
+              {accountProfile?.full_name || "Captain"}
+            </Text>
+          </View>
+
+          <TouchableOpacity onPress={onLogout}>
+            <Text style={styles.logout}>LOGOUT</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
