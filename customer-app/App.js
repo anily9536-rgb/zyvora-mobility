@@ -3032,14 +3032,19 @@ async function sendEmergencySOS(ride) {
         <View style={{ marginHorizontal: 16, marginBottom: 18 }}>
           <TouchableOpacity
             onPress={() => setShowAccountSettings(!showAccountSettings)}
+            
             style={{
-              backgroundColor: "#173B50",
-              padding: 16,
-              borderRadius: 14,
+              backgroundColor: "#102D62",
+              padding: 18,
+              borderRadius: 16,
               flexDirection: "row",
               justifyContent: "space-between",
               alignItems: "center",
+              borderWidth: 1,
+              borderColor: "#C7D5E5",
+              elevation: 3
             }}
+
           >
             <View>
               <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
