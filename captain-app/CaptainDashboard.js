@@ -1739,31 +1739,46 @@ const [captainReviews, setCaptainReviews] = useState([]);
     </Text>
 
     <Text style={{ color: "#9A3412", marginTop: 6 }}>
-      Elapsed: {Math.floor(
-        Math.max(
-          0,
-          parcelClockNow -
-          new Date(currentRide.parcel_pickup_arrived_at).getTime()
-        ) / 60000
-      )} minutes
-    </Text>
+        {currentRide.status === "arriving" ? (
+      <>
+        <Text style={{ color: "#9A3412", marginTop: 6 }}>
+          Elapsed: {Math.floor(
+            Math.max(
+              0,
+              parcelClockNow -
+              new Date(currentRide.parcel_pickup_arrived_at).getTime()
+            ) / 60000
+          )} minutes
+        </Text>
 
-    <Text style={{ color: "#047857", marginTop: 6 }}>
-      Free time: First 10 minutes
-    </Text>
+        <Text style={{ color: "#047857", marginTop: 6 }}>
+          Free time: First 10 minutes
+        </Text>
 
-    <Text style={{ color: "#9A3412", marginTop: 6 }}>
-      Waiting fee: ₹{Math.max(
-        0,
-        Math.ceil(
-          Math.max(
+        <Text style={{ color: "#9A3412", marginTop: 6 }}>
+          Waiting fee: ₹{Math.max(
             0,
-            parcelClockNow -
-            new Date(currentRide.parcel_pickup_arrived_at).getTime()
-          ) / 60000
-        ) - 10
-      )}
-    </Text>
+            Math.ceil(
+              Math.max(
+                0,
+                parcelClockNow -
+                new Date(currentRide.parcel_pickup_arrived_at).getTime()
+              ) / 60000
+            ) - 10
+          )}
+        </Text>
+      </>
+    ) : (
+      <>
+        <Text style={{ color: "#9A3412", marginTop: 6 }}>
+          Chargeable minutes: {currentRide.parcel_waiting_minutes || 0}
+        </Text>
+
+        <Text style={{ color: "#9A3412", marginTop: 6 }}>
+          Final waiting fee: ₹{Number(currentRide.parcel_waiting_fee || 0).toFixed(2)}
+        </Text>
+      </>
+    )}
   </View>
 )}
             <Text style={styles.cardLabel}>RIDE STATUS</Text>
