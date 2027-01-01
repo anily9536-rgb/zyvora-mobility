@@ -28,4 +28,4 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          supabase functions deploy create-ride --project-ref pqxbczglvgyxwepilijp
+          supabase functions deploy create-ride --project-ref pqxbczglvgyxwepilijp --yes
