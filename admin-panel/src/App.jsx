@@ -3772,6 +3772,24 @@ function AdminApp() {
                 <p><strong>Ride ID:</strong> {selectedRide.id}</p>
                 <p><strong>Status:</strong> {selectedRide.status}</p>
                 <p><strong>Ride Type:</strong> {selectedRide.ride_type}</p>
+                {selectedRide.booking_type === "parcel" && (
+  <div style={{
+    background: "#ecfdf5",
+    border: "1px solid #a7f3d0",
+    borderRadius: 10,
+    padding: 12,
+    margin: "12px 0"
+  }}>
+    <h4 style={{ color: "#047857", marginTop: 0 }}>
+      📦 PARCEL DETAILS
+    </h4>
+    <p><strong>Parcel Type:</strong> {selectedRide.parcel_type || "Other"}</p>
+    <p><strong>Weight:</strong> {selectedRide.parcel_weight_kg || "—"} KG</p>
+    <p><strong>Size:</strong> {selectedRide.parcel_size || "Not specified"}</p>
+    <p><strong>Fragile:</strong> {selectedRide.parcel_is_fragile ? "Yes" : "No"}</p>
+    <p><strong>Notes:</strong> {selectedRide.parcel_notes || "None"}</p>
+  </div>
+)}
                 <p><strong>Customer:</strong> {selectedRide.customer?.full_name || "Unknown"}</p>
                 <p><strong>Customer Phone:</strong> {selectedRide.customer?.phone || "—"}</p>
                 <p><strong>Captain:</strong> {selectedRide.captain?.full_name || "Not assigned"}</p>
