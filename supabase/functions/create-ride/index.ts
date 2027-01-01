@@ -114,9 +114,9 @@ if (bookingType === "parcel") {
     !Number.isFinite(parcelWeight) ||
     parcelWeight === null ||
     parcelWeight <= 0 ||
-    parcelWeight > 50
+    Number(parcelWeight) > 20
   ) {
-    return json({ error: "Parcel weight must be between 0 and 50 kg" }, 400);
+    return json({ error: "Parcel weight must be between 0 and 20 kg" }, 400);
   }
 
   if (!["small", "medium", "large"].includes(parcelSize)) {
