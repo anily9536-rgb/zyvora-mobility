@@ -611,7 +611,8 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
     };
   }, [rides]);
 
-    // Customer Support - Auto Refresh Tickets and Replies
+    
+  // Customer Support - Auto Refresh Tickets and Conversation
   useEffect(() => {
     const userId = session?.user?.id;
 
@@ -652,25 +653,57 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
 
       const ticketIds = tickets.map((ticket) => ticket.id);
 
-      const { data: replies, error: replyError } = await supabase
-        .from("support_replies")
-        .select("id, ticket_id, message, created_at")
-        .in("ticket_id", ticketIds)
-        .order("created_at", { ascending: true });
+      const [
+        { data: oldReplies, error: oldReplyError },
+        { data: messages, error: messageError }
+      ] = await Promise.all([
+        supabase
+          .from("support_replies")
+          .select("id, ticket_id, message, created_at")
+          .in("ticket_id", ticketIds)
+          .order("created_at", { ascending: true }),
+
+        supabase
+          .from("support_messages")
+          .select("id, ticket_id, sender_id, sender_role, message, created_at")
+          .in("ticket_id", ticketIds)
+          .order("created_at", { ascending: true })
+      ]);
 
       if (cancelled) return;
 
-      if (replyError) {
-        setSupportError(replyError.message);
+      if (oldReplyError || messageError) {
+        setSupportError(
+          oldReplyError?.message || messageError?.message
+        );
       } else {
         const replyMap = {};
 
-        (replies || []).forEach((reply) => {
+        (oldReplies || []).forEach((reply) => {
           if (!replyMap[reply.ticket_id]) {
             replyMap[reply.ticket_id] = [];
           }
 
-          replyMap[reply.ticket_id].push(reply);
+          replyMap[reply.ticket_id].push({
+            ...reply,
+            sender_role: "admin"
+          });
+        });
+
+        (messages || []).forEach((message) => {
+          if (!replyMap[message.ticket_id]) {
+            replyMap[message.ticket_id] = [];
+          }
+
+          replyMap[message.ticket_id].push(message);
+        });
+
+        Object.keys(replyMap).forEach((ticketId) => {
+          replyMap[ticketId].sort(
+            (a, b) =>
+              new Date(a.created_at).getTime() -
+              new Date(b.created_at).getTime()
+          );
         });
 
         setSupportReplies(replyMap);
@@ -692,7 +725,7 @@ const [ratedRideIds, setRatedRideIds] = useState([]);
       cancelled = true;
       clearInterval(supportInterval);
     };
-  }, [session?.user?.id]);
+  }, [session?.user?.id])    
 // Customer Support - Send Ticket
 async function sendSupportTicket() {
   const subject = supportSubject.trim();
