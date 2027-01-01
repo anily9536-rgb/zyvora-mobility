@@ -390,6 +390,18 @@ function AdminApp() {
     if (session && active === "fraud-alerts") {
       loadFraudAlerts();
     }
+      // Automatically refresh fraud alerts every 30 seconds
+  useEffect(() => {
+    if (!session || active !== "fraud-alerts") return;
+
+    const fraudRefreshInterval = window.setInterval(() => {
+      loadFraudAlerts();
+    }, 30000);
+
+    return () => {
+      window.clearInterval(fraudRefreshInterval);
+    };
+  }, [session, active, fraudAlertFilter]);
   }, [session, active, fraudAlertFilter]);
   useEffect(() => {
     if (!session) return;
