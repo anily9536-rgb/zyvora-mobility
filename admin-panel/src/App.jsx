@@ -6478,7 +6478,7 @@ return matchesSearch && matchesStatus && matchesBookingType;
               ))}
             </div>
           </section>
-        )
+        )}
                   {active === "fraud-alerts" && (
           <section className="content-card">
             <div className="section-title">
