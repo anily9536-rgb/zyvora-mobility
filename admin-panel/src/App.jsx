@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { supabase } from "./supabase";
 import PublicRideTracker from "./PublicRideTracker";
 const BUCKET = "zyvora-captain-documents";
@@ -232,6 +232,8 @@ function AdminApp() {
     open: 0,
     resolved: 0
   });
+    const notifiedCriticalAlertIds = useRef(new Set());
+  const fraudAlertsInitialLoad = useRef(true);
   // Support Management
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportLoading, setSupportLoading] = useState(false);
