@@ -1196,19 +1196,27 @@ export default function App() {
   );
 }
 
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F3F6FA"
+    backgroundColor: "#F1F5F3"
   },
   header: {
-    backgroundColor: "#102C3D",
+    backgroundColor: "#101B1B",
     paddingHorizontal: 21,
     paddingTop: 27,
     paddingBottom: 22,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "#18B981",
+    elevation: 8,
+    shadowColor: "#00C98D",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 }
   },
   logo: {
     color: "#FFFFFF",
@@ -1217,22 +1225,22 @@ const styles = StyleSheet.create({
     letterSpacing: 3
   },
   subtitle: {
-    color: "#9DDCD4",
+    color: "#75E5B8",
     fontSize: 11,
     marginTop: 5
   },
-    captainLogoOuter: {
+  captainLogoOuter: {
     width: 58,
     height: 58,
     borderRadius: 15,
     borderWidth: 2.5,
-    borderColor: "#D7E4E1",
-    backgroundColor: "#087F73",
+    borderColor: "#B8FFE0",
+    backgroundColor: "#087F58",
     alignItems: "center",
     justifyContent: "center",
     transform: [{ rotate: "45deg" }],
     elevation: 9,
-    shadowColor: "#70D9C2",
+    shadowColor: "#18D995",
     shadowOpacity: 0.4,
     shadowRadius: 9,
     shadowOffset: { width: 0, height: 3 }
@@ -1242,63 +1250,65 @@ const styles = StyleSheet.create({
     height: 43,
     borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: "#E7F1EE",
-    backgroundColor: "#07594F",
+    borderColor: "#E7FFF3",
+    backgroundColor: "#064D38",
     alignItems: "center",
     justifyContent: "center",
     transform: [{ rotate: "-45deg" }]
   },
   captainLogoZ: {
-    color: "#F0F7F5",
+    color: "#F0FFF7",
     fontSize: 29,
     fontWeight: "900",
-    textShadowColor: "#A8E8D9",
+    textShadowColor: "#65F5B7",
     textShadowRadius: 6
   },
   badge: {
-    backgroundColor: "#DDF6F0",
-    color: "#087F73",
+    backgroundColor: "#D7FBEA",
+    color: "#087F58",
     padding: 10,
     borderRadius: 20,
-    fontWeight: "900"
+    fontWeight: "900",
+    overflow: "hidden"
   },
   content: {
     padding: 19,
     paddingBottom: 45
   },
   heading: {
-    color: "#172B3B",
+    color: "#142B24",
     fontSize: 25,
     fontWeight: "900",
     marginTop: 5
   },
   description: {
-    color: "#82909E",
+    color: "#74877E",
     fontSize: 13,
     lineHeight: 20,
     marginTop: 8
   },
   section: {
-    color: "#087F73",
+    color: "#07865A",
     fontSize: 18,
     fontWeight: "900",
     marginTop: 25
   },
   label: {
-    color: "#344454",
+    color: "#29483C",
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "800",
     marginTop: 14,
     marginBottom: 7
   },
   input: {
     backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#DCE3E9",
-    borderRadius: 11,
+    borderWidth: 1.3,
+    borderColor: "#C9DFD3",
+    borderRadius: 13,
     padding: 14,
     fontSize: 14,
-    color: "#172B3B"
+    color: "#173B2D",
+    fontWeight: "600"
   },
   vehicleRow: {
     flexDirection: "row",
@@ -1308,48 +1318,58 @@ const styles = StyleSheet.create({
   vehicleButton: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#DCE3E9",
-    borderRadius: 10,
+    borderWidth: 1.3,
+    borderColor: "#C9DFD3",
+    borderRadius: 13,
     padding: 14,
-    alignItems: "center"
+    alignItems: "center",
+    elevation: 1
   },
   vehicleSelected: {
-    backgroundColor: "#DDF6F0",
-    borderColor: "#12A58F"
+    backgroundColor: "#DDF9EA",
+    borderColor: "#0DAA70",
+    borderWidth: 2
   },
   vehicleText: {
-    color: "#526170",
+    color: "#526B60",
     fontWeight: "800"
   },
   selectedText: {
-    color: "#087F73",
+    color: "#087F58",
     fontWeight: "900"
   },
   documentCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 15,
+    padding: 15,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: "#E2E8ED"
+    borderColor: "#D6E7DD",
+    elevation: 2,
+    shadowColor: "#174B35",
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 }
   },
   documentTitle: {
-    color: "#26394A",
+    color: "#193B2D",
     fontSize: 14,
-    fontWeight: "800"
+    fontWeight: "900"
   },
   status: {
-    color: "#82909E",
+    color: "#74877E",
     fontSize: 12,
     marginTop: 7
   },
   uploadButton: {
-    backgroundColor: "#102C3D",
-    borderRadius: 9,
-    padding: 13,
+    backgroundColor: "#123D2D",
+    borderRadius: 11,
+    padding: 14,
     alignItems: "center",
-    marginTop: 12
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: "#22C889",
+    elevation: 3
   },
   uploadText: {
     color: "#FFFFFF",
@@ -1357,28 +1377,37 @@ const styles = StyleSheet.create({
     fontWeight: "900"
   },
   privacyBox: {
-    backgroundColor: "#E8F5F2",
-    borderRadius: 12,
+    backgroundColor: "#E1F8EC",
+    borderRadius: 14,
     padding: 15,
-    marginTop: 22
+    marginTop: 22,
+    borderWidth: 1,
+    borderColor: "#B7EBD0"
   },
   privacyTitle: {
-    color: "#087F73",
+    color: "#087F58",
     fontWeight: "900",
     fontSize: 14
   },
   privacyText: {
-    color: "#526B69",
+    color: "#426B56",
     fontSize: 12,
     lineHeight: 19,
     marginTop: 6
   },
   submitButton: {
-    backgroundColor: "#12A58F",
-    borderRadius: 11,
+    backgroundColor: "#079B68",
+    borderRadius: 14,
     padding: 17,
     alignItems: "center",
-    marginTop: 22
+    marginTop: 22,
+    borderWidth: 1,
+    borderColor: "#4DE5A5",
+    elevation: 5,
+    shadowColor: "#079B68",
+    shadowOpacity: 0.24,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 }
   },
   disabledButton: {
     opacity: 0.6
@@ -1393,13 +1422,15 @@ const styles = StyleSheet.create({
     padding: 16
   },
   modeText: {
-    color: "#087F73",
-    fontWeight: "800"
+    color: "#07865A",
+    fontWeight: "900"
   },
   footer: {
-    color: "#9AA5AF",
+    color: "#91A198",
     fontSize: 11,
     textAlign: "center",
     marginTop: 15
   }
 });
+
+      
