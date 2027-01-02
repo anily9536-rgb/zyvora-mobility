@@ -1778,6 +1778,7 @@ async function calculateFare() {
     pickup: String(fareInputsRef.current.pickup || "").trim(),
     destination: String(fareInputsRef.current.destination || "").trim(),
     selectedRide: fareInputsRef.current.selectedRide,
+    bookingType: fareInputsRef.current.bookingType,
     pickupCoordinates: fareInputsRef.current.pickupCoordinates
       ? { ...fareInputsRef.current.pickupCoordinates }
       : null,
@@ -1813,6 +1814,7 @@ async function calculateFare() {
     return (
       String(current.pickup || "").trim() === snapshot.pickup &&
       String(current.destination || "").trim() === snapshot.destination &&
+      current.bookingType === snapshot.bookingType &&
       current.selectedRide === snapshot.selectedRide &&
       sameCoordinates(current.pickupCoordinates, snapshot.pickupCoordinates) &&
       sameCoordinates(current.destinationCoordinates, snapshot.destinationCoordinates) &&
@@ -1976,7 +1978,7 @@ async function calculateFare() {
     }
 
         const fareRideType =
-      bookingType === "parcel" ? "Bike" : snapshot.selectedRide;
+  snapshot.bookingType === "parcel" ? "Bike" : snapshot.selectedRide;
 
     const { data: rate, error: fareError } = await supabase
       .from("ride_fare_settings")
@@ -2009,15 +2011,15 @@ async function calculateFare() {
       throw new Error("Database fare settings valid nahi hain.");
     }
 
-        const calculatedFare = bookingType === "parcel"
-      ? Math.max(
-          48,
-          48 + Math.max(0, km - 1) * perKmFare
-        )
-      : Math.max(
-          minimumFare,
-          baseFare + km * perKmFare
-        );
+        const calculatedFare = snapshot.bookingType === "parcel"
+  ? Math.max(
+      48,
+      48 + Math.max(0, km - 1) * perKmFare
+    )
+  : Math.max(
+      minimumFare,
+      baseFare + km * perKmFare
+    );
 
     if (!inputsAreUnchanged()) {
       throw new Error("LOCATION_CHANGED");
