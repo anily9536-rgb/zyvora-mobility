@@ -2729,311 +2729,7 @@ ZYVORA  •  CITY MOBILITY
           )}
         </View>
       )}            
-                  
-      {/* ZYVORA MY REFERRALS */}
-      <TouchableOpacity
-        onPress={() => {
-          setShowReferral(!showReferral);
-          if (!showReferral) loadReferralDetails();
-        }}
-        style={{
-          marginHorizontal: 16,
-          marginTop: 10,
-          padding: 17,
-          borderRadius: 14,
-          backgroundColor: "#173F68",
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center"
-        }}
-      >
-        <View>
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
-            🎁 My Referral & Rewards
-          </Text>
-          <Text style={{ color: "#C7D5E5", marginTop: 5 }}>
-            Invite friends and earn rewards
-          </Text>
-        </View>
-        <Text style={{ color: "#FFFFFF", fontSize: 22 }}>₹</Text>
-      </TouchableOpacity>
-
-      {showReferral && (
-        <View style={{
-          marginHorizontal: 16,
-          marginTop: 10,
-          padding: 16,
-          borderRadius: 14,
-          backgroundColor: "#FFFFFF"
-        }}>
-          {referralLoading ? (
-            <ActivityIndicator color="#173F68" />
-          ) : (
-            <>
-              <Text style={{ color: "#173F68", fontSize: 13, fontWeight: "bold" }}>
-                YOUR REFERRAL CODE
-              </Text>
-
-              <Text style={{
-                color: "#173F68",
-                fontSize: 26,
-                fontWeight: "900",
-                marginTop: 8
-              }}>
-                {myReferralCode || "Not available"}
-              </Text>
-
-                            <Text style={{ color: "#526779", marginTop: 8 }}>
-                Share this code with friends.
-              </Text>
-
-              <TouchableOpacity
-                onPress={async () => {
-                  if (!myReferralCode) {
-                    Alert.alert("Referral Code", "Your referral code is not available yet.");
-                    return;
-                  }
-
-                  try {
-                    await Share.share({
-                      message: `Join me on ZYVORA! Use my referral code ${myReferralCode} when signing up. I get ₹50 and you get ₹25 after your first completed ride.`
-                    });
-                  } catch (error) {
-                    Alert.alert("Share Error", error.message || "Unable to share referral code.");
-                  }
-                }}
-                style={{
-                  marginTop: 12,
-                  padding: 14,
-                  borderRadius: 10,
-                  backgroundColor: "#16723B",
-                  alignItems: "center"
-                }}
-              >
-                <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
-                  Share Referral Code
-                </Text>
-              </TouchableOpacity>
-              <View style={{
-                backgroundColor: "#EAF7EF",
-                padding: 13,
-                borderRadius: 10,
-                marginTop: 14
-              }}>
-                <Text style={{ color: "#16723B", fontWeight: "bold" }}>
-                  Invite a friend: ₹50 reward
-                </Text>
-                <Text style={{ color: "#315B43", marginTop: 5 }}>
-                  New customer: ₹25 reward
-                </Text>
-                <Text style={{ color: "#315B43", marginTop: 5, fontSize: 12 }}>
-                  Rewards are credited after your friend's first completed ride.
-                </Text>
-              </View>
-
-              <Text style={{
-                color: "#173F68",
-                fontSize: 16,
-                fontWeight: "bold",
-                marginTop: 20
-              }}>
-                Your Earned Rewards: ₹
-                {referralRewards.reduce(
-                  (total, item) => total + Number(item.amount || 0), 0
-                ).toFixed(2)}
-              </Text>
-
-              <Text style={{
-                color: "#173F68",
-                fontWeight: "bold",
-                marginTop: 18,
-                marginBottom: 8
-              }}>
-                REWARD HISTORY
-              </Text>
-
-              {referralRewards.length === 0 ? (
-                <Text style={{ color: "#8793A1" }}>
-                  No rewards yet. Invite friends to start earning!
-                </Text>
-              ) : (
-                referralRewards.map((item) => (
-                  <View
-                    key={item.id}
-                    style={{
-                      paddingVertical: 11,
-                      borderBottomWidth: 1,
-                      borderBottomColor: "#E9EDF2"
-                    }}
-                  >
-                    <Text style={{ color: "#173F68", fontWeight: "bold" }}>
-                      ₹{Number(item.amount).toFixed(2)} • {item.reward_type}
-                    </Text>
-                    <Text style={{ color: "#8793A1", fontSize: 11, marginTop: 4 }}>
-                      {new Date(item.created_at).toLocaleString()}
-                    </Text>
-                  </View>
-                ))
-              )}
-
-              {!!referralError && (
-                <Text style={{ color: "#D32F2F", marginTop: 10 }}>
-                  {referralError}
-                </Text>
-              )}
-
-              <TouchableOpacity
-                onPress={loadReferralDetails}
-                disabled={referralLoading}
-                style={{
-                  marginTop: 14,
-                  padding: 12,
-                  borderRadius: 9,
-                  backgroundColor: "#EAF3FF",
-                  alignItems: "center"
-                }}
-              >
-                <Text style={{ color: "#173F68", fontWeight: "bold" }}>
-                  ↻ Refresh Rewards
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-      )}
-      {/* ZYVORA MY WALLET */}
-      <TouchableOpacity
-        onPress={() => {
-          setShowWallet(!showWallet);
-          if (!showWallet) loadCustomerWallet();
-        }}
-        style={{
-          marginHorizontal: 16,
-          marginTop: 10,
-          padding: 17,
-          borderRadius: 14,
-          backgroundColor: "#173F68",
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center"
-        }}
-      >
-        <View>
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
-            💳 My Wallet
-          </Text>
-          <Text style={{ color: "#C7D5E5", marginTop: 5 }}>
-            Check balance and transactions
-          </Text>
-        </View>
-        <Text style={{ color: "#FFFFFF", fontSize: 20 }}>₹</Text>
-      </TouchableOpacity>
-
-      {showWallet && (
-        <View style={{
-          marginHorizontal: 16,
-          marginTop: 10,
-          padding: 16,
-          borderRadius: 14,
-          backgroundColor: "#FFFFFF"
-        }}>
-          <Text style={{ color: "#687888", fontWeight: "700" }}>
-            AVAILABLE WALLET BALANCE
-          </Text>
-
-          <Text style={{
-            color: "#173F68",
-            fontSize: 30,
-            fontWeight: "900",
-            marginTop: 7
-          }}>
-            ₹{walletBalance.toFixed(2)}
-          </Text>
-
-          <TouchableOpacity
-            onPress={loadCustomerWallet}
-            disabled={walletLoading}
-            style={{
-              marginTop: 12,
-              padding: 12,
-              borderRadius: 9,
-              backgroundColor: "#EAF3FF",
-              alignItems: "center"
-            }}
-          >
-            <Text style={{ color: "#173F68", fontWeight: "bold" }}>
-              ↻ Refresh Wallet
-            </Text>
-          </TouchableOpacity>
-
-          <Text style={{
-            color: "#173F68",
-            fontSize: 16,
-            fontWeight: "bold",
-            marginTop: 20
-          }}>
-            Transaction History
-          </Text>
-
-          {walletLoading ? (
-            <ActivityIndicator color="#173F68" style={{ margin: 18 }} />
-          ) : walletError ? (
-            <Text style={{ color: "#C0392B", marginTop: 12 }}>
-              {walletError}
-            </Text>
-          ) : walletTransactions.length === 0 ? (
-            <Text style={{ color: "#8793A1", marginTop: 12 }}>
-              No wallet transactions yet.
-            </Text>
-          ) : (
-            walletTransactions.map(item => (
-              <View
-                key={item.id}
-                style={{
-                  paddingVertical: 13,
-                  borderBottomWidth: 1,
-                  borderBottomColor: "#E9EDF2"
-                }}
-              >
-                <View style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between"
-                }}>
-                  <Text style={{
-                    color: "#263B4A",
-                    fontWeight: "bold",
-                    flex: 1
-                  }}>
-                    {item.description}
-                  </Text>
-
-                  <Text style={{
-                    color: item.transaction_type === "debit"
-                      ? "#C0392B" : "#087F73",
-                    fontWeight: "900"
-                  }}>
-                    {item.transaction_type === "debit" ? "- " : "+ "}
-                    ₹{Number(item.amount).toFixed(2)}
-                  </Text>
-                </View>
-
-                <Text style={{
-                  color: "#8793A1",
-                  fontSize: 10,
-                  marginTop: 6
-                }}>
-                  {item.transaction_type.toUpperCase()} •{" "}
-                  {new Date(item.created_at).toLocaleString()}
-                </Text>
-              </View>
-            ))
-          )}
-        </View>
-      )}
-         
-        <View style={styles.locationCard}>
-          <Text style={styles.label}>PICKUP LOCATION</Text>
-
+    
           <TextInput
             value={pickup}
             onChangeText={(value) => {
@@ -4021,6 +3717,304 @@ ZYVORA  •  CITY MOBILITY
             </View>
           )}
         </View>
+{/* ZYVORA MY REFERRALS */}
+      <TouchableOpacity
+        onPress={() => {
+          setShowReferral(!showReferral);
+          if (!showReferral) loadReferralDetails();
+        }}
+        style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 17,
+          borderRadius: 14,
+          backgroundColor: "#173F68",
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}
+      >
+        <View>
+          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
+            🎁 My Referral & Rewards
+          </Text>
+          <Text style={{ color: "#C7D5E5", marginTop: 5 }}>
+            Invite friends and earn rewards
+          </Text>
+        </View>
+        <Text style={{ color: "#FFFFFF", fontSize: 22 }}>₹</Text>
+      </TouchableOpacity>
+{showReferral && (
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 16,
+          borderRadius: 14,
+          backgroundColor: "#FFFFFF"
+        }}>
+          {referralLoading ? (
+            <ActivityIndicator color="#173F68" />
+          ) : (
+            <>
+              <Text style={{ color: "#173F68", fontSize: 13, fontWeight: "bold" }}>
+                YOUR REFERRAL CODE
+              </Text>
+
+              <Text style={{
+                color: "#173F68",
+                fontSize: 26,
+                fontWeight: "900",
+                marginTop: 8
+              }}>
+                {myReferralCode || "Not available"}
+              </Text>
+
+                            <Text style={{ color: "#526779", marginTop: 8 }}>
+                Share this code with friends.
+              </Text>
+
+              <TouchableOpacity
+                onPress={async () => {
+                  if (!myReferralCode) {
+                    Alert.alert("Referral Code", "Your referral code is not available yet.");
+                    return;
+                  }
+  try {
+                    await Share.share({
+                      message: `Join me on ZYVORA! Use my referral code ${myReferralCode} when signing up. I get ₹50 and you get ₹25 after your first completed ride.`
+                    });
+                  } catch (error) {
+                    Alert.alert("Share Error", error.message || "Unable to share referral code.");
+                  }
+                }}
+                style={{
+                  marginTop: 12,
+                  padding: 14,
+                  borderRadius: 10,
+                  backgroundColor: "#16723B",
+                  alignItems: "center"
+                }}
+              >
+                <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+                  Share Referral Code
+                </Text>
+              </TouchableOpacity>
+              <View style={{
+                backgroundColor: "#EAF7EF",
+                padding: 13,
+                borderRadius: 10,
+                marginTop: 14
+              }}>
+ <Text style={{ color: "#16723B", fontWeight: "bold" }}>
+                  Invite a friend: ₹50 reward
+                </Text>
+                <Text style={{ color: "#315B43", marginTop: 5 }}>
+                  New customer: ₹25 reward
+                </Text>
+                <Text style={{ color: "#315B43", marginTop: 5, fontSize: 12 }}>
+                  Rewards are credited after your friend's first completed ride.
+                </Text>
+              </View>
+
+              <Text style={{
+                color: "#173F68",
+                fontSize: 16,
+                fontWeight: "bold",
+                marginTop: 20
+              }}>
+                Your Earned Rewards: ₹
+                {referralRewards.reduce(
+                  (total, item) => total + Number(item.amount || 0), 0
+                ).toFixed(2)}
+              </Text>
+
+              <Text style={{
+                color: "#173F68",
+                fontWeight: "bold",
+                marginTop: 18,
+                marginBottom: 8
+              }}>
+                REWARD HISTORY
+              </Text>
+  {referralRewards.length === 0 ? (
+                <Text style={{ color: "#8793A1" }}>
+                  No rewards yet. Invite friends to start earning!
+                </Text>
+              ) : (
+                referralRewards.map((item) => (
+                  <View
+                    key={item.id}
+                    style={{
+                      paddingVertical: 11,
+                      borderBottomWidth: 1,
+                      borderBottomColor: "#E9EDF2"
+                    }}
+                  >
+                    <Text style={{ color: "#173F68", fontWeight: "bold" }}>
+                      ₹{Number(item.amount).toFixed(2)} • {item.reward_type}
+                    </Text>
+                    <Text style={{ color: "#8793A1", fontSize: 11, marginTop: 4 }}>
+                      {new Date(item.created_at).toLocaleString()}
+                    </Text>
+                  </View>
+                ))
+              )}       
+ {!!referralError && (
+                <Text style={{ color: "#D32F2F", marginTop: 10 }}>
+                  {referralError}
+                </Text>
+              )}
+
+              <TouchableOpacity
+                onPress={loadReferralDetails}
+                disabled={referralLoading}
+                style={{
+                  marginTop: 14,
+                  padding: 12,
+                  borderRadius: 9,
+                  backgroundColor: "#EAF3FF",
+                  alignItems: "center"
+                }}
+              >
+                <Text style={{ color: "#173F68", fontWeight: "bold" }}>
+                  ↻ Refresh Rewards
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      )}
+{/* ZYVORA MY WALLET */}
+      <TouchableOpacity
+        onPress={() => {
+          setShowWallet(!showWallet);
+          if (!showWallet) loadCustomerWallet();
+        }}
+        style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 17,
+          borderRadius: 14,
+          backgroundColor: "#173F68",
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}
+      >
+        <View>
+          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold" }}>
+            💳 My Wallet
+          </Text>
+          <Text style={{ color: "#C7D5E5", marginTop: 5 }}>
+            Check balance and transactions
+          </Text>
+        </View>
+        <Text style={{ color: "#FFFFFF", fontSize: 20 }}>₹</Text>
+      </TouchableOpacity>
+{showWallet && (
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 10,
+          padding: 16,
+          borderRadius: 14,
+          backgroundColor: "#FFFFFF"
+        }}>
+          <Text style={{ color: "#687888", fontWeight: "700" }}>
+            AVAILABLE WALLET BALANCE
+          </Text>
+
+          <Text style={{
+            color: "#173F68",
+            fontSize: 30,
+            fontWeight: "900",
+            marginTop: 7
+          }}>
+            ₹{walletBalance.toFixed(2)}
+          </Text>
+
+          <TouchableOpacity
+            onPress={loadCustomerWallet}
+            disabled={walletLoading}
+            style={{
+              marginTop: 12,
+              padding: 12,
+              borderRadius: 9,
+              backgroundColor: "#EAF3FF",
+              alignItems: "center"
+            }}
+          >
+<Text style={{ color: "#173F68", fontWeight: "bold" }}>
+              ↻ Refresh Wallet
+            </Text>
+          </TouchableOpacity>
+
+          <Text style={{
+            color: "#173F68",
+            fontSize: 16,
+            fontWeight: "bold",
+            marginTop: 20
+          }}>
+            Transaction History
+          </Text>
+
+          {walletLoading ? (
+            <ActivityIndicator color="#173F68" style={{ margin: 18 }} />
+          ) : walletError ? (
+            <Text style={{ color: "#C0392B", marginTop: 12 }}>
+              {walletError}
+            </Text>
+          ) : walletTransactions.length === 0 ? (
+            <Text style={{ color: "#8793A1", marginTop: 12 }}>
+              No wallet transactions yet.
+            </Text>
+          ) : (
+            walletTransactions.map(item => (
+              <View
+                key={item.id}
+                style={{
+                  paddingVertical: 13,
+                  borderBottomWidth: 1,
+                  borderBottomColor: "#E9EDF2"
+                }}
+              >
+<View style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between"
+                }}>
+                  <Text style={{
+                    color: "#263B4A",
+                    fontWeight: "bold",
+                    flex: 1
+                  }}>
+                    {item.description}
+                  </Text>
+
+                  <Text style={{
+                    color: item.transaction_type === "debit"
+                      ? "#C0392B" : "#087F73",
+                    fontWeight: "900"
+                  }}>
+                    {item.transaction_type === "debit" ? "- " : "+ "}
+                    ₹{Number(item.amount).toFixed(2)}
+                  </Text>
+                </View>
+
+                <Text style={{
+                  color: "#8793A1",
+                  fontSize: 10,
+                  marginTop: 6
+                }}>
+                  {item.transaction_type.toUpperCase()} •{" "}
+                  {new Date(item.created_at).toLocaleString()}
+                </Text>
+              </View>
+            ))
+          )}
+        </View>
+      )}
+         
+        <View style={styles.locationCard}>
+          <Text style={styles.label}>PICKUP LOCATION</Text>
   {/* ZYVORA My Account */}
         <View style={{ marginHorizontal: 16, marginBottom: 18 }}>
           <TouchableOpacity
