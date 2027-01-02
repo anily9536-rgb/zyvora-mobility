@@ -3359,11 +3359,7 @@ async function sendEmergencySOS(ride) {
                       </TouchableOpacity>
                     </View>
                   </View>
-                ))
-              )}
-            </View>
-          )}
-        </View>
+
         
         
         <View style={styles.locationCard}>
@@ -4351,6 +4347,11 @@ async function sendEmergencySOS(ride) {
             </View>
           ))
         )}
+                ))
+              )}
+            </View>
+          )}
+        </View>
         {/* CUSTOMER SOS HISTORY */}
         <View style={{
           marginHorizontal: 16,
