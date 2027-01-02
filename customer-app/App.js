@@ -2959,7 +2959,7 @@ ZYVORA  •  CITY MOBILITY
     </TouchableOpacity>
   )}
 </View>
-        </View>
+        
 
 
         <Text style={styles.sectionTitle}>Choose Service</Text>
