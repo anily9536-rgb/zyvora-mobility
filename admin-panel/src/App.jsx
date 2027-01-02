@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState, useRef } from "react";
+import adminLogo from "../assets/admin.png";
 import { supabase } from "./supabase";
 import PublicRideTracker from "./PublicRideTracker";
 const BUCKET = "zyvora-captain-documents";
@@ -3045,7 +3046,17 @@ return matchesSearch && matchesStatus && matchesBookingType;
     return (
       <div style={loginPageStyle}>
         <form onSubmit={handleLogin} style={loginCardStyle}>
-          <div style={logoStyle}>Z</div>
+          <img
+  src={adminLogo}
+  alt="ZYVORA Admin"
+  style={{
+    width: 100,
+    height: 100,
+    objectFit: "contain",
+    margin: "0 auto 12px",
+    display: "block"
+  }}
+/>
           <h1 style={{ margin: "12px 0 4px" }}>ZYVORA</h1>
           <p style={{ color: "#64748b", marginTop: 0 }}>ADMIN PANEL</p>
 
