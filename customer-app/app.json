@@ -8,12 +8,17 @@
     "userInterfaceStyle": "light",
     "scheme": "zyvora",
     "newArchEnabled": true,
-    "icon": "./assets/zyvora-customer-icon.png",
+    "icon": "./assets/customer.png",
+    "splash": {
+      "image": "./assets/customer.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#173B75"
+    },
     "android": {
       "package": "com.zyvora.customer",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/zyvora-customer-icon.png",
+        "foregroundImage": "./assets/customer.png",
         "backgroundColor": "#173B75"
       },
       "permissions": [
