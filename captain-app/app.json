@@ -8,12 +8,17 @@
     "userInterfaceStyle": "light",
     "scheme": "zyvora-captain",
     "newArchEnabled": true,
-    "icon": "./assets/zyvora-captain-icon.png",
+    "icon": "./assets/captain.png",
+    "splash": {
+      "image": "./assets/captain.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#087A50"
+    },
     "android": {
       "package": "com.zyvora.captain",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/zyvora-captain-icon.png",
+        "foregroundImage": "./assets/captain.png",
         "backgroundColor": "#087A50"
       },
       "permissions": [
