@@ -1943,6 +1943,7 @@ async function calculateFare() {
     setEstimatedFare(Number(calculatedFare.toFixed(2)));
 
 
+  
   } catch (error) {
     setEstimatedFare(null);
     setRouteDistanceKm(null);
@@ -1954,7 +1955,6 @@ async function calculateFare() {
       );
     } else {
       console.error("ZYVORA Fare Calculation Error:", error);
-
       showAppMessage(
         "Fare Error",
         error?.message || "Fare calculate nahi ho paya. Dobara try karo."
@@ -1963,11 +1963,9 @@ async function calculateFare() {
   } finally {
     setFareLoading(false);
   }
-
-  } finally {
-    setFareLoading(false);
-  }
 }
+
+
 async function cancelRide(rideId) {
   if (cancellingRideId) return;
 
