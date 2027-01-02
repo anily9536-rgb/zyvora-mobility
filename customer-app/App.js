@@ -3,6 +3,7 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   Platform,
   View,
+  Image,
   Text,
   TextInput,
   TouchableOpacity,
@@ -2459,11 +2460,15 @@ async function sendEmergencySOS(ride) {
         <StatusBar backgroundColor="#102C3D" barStyle="light-content" />
 
         <View style={styles.authHeader}>
-  <View style={styles.customerLogoOuter}>
-    <View style={styles.customerLogoInner}>
-      <Text style={styles.customerLogoZ}>Z</Text>
-    </View>
-  </View>
+  <Image
+  source={require("./assets/customer.png")}
+  style={{
+    width: 100,
+    height: 100,
+    resizeMode: "contain",
+    marginBottom: 15
+  }}
+/>
 
   <Text style={styles.customerBrand}>ZYVORA</Text>
   <Text style={styles.customerBrandTag}>
