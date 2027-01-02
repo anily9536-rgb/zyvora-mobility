@@ -87,6 +87,7 @@ const [routeDistanceKm, setRouteDistanceKm] = useState(null);
 const [estimatedFare, setEstimatedFare] = useState(null);
 const [fareLoading, setFareLoading] = useState(false);
 const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [fareErrorMessage, setFareErrorMessage] = useState("");
 const [promoCode, setPromoCode] = useState("");
 const [sosSendingRideId, setSosSendingRideId] = useState(null);
 
