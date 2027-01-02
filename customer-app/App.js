@@ -1829,6 +1829,7 @@ async function calculateFare() {
   }
 
   setFareLoading(true);
+    setFareErrorMessage("");
   setEstimatedFare(null);
   setRouteDistanceKm(null);
 
@@ -2023,22 +2024,28 @@ async function calculateFare() {
 
 
   
+  
   } catch (error) {
     setEstimatedFare(null);
     setRouteDistanceKm(null);
 
-    if (error.message === "LOCATION_CHANGED") {
-      showAppMessage(
-        "Location Changed",
-        "Pickup, drop, stop ya ride type badal gaya. Dobara Calculate Fare dabao."
-      );
+    const message =
+      error?.message === "LOCATION_CHANGED"
+        ? "Pickup, drop, stop ya ride type badal gaya. Dobara Calculate Fare dabao."
+        : error?.message || "Fare calculate nahi ho paya. Dobara try karo.";
+
+    setFareErrorMessage(message);
+    console.error("ZYVORA Fare Calculation Error:", error);
+
+    if (error?.message === "LOCATION_CHANGED") {
+      showAppMessage("Location Changed", message);
     } else {
-      console.error("ZYVORA Fare Calculation Error:", error);
-      showAppMessage(
-        "Fare Error",
-        error?.message || "Fare calculate nahi ho paya. Dobara try karo."
-      );
+      showAppMessage("Fare Error", message);
     }
+  } finally {
+    setFareLoading(false);
+  }
+
   } finally {
     setFareLoading(false);
   }
@@ -3255,6 +3262,22 @@ ZYVORA  •  CITY MOBILITY
             </Text>
           )}
         </TouchableOpacity>
+
+        {fareErrorMessage !== "" && (
+          <Text
+            style={{
+              color: "#D32F2F",
+              backgroundColor: "#FDECEC",
+              padding: 12,
+              borderRadius: 8,
+              marginTop: 10,
+              marginBottom: 10,
+              fontWeight: "600"
+            }}
+          >
+            {fareErrorMessage}
+          </Text>
+        )}
 
         {estimatedFare != null && (
           <View
