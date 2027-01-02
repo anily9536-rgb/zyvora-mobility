@@ -7,8 +7,8 @@
 
 body {
   font-family: Inter, Arial, sans-serif;
-  background: #f4f6fa;
-  color: #172033;
+  background: #F3F5FC;
+  color: #18213B;
 }
 
 button {
@@ -23,12 +23,13 @@ button {
 
 .sidebar {
   width: 250px;
-  background: #111827;
+  background: linear-gradient(180deg, #11172E 0%, #171D3D 55%, #211B4B 100%);
   color: white;
   padding: 25px 16px;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  border-right: 1px solid #34365F;
 }
 
 .brand {
@@ -61,15 +62,15 @@ button {
 .brand span,
 .sidebar-bottom span {
   display: block;
-  color: #9ca8ba;
+  color: #A5ACCC;
   font-size: 10px;
   margin-top: 4px;
 }
 
 .menu-heading {
-  color: #8290a5;
+  color: #8D95B8;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 1.5px;
   padding: 10px 12px;
 }
@@ -85,18 +86,21 @@ button {
   gap: 13px;
   width: 100%;
   padding: 13px;
-  border: 0;
-  border-radius: 9px;
-  color: #b9c4d5;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #C0C7E0;
   background: transparent;
   text-align: left;
   font-size: 14px;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .menu-item:hover,
 .menu-item.active {
-  background: #1e3445;
-  color: #32d5c0;
+  background: linear-gradient(100deg, #30356B, #263C75);
+  border-color: #5267B8;
+  color: #8BE5FF;
+  box-shadow: 0 4px 14px rgba(48, 70, 150, 0.22);
 }
 
 .menu-icon {
@@ -111,7 +115,7 @@ button {
   gap: 11px;
   margin-top: auto;
   padding: 18px 7px 5px;
-  border-top: 1px solid #293548;
+  border-top: 1px solid #353A60;
   font-size: 12px;
 }
 
@@ -122,15 +126,16 @@ button {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #d8f7f1;
-  color: #087c70;
-  font-weight: 800;
+  background: linear-gradient(135deg, #D9D8FF, #A7B8FF);
+  color: #28336C;
+  font-weight: 900;
 }
 
 .main-content {
   flex: 1;
   min-width: 0;
   padding: 28px 34px;
+  background: #F3F5FC;
 }
 
 .topbar {
@@ -141,15 +146,17 @@ button {
 }
 
 .breadcrumb {
-  color: #8290a5;
+  color: #727D9F;
   font-size: 10px;
   letter-spacing: 1.2px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .topbar h1 {
   font-size: 25px;
   margin-top: 7px;
+  color: #18213B;
+  font-weight: 900;
 }
 
 .topbar-right {
@@ -159,7 +166,7 @@ button {
 }
 
 .system-status {
-  color: #607087;
+  color: #687492;
   font-size: 12px;
 }
 
@@ -168,36 +175,40 @@ button {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #e6a23c;
+  background: #25C58A;
   margin-right: 6px;
+  box-shadow: 0 0 8px rgba(37, 197, 138, 0.5);
 }
 
 .welcome-section {
-  background: linear-gradient(115deg, #102c3d, #126b70);
+  background: linear-gradient(115deg, #151D42 0%, #343477 55%, #174C83 100%);
   color: white;
-  border-radius: 15px;
+  border: 1px solid #4C5A9B;
+  border-radius: 19px;
   padding: 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   overflow: hidden;
   margin-bottom: 23px;
+  box-shadow: 0 10px 25px rgba(34, 44, 100, 0.13);
 }
 
 .welcome-section h2 {
   font-size: 23px;
   margin-bottom: 8px;
+  font-weight: 900;
 }
 
 .welcome-section p {
-  color: #c3e7e5;
+  color: #D1D8FF;
   font-size: 13px;
 }
 
 .welcome-symbol {
   font-size: 75px;
   font-weight: 900;
-  color: #ffffff30;
+  color: rgba(255, 255, 255, 0.16);
 }
 
 .stats-grid {
@@ -209,39 +220,52 @@ button {
 
 .stat-card,
 .content-card {
-  background: white;
-  border: 1px solid #e9edf3;
-  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1px solid #E0E5F2;
+  border-radius: 16px;
   padding: 20px;
+  box-shadow: 0 5px 17px rgba(34, 46, 93, 0.045);
+}
+
+.stat-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px rgba(34, 46, 93, 0.09);
 }
 
 .stat-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: #65738a;
+  color: #697592;
   font-size: 12px;
   gap: 5px;
+  font-weight: 700;
 }
 
 .stat-icon {
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  background: #e8f8f5;
-  color: #078d7e;
+  background: #E9ECFF;
+  color: #515BC0;
   font-size: 19px;
 }
 
 .stat-card h3 {
   font-size: 27px;
   margin-top: 17px;
+  color: #20294B;
+  font-weight: 900;
 }
 
 .stat-card p {
-  color: #8995a6;
+  color: #8993AC;
   font-size: 11px;
   margin-top: 5px;
 }
@@ -256,26 +280,29 @@ button {
 .section-title h2,
 .page-placeholder h2 {
   font-size: 17px;
+  color: #20294B;
+  font-weight: 900;
 }
 
 .section-title p {
-  color: #8995a6;
+  color: #8993AC;
   font-size: 12px;
   margin-top: 6px;
 }
 
 .outline-button {
-  padding: 9px 14px;
-  background: white;
-  color: #087f75;
-  border: 1px solid #b9ded9;
-  border-radius: 8px;
+  padding: 10px 15px;
+  background: #FFFFFF;
+  color: #4B55B5;
+  border: 1px solid #BFC7F0;
+  border-radius: 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
+  transition: background 0.2s ease;
 }
 
 .outline-button:hover {
-  background: #eaf8f5;
+  background: #EEF0FF;
 }
 
 .empty-state,
@@ -285,24 +312,25 @@ button {
 }
 
 .empty-icon {
-  width: 53px;
-  height: 53px;
+  width: 56px;
+  height: 56px;
   margin: 0 auto 13px;
-  border-radius: 50%;
+  border-radius: 16px;
   display: grid;
   place-items: center;
-  background: #eaf8f5;
-  color: #078d7e;
+  background: #E9ECFF;
+  color: #515BC0;
   font-size: 25px;
 }
 
 .empty-state h3 {
   font-size: 14px;
+  color: #283252;
 }
 
 .empty-state p,
 .page-placeholder p {
-  color: #8995a6;
+  color: #8993AC;
   font-size: 12px;
   line-height: 1.6;
   margin-top: 8px;
@@ -314,7 +342,7 @@ button {
 
 .footer {
   text-align: center;
-  color: #9aa4b3;
+  color: #929BB2;
   font-size: 11px;
   padding: 28px 0 8px;
 }
@@ -333,6 +361,8 @@ button {
   .sidebar {
     width: 100%;
     padding: 13px;
+    border-right: 0;
+    border-bottom: 1px solid #34365F;
   }
 
   .brand {
@@ -343,6 +373,7 @@ button {
     display: flex;
     overflow-x: auto;
     padding-bottom: 5px;
+    scrollbar-width: thin;
   }
 
   .menu-item {
@@ -371,6 +402,7 @@ button {
 
   .welcome-section {
     padding: 21px;
+    border-radius: 16px;
   }
 
   .welcome-section h2 {
@@ -392,5 +424,9 @@ button {
 
   .stat-card h3 {
     font-size: 23px;
+  }
+
+  .section-title {
+    flex-wrap: wrap;
   }
 }
