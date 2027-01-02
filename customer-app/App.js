@@ -3711,7 +3711,6 @@ ZYVORA  •  CITY MOBILITY
               </Text>
             </View>
               ))
-              )}
           )}
 
 {/* ZYVORA MY REFERRALS */}
