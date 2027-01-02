@@ -38,6 +38,10 @@ jobs:
         working-directory: admin-panel
         run: npx cap add android
 
+      - name: Generate Admin Android icon
+        working-directory: admin-panel
+        run: npx --yes @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#101827' --splashBackgroundColor '#101827'
+
       - name: Sync Android project
         working-directory: admin-panel
         run: npx cap sync android
