@@ -2024,7 +2024,7 @@ async function calculateFare() {
 
 
   
-  
+
   } catch (error) {
     setEstimatedFare(null);
     setRouteDistanceKm(null);
@@ -2045,12 +2045,7 @@ async function calculateFare() {
   } finally {
     setFareLoading(false);
   }
-
-  } finally {
-    setFareLoading(false);
-  }
 }
-
 
 async function cancelRide(rideId) {
   if (cancellingRideId) return;
