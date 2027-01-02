@@ -1584,17 +1584,37 @@ async function fetchJsonWithTimeout(url, timeoutMs = 12000) {
   }
 }
 
+
 function isValidCoordinates(point) {
+  if (!point) return false;
+
+  const latitude = point.latitude;
+  const longitude = point.longitude;
+
+  if (
+    latitude === null ||
+    latitude === undefined ||
+    longitude === null ||
+    longitude === undefined ||
+    String(latitude).trim() === "" ||
+    String(longitude).trim() === ""
+  ) {
+    return false;
+  }
+
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+
   return (
-    point &&
-    Number.isFinite(Number(point.latitude)) &&
-    Number.isFinite(Number(point.longitude)) &&
-    Number(point.latitude) >= -90 &&
-    Number(point.latitude) <= 90 &&
-    Number(point.longitude) >= -180 &&
-    Number(point.longitude) <= 180
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lon >= -180 &&
+    lon <= 180
   );
 }
+
 
 
 
