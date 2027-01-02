@@ -3714,7 +3714,7 @@ ZYVORA  •  CITY MOBILITY
               )}
             </View>
           )}
-        </View>
+
 {/* ZYVORA MY REFERRALS */}
       <TouchableOpacity
         onPress={() => {
