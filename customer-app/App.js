@@ -1993,7 +1993,7 @@ async function calculateFare() {
     if (fareError) throw fareError;
 
     if (!rate) {
-      throw new Error(snapshot.selectedRide + " ka fare database mein set nahi hai.");
+      throw new Error(fareRideType + " ka fare database mein set nahi hai.");
     }
 
     const baseFare = Number(rate.base_fare);
