@@ -1549,6 +1549,8 @@ function selectSuggestedLocation(item, type) {
     setPickup(item.name);
     setPickupCoordinates(coordinates);
     setPickupSuggestions([]);
+    setEstimatedFare(null);
+    setRouteDistanceKm(null);
 
     if (pickupSearchTimer.current) {
       clearTimeout(pickupSearchTimer.current);
@@ -1558,6 +1560,13 @@ function selectSuggestedLocation(item, type) {
     setDestination(item.name);
     setDestinationCoordinates(coordinates);
     setDropSuggestions([]);
+    setEstimatedFare(null);
+    setRouteDistanceKm(null);
+
+    if (dropSearchTimer.current) {
+      clearTimeout(dropSearchTimer.current);
+      dropSearchTimer.current = null;
+    }
 
     if (dropSearchTimer.current) {
       clearTimeout(dropSearchTimer.current);
