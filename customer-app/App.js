@@ -4685,101 +4685,119 @@ async function sendEmergencySOS(ride) {
   );
 }
 
+     
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F4F7FA" },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  container: {
+    flex: 1,
+    backgroundColor: "#F2F6FC"
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F2F6FC"
+  },
 
   authHeader: {
-  backgroundColor: "#102C3D",
-  padding: 28,
-  paddingTop: 55,
-  alignItems: "center"
-},
+    backgroundColor: "#101D3A",
+    padding: 28,
+    paddingTop: 55,
+    alignItems: "center",
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28
+  },
 
-customerLogoOuter: {
-  width: 86,
-  height: 86,
-  borderRadius: 43,
-  borderWidth: 3,
-  borderColor: "#C7D5E5",
-  backgroundColor: "#173F68",
-  alignItems: "center",
-  justifyContent: "center",
-  marginBottom: 15,
-  elevation: 12,
-  shadowColor: "#B9D7F5",
-  shadowOpacity: 0.45,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 4 }
-},
+  customerLogoOuter: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    borderWidth: 3,
+    borderColor: "#38BDF8",
+    backgroundColor: "#173F68",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 15,
+    elevation: 12,
+    shadowColor: "#38BDF8",
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 }
+  },
 
-customerLogoInner: {
-  width: 66,
-  height: 66,
-  borderRadius: 33,
-  borderWidth: 2,
-  borderColor: "#E6EDF5",
-  backgroundColor: "#0B2C50",
-  alignItems: "center",
-  justifyContent: "center"
-},
+  customerLogoInner: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    borderWidth: 2,
+    borderColor: "#D9F3FF",
+    backgroundColor: "#0B2C50",
+    alignItems: "center",
+    justifyContent: "center"
+  },
 
-customerLogoZ: {
-  color: "#E7EEF8",
-  fontSize: 43,
-  fontWeight: "900",
-  textShadowColor: "#8EB9E8",
-  textShadowRadius: 8
-},
+  customerLogoZ: {
+    color: "#E7F7FF",
+    fontSize: 43,
+    fontWeight: "900",
+    textShadowColor: "#38BDF8",
+    textShadowRadius: 9
+  },
 
-customerBrand: {
-  color: "#FFFFFF",
-  fontSize: 29,
-  fontWeight: "900",
-  letterSpacing: 5,
-  marginTop: 2
-},
+  customerBrand: {
+    color: "#FFFFFF",
+    fontSize: 29,
+    fontWeight: "900",
+    letterSpacing: 5,
+    marginTop: 2
+  },
 
-customerBrandTag: {
-  color: "#C7D5E5",
-  fontSize: 10,
-  fontWeight: "800",
-  letterSpacing: 2,
-  marginTop: 7
-},
-customerHeaderLogo: {
-  width: 48,
-  height: 48,
-  borderRadius: 24,
-  borderWidth: 2,
-  borderColor: "#C7D5E5",
-  backgroundColor: "#173F68",
-  alignItems: "center",
-  justifyContent: "center",
-  elevation: 7,
-  shadowColor: "#B9D7F5",
-  shadowOpacity: 0.35,
-  shadowRadius: 7,
-  shadowOffset: { width: 0, height: 3 }
-},
+  customerBrandTag: {
+    color: "#8EDCFF",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 2,
+    marginTop: 7
+  },
 
-customerHeaderLogoZ: {
-  color: "#E7EEF8",
-  fontSize: 28,
-  fontWeight: "900",
-  textShadowColor: "#8EB9E8",
-  textShadowRadius: 5
-},
-   header: {
-    backgroundColor: "#102D62",
+  customerHeaderLogo: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: "#38BDF8",
+    backgroundColor: "#173F68",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 7,
+    shadowColor: "#38BDF8",
+    shadowOpacity: 0.3,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 }
+  },
+
+  customerHeaderLogoZ: {
+    color: "#E7F7FF",
+    fontSize: 28,
+    fontWeight: "900",
+    textShadowColor: "#38BDF8",
+    textShadowRadius: 5
+  },
+
+  header: {
+    backgroundColor: "#101D3A",
     paddingHorizontal: 22,
     paddingTop: 45,
     paddingBottom: 22,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#C7D5E5"
+    borderBottomWidth: 2,
+    borderBottomColor: "#168BCE",
+    elevation: 8,
+    shadowColor: "#102D62",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 }
   },
 
   logo: {
@@ -4790,93 +4808,114 @@ customerHeaderLogoZ: {
   },
 
   tagline: {
-    color: "#C7D5E5",
+    color: "#8EDCFF",
     fontSize: 11,
     marginTop: 4
   },
 
   logout: {
-    backgroundColor: "#1B417A",
+    backgroundColor: "#173B70",
     padding: 10,
-    borderRadius: 9,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#C7D5E5"
+    borderColor: "#38BDF8"
   },
 
   logoutText: {
     color: "#FFFFFF",
-    fontWeight: "700"
+    fontWeight: "800"
   },
 
+  authContent: {
+    padding: 22,
+    paddingTop: 30
+  },
 
-  authContent: { padding: 22, paddingTop: 30 },
-  welcome: { padding: 22, paddingBottom: 15 },
+  welcome: {
+    padding: 22,
+    paddingBottom: 15
+  },
 
-  heading: { fontSize: 23, fontWeight: "800", color: "#142B3A" },
-  muted: { color: "#788696", fontSize: 13, marginTop: 6 },
+  heading: {
+    fontSize: 23,
+    fontWeight: "900",
+    color: "#102447"
+  },
+
+  muted: {
+    color: "#718096",
+    fontSize: 13,
+    marginTop: 6
+  },
 
   label: {
-    color: "#8491A0",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1,
+    color: "#385477",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.8,
     marginTop: 15,
-    marginBottom: 5
+    marginBottom: 6
   },
 
-  
   input: {
-    backgroundColor: "#F7F9FD",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1.5,
-    borderColor: "#C7D5E5",
-    borderRadius: 12,
+    borderColor: "#C9D9EC",
+    borderRadius: 14,
     padding: 15,
     color: "#102D62",
     fontSize: 14,
-    fontWeight: "600"
+    fontWeight: "600",
+    elevation: 1
   },
 
-  
   gpsButton: {
-    backgroundColor: "#102D62",
+    backgroundColor: "#123D78",
     paddingVertical: 15,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
     minHeight: 48,
     borderWidth: 1,
-    borderColor: "#C7D5E5"
+    borderColor: "#38BDF8",
+    elevation: 4,
+    shadowColor: "#168BCE",
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 }
   },
-
 
   gpsButtonText: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "900"
   },
 
   locationCard: {
     marginHorizontal: 16,
     backgroundColor: "#FFFFFF",
     padding: 20,
-    borderRadius: 19,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#C7D5E5",
-    elevation: 4,
+    borderColor: "#D5E4F5",
+    elevation: 5,
     shadowColor: "#102D62",
-    shadowOpacity: 0.10,
-    shadowRadius: 7,
+    shadowOpacity: 0.09,
+    shadowRadius: 9,
     shadowOffset: { width: 0, height: 3 }
   },
 
-
-  line: { height: 1, backgroundColor: "#E9EDF2", marginTop: 15 },
+  line: {
+    height: 1,
+    backgroundColor: "#E2EAF4",
+    marginTop: 15
+  },
 
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#172B3B",
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#102447",
     marginHorizontal: 20,
     marginTop: 25,
     marginBottom: 12
@@ -4884,33 +4923,74 @@ customerHeaderLogoZ: {
 
   rideCard: {
     marginHorizontal: 16,
-    marginBottom: 10,
-    padding: 15,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#E7ECF1",
-    borderRadius: 13,
+    marginBottom: 11,
+    padding: 16,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.2,
+    borderColor: "#DCE7F4",
+    borderRadius: 17,
     flexDirection: "row",
-    alignItems: "center"
+    alignItems: "center",
+    elevation: 2,
+    shadowColor: "#183B65",
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 }
   },
 
-  selectedRide: { borderColor: "#16A58F", backgroundColor: "#F0FBF8" },
-  rideIcon: { fontSize: 30, marginRight: 15 },
-  rideName: { color: "#172B3B", fontSize: 15, fontWeight: "800" },
+  selectedRide: {
+    borderColor: "#078BD1",
+    borderWidth: 2,
+    backgroundColor: "#EAF8FF"
+  },
+
+  rideIcon: {
+    fontSize: 30,
+    marginRight: 15
+  },
+
+  rideName: {
+    color: "#102D62",
+    fontSize: 15,
+    fontWeight: "900"
+  },
 
   primaryButton: {
     marginHorizontal: 16,
     marginTop: 18,
     padding: 17,
-    backgroundColor: "#12A58F",
-    borderRadius: 12,
+    backgroundColor: "#087FC1",
+    borderRadius: 15,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#39C5F4",
+    elevation: 5,
+    shadowColor: "#087FC1",
+    shadowOpacity: 0.25,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 }
+  },
+
+  disabled: {
+    opacity: 0.5
+  },
+
+  buttonText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 0.3
+  },
+
+  switchButton: {
+    padding: 18,
     alignItems: "center"
   },
 
-  disabled: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontSize: 15, fontWeight: "800" },
-  switchButton: { padding: 18, alignItems: "center" },
-  switchText: { color: "#0B9885", fontWeight: "700" },
+  switchText: {
+    color: "#087FC1",
+    fontWeight: "900"
+  },
 
   historyHeader: {
     flexDirection: "row",
@@ -4920,11 +5000,18 @@ customerHeaderLogoZ: {
   },
 
   historyCard: {
-    backgroundColor: "#fff",
+    backgroundColor: "#FFFFFF",
     marginHorizontal: 16,
-    marginBottom: 10,
-    padding: 14,
-    borderRadius: 12
+    marginBottom: 11,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#DCE7F4",
+    elevation: 2,
+    shadowColor: "#102D62",
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 }
   },
 
   historyTop: {
@@ -4934,18 +5021,44 @@ customerHeaderLogoZ: {
     flexWrap: "wrap"
   },
 
-  historyText: { color: "#687888", marginTop: 7, fontSize: 12 },
-  status: { fontWeight: "900", marginTop: 5, fontSize: 11 },
-  fare: { color: "#087F73", fontWeight: "800", marginTop: 8 },
-  historyDate: { color: "#98A3AF", fontSize: 10, marginTop: 9 },
+  historyText: {
+    color: "#53677F",
+    marginTop: 7,
+    fontSize: 12
+  },
 
-  empty: { color: "#8793A1", textAlign: "center", padding: 18 },
+  status: {
+    fontWeight: "900",
+    marginTop: 5,
+    fontSize: 11,
+    color: "#087FC1"
+  },
+
+  fare: {
+    color: "#087D69",
+    fontWeight: "900",
+    marginTop: 8
+  },
+
+  historyDate: {
+    color: "#8999AC",
+    fontSize: 10,
+    marginTop: 9
+  },
+
+  empty: {
+    color: "#718096",
+    textAlign: "center",
+    padding: 18
+  },
 
   bottomNote: {
-    color: "#98A3AF",
+    color: "#8999AC",
     textAlign: "center",
     fontSize: 11,
     marginTop: 23,
     marginBottom: 30
   }
 });
+ 
+    
