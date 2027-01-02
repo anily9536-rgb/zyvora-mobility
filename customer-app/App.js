@@ -2251,9 +2251,13 @@ async function bookRide() {
     const discount = Number(data.discount_amount || 0);
 
     showAppMessage(
-      "Booking Requested",
-      "Aapki " + selectedRide + " ride request submit ho gayi hai.\n\n" +
-      "Stops: " + bookingStops.length +
+  bookingType === "parcel" ? "Parcel Requested" : "Booking Requested",
+  "Aapki " +
+  (bookingType === "parcel"
+    ? "parcel delivery"
+    : selectedRide + " ride") +
+  " request submit ho gayi hai.\n\n" +
+  "Stops: " + bookingStops.length +
       "\nEstimated Fare: ₹" + finalFare.toFixed(2) +
       (discount > 0
         ? "\nPromo Discount: -₹" + discount.toFixed(2)
@@ -3441,8 +3445,10 @@ ZYVORA  •  CITY MOBILITY
             <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.buttonText}>
-              REQUEST {selectedRide.toUpperCase()} RIDE
-            </Text>
+  {bookingType === "parcel"
+    ? "REQUEST PARCEL DELIVERY"
+    : `REQUEST ${selectedRide.toUpperCase()} RIDE`}
+</Text>
           )}
         </TouchableOpacity>
 
