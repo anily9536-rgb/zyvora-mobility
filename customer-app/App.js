@@ -3710,9 +3710,7 @@ ZYVORA  •  CITY MOBILITY
                 Requested: {new Date(ride.requested_at).toLocaleString()}
               </Text>
             </View>
-          ))
-        )}
-                ))
+              ))
               )}
             </View>
           )}
