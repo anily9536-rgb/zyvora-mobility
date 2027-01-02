@@ -1942,20 +1942,28 @@ async function calculateFare() {
     setRouteDistanceKm(Number(km.toFixed(2)));
     setEstimatedFare(Number(calculatedFare.toFixed(2)));
 
+
   } catch (error) {
+    setEstimatedFare(null);
+    setRouteDistanceKm(null);
+
     if (error.message === "LOCATION_CHANGED") {
-      setEstimatedFare(null);
-      setRouteDistanceKm(null);
       showAppMessage(
         "Location Changed",
         "Pickup, drop, stop ya ride type badal gaya. Dobara Calculate Fare dabao."
       );
-    } else if (inputsAreUnchanged()) {
+    } else {
+      console.error("ZYVORA Fare Calculation Error:", error);
+
       showAppMessage(
         "Fare Error",
-        error.message || "Fare calculate nahi ho paya."
+        error?.message || "Fare calculate nahi ho paya. Dobara try karo."
       );
     }
+  } finally {
+    setFareLoading(false);
+  }
+
   } finally {
     setFareLoading(false);
   }
