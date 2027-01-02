@@ -4013,8 +4013,7 @@ ZYVORA  •  CITY MOBILITY
         </View>
       )}
          
-        <View style={styles.locationCard}>
-          <Text style={styles.label}>PICKUP LOCATION</Text>
+        
   {/* ZYVORA My Account */}
         <View style={{ marginHorizontal: 16, marginBottom: 18 }}>
           <TouchableOpacity
