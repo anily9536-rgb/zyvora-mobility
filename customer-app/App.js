@@ -4431,4 +4431,873 @@ ZYVORA  •  CITY MOBILITY
                       padding: 11,
                       borderRadius: 9,
                       alignItems: "center",
-                      backgroundColor: addressLa
+                      backgroundColor: addressLabel === label ? "#173B50" : "#EAF1F5"
+                    }}
+                  >
+                    <Text style={{
+                      color: addressLabel === label ? "#FFFFFF" : "#173B50",
+                      fontWeight: "bold"
+                    }}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+<Text style={styles.label}>FULL ADDRESS</Text>
+              <TextInput
+                value={addressText}
+                onChangeText={setAddressText}
+                placeholder="Enter complete address"
+                multiline
+                style={[styles.input, { minHeight: 85, textAlignVertical: "top" }]}
+              />
+
+              <TouchableOpacity
+                onPress={saveCustomerAddress}
+                disabled={addressSaving}
+                style={{
+                  backgroundColor: "#173B50",
+                  padding: 15,
+                  borderRadius: 10,
+                  alignItems: "center",
+                  marginTop: 10,
+                  opacity: addressSaving ? 0.6 : 1
+                }}
+              >
+{addressSaving ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+                    {editingAddressId ? "Update Address" : "Save Address"}
+                  </Text>
+                )}
+              </TouchableOpacity>
+
+              {editingAddressId && (
+                <TouchableOpacity
+                  onPress={() => {
+                    setEditingAddressId(null);
+                    setAddressText("");
+                    setAddressLabel("Home");
+                  }}
+                  style={{ padding: 12, alignItems: "center" }}
+                >
+                  <Text style={{ color: "#B42318", fontWeight: "bold" }}>
+                    Cancel Editing
+                  </Text>
+                </TouchableOpacity>
+              )}
+  <View style={{ height: 1, backgroundColor: "#DCE6EC", marginVertical: 18 }} />
+
+              <Text style={styles.sectionTitle}>My Saved Addresses</Text>
+
+              {addressesLoading ? (
+                <ActivityIndicator size="large" color="#173B50" />
+              ) : savedAddresses.length === 0 ? (
+                <Text style={styles.muted}>Abhi koi address save nahi hai.</Text>
+              ) : (
+                savedAddresses.map((item) => (
+                  <View
+                    key={item.id}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#DCE6EC",
+                      borderRadius: 11,
+                      padding: 12,
+                      marginTop: 10
+                    }}
+                  >
+<View style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center"
+                    }}>
+                      <Text style={{ color: "#173B50", fontWeight: "bold", fontSize: 15 }}>
+                        {item.label}
+                      </Text>
+                      {item.is_default && (
+                        <Text style={{ color: "#16803C", fontWeight: "bold" }}>
+                          DEFAULT
+                        </Text>
+                      )}
+                    </View>
+
+                    <Text style={{ color: "#444444", marginTop: 7 }}>
+                      {item.address}
+                    </Text>
+
+                    <TouchableOpacity
+                      onPress={() => {
+  setPickup(item.address);
+const savedCoordinates = {
+    latitude: Number(item.latitude),
+    longitude: Number(item.longitude)
+  };
+
+  if (isValidCoordinates(savedCoordinates)) {
+    setPickupCoordinates(savedCoordinates);
+  } else {
+    setPickupCoordinates(null);
+  }
+
+  setEstimatedFare(null);
+  setRouteDistanceKm(null);
+  setPickupSuggestions([]);
+  setShowSavedAddresses(false);
+
+  Alert.alert(
+    "Pickup Selected",
+    "Saved address pickup location mein set ho gaya."
+  );
+}}
+style={{
+                        backgroundColor: "#173B50",
+                        padding: 11,
+                        borderRadius: 8,
+                        alignItems: "center",
+                        marginTop: 12
+                      }}
+                    >
+                      <Text style={{ color: "#FFFFFF", fontWeight: "bold" }}>
+                        Use for Pickup
+                      </Text>
+                    </TouchableOpacity>
+
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 12 }}>
+                      {!item.is_default && (
+                        <TouchableOpacity onPress={() => makeDefaultAddress(item.id)}>
+                          <Text style={{ color: "#16803C", fontWeight: "bold" }}>
+                            Set Default
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+<TouchableOpacity onPress={() => editCustomerAddress(item)}>
+                        <Text style={{ color: "#1769AA", fontWeight: "bold" }}>
+                          Edit
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity onPress={() => deleteCustomerAddress(item.id)}>
+                        <Text style={{ color: "#B42318", fontWeight: "bold" }}>
+                          Delete
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                        ))
+              )}
+            </View>
+          )}
+        </View>
+        {/* CUSTOMER SOS HISTORY */}
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 20,
+          padding: 16,
+          backgroundColor: "#FFFFFF",
+          borderRadius: 15,
+          elevation: 2
+        }}>
+          <TouchableOpacity
+            onPress={() =>
+              setShowCustomerSOSHistory(!showCustomerSOSHistory)
+            }
+            style={{
+              backgroundColor: "#B42318",
+              padding: 14,
+              borderRadius: 10
+            }}
+          >
+            <Text style={{
+              color: "#FFFFFF",
+              fontWeight: "900",
+              textAlign: "center"
+            }}>
+              {showCustomerSOSHistory
+                ? "HIDE SOS HISTORY"
+                : "VIEW MY SOS HISTORY"}
+            </Text>
+          </TouchableOpacity>
+
+          {showCustomerSOSHistory && (
+            <View style={{ marginTop: 14 }}>
+              <Text style={{
+                fontWeight: "900",
+                fontSize: 17,
+                color: "#172B3B"
+              }}>
+                MY PAST EMERGENCY ALERTS
+              </Text>
+
+              {customerSOSHistory.length === 0 ? (
+                <Text style={{ marginTop: 12, color: "#82909E" }}>
+                  No SOS history found.
+                </Text>
+              ) : (
+                customerSOSHistory.map((alert) => (
+                  <View
+                    key={alert.id}
+                    style={{
+                      backgroundColor: "#FEF2F2",
+                      borderColor: "#FCA5A5",
+                      borderWidth: 1,
+                      borderRadius: 10,
+                      padding: 12,
+                      marginTop: 12
+                    }}
+                  >
+                    <Text style={{
+                      color: "#991B1B",
+                      fontWeight: "900"
+                    }}>
+                      SOS — {alert.status?.toUpperCase()}
+                    </Text>
+
+                    <Text style={{ marginTop: 6, color: "#444444" }}>
+                      Message: {alert.message || "Emergency"}
+                    </Text>
+
+                    <Text style={{ marginTop: 6, color: "#555555" }}>
+                      Received: {alert.created_at
+                        ? new Date(alert.created_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={{ marginTop: 5, color: "#555555" }}>
+                      Captain Acknowledged: {alert.acknowledged_at
+                        ? new Date(alert.acknowledged_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={{ marginTop: 5, color: "#555555" }}>
+                      Cancelled: {alert.cancelled_at
+                        ? new Date(alert.cancelled_at).toLocaleString()
+                        : "—"}
+                    </Text>
+
+                    <Text style={{ marginTop: 5, color: "#555555" }}>
+                      Resolved: {alert.resolved_at
+                        ? new Date(alert.resolved_at).toLocaleString()
+                        : "—"}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          )}
+        </View>
+        {/* CUSTOMER SUPPORT */}
+        <View style={{
+          marginHorizontal: 16,
+          marginTop: 25,
+          padding: 16,
+          backgroundColor: "#FFFFFF",
+          borderRadius: 15,
+          elevation: 2
+        }}>
+          <Text style={{
+            fontSize: 19,
+            fontWeight: "900",
+            color: "#172B3B",
+            marginBottom: 5
+          }}>
+            Customer Support
+          </Text>
+
+          <Text style={{ color: "#718096", fontSize: 12, marginBottom: 15 }}>
+            Need help? Send us a message.
+          </Text>
+
+          <TextInput
+            style={[styles.input, { marginBottom: 10 }]}
+            placeholder="Subject"
+            value={supportSubject}
+            onChangeText={setSupportSubject}
+            editable={!supportSending}
+          />
+
+          <TextInput
+            style={[styles.input, {
+              height: 95,
+              textAlignVertical: "top",
+              marginBottom: 12
+            }]}
+            placeholder="Describe your issue..."
+            value={supportMessage}
+            onChangeText={setSupportMessage}
+            multiline
+            editable={!supportSending}
+          />
+
+          <TouchableOpacity
+            style={[styles.primaryButton, {
+              marginHorizontal: 0,
+              marginTop: 0
+            }, supportSending && styles.disabled]}
+            onPress={sendSupportTicket}
+            disabled={supportSending}
+          >
+            {supportSending ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>SUBMIT SUPPORT TICKET</Text>
+            )}
+          </TouchableOpacity>
+
+          {!!supportError && (
+            <Text style={{
+              color: "#C0392B",
+              marginTop: 10,
+              fontSize: 12
+            }}>
+              {supportError}
+            </Text>
+          )}
+        </View>
+
+        <Text style={[styles.sectionTitle, { marginTop: 25 }]}>
+          My Support Tickets
+        </Text>
+
+        {supportLoading ? (
+          <ActivityIndicator
+            color="#12A58F"
+            style={{ margin: 20 }}
+          />
+        ) : supportTickets.length === 0 ? (
+          <Text style={styles.empty}>No support tickets yet.</Text>
+        ) : (
+          supportTickets.map((ticket) => {
+  return (
+            <View
+              key={ticket.id}
+              style={[styles.historyCard, { padding: 16 }]}
+            >
+              <Text style={{
+                color: "#172B3B",
+                fontSize: 15,
+                fontWeight: "900"
+              }}>
+                {ticket.subject}
+              </Text>
+
+              <Text style={styles.historyText}>
+                {ticket.message}
+              </Text>
+
+              <Text style={{
+                color: ticket.status === "closed" ? "#C0392B" : "#087F73",
+                fontWeight: "800",
+                fontSize: 11,
+                marginTop: 10
+              }}>
+                STATUS: {(ticket.status || "open").toUpperCase()}
+              </Text>
+
+              <Text style={styles.historyDate}>
+                Submitted: {new Date(ticket.created_at).toLocaleString()}
+              </Text>
+
+              <View style={{
+                height: 1,
+                backgroundColor: "#E9EDF2",
+                marginVertical: 13
+              }} />
+
+                            <Text style={{
+                color: "#172B3B",
+                fontWeight: "900",
+                marginBottom: 8
+              }}>
+                Support Conversation
+              </Text>
+
+              {(supportReplies[ticket.id] || []).map((reply) => {
+                const isCustomer = reply.sender_role === "customer";
+
+                return (
+                  <View
+                    key={reply.id}
+                    style={{
+                      backgroundColor: isCustomer ? "#EAF2FF" : "#F0FBF8",
+                      padding: 12,
+                      borderRadius: 10,
+                      marginTop: 7,
+                      alignSelf: isCustomer ? "flex-end" : "flex-start",
+                      width: "90%"
+                    }}
+                  >
+                    <Text style={{
+                      color: isCustomer ? "#2457A6" : "#087F73",
+                      fontWeight: "800",
+                      fontSize: 11,
+                      marginBottom: 5
+                    }}>
+                      {isCustomer ? "YOU" : "ZYVORA SUPPORT"}
+                    </Text>
+
+                    <Text style={{
+                      color: "#263746",
+                      fontSize: 13
+                    }}>
+                      {reply.message}
+                    </Text>
+
+                    <Text style={styles.historyDate}>
+                      {new Date(reply.created_at).toLocaleString()}
+                    </Text>
+                  </View>
+                );
+              })}
+
+              {ticket.status === "closed" ? (
+                <Text style={{
+                  color: "#B45309",
+                  fontSize: 12,
+                  marginTop: 12
+                }}>
+                  This ticket is closed. You cannot send more messages.
+                </Text>
+              ) : (
+                <View style={{ marginTop: 12 }}>
+                  <TextInput
+                    value={supportReplyDrafts[ticket.id] || ""}
+                    onChangeText={(value) => {
+                      setSupportReplyDrafts((previous) => ({
+                        ...previous,
+                        [ticket.id]: value
+                      }));
+                    }}
+                    placeholder="Write your message..."
+                    multiline
+                    style={{
+                      minHeight: 75,
+                      borderWidth: 1,
+                      borderColor: "#D9E1E8",
+                      borderRadius: 10,
+                      padding: 12,
+                      color: "#263746",
+                      textAlignVertical: "top"
+                    }}
+                  />
+
+                  <TouchableOpacity
+                    disabled={
+                      !supportReplyDrafts[ticket.id]?.trim() ||
+                      supportReplySending === ticket.id
+                    }
+                    onPress={() => sendCustomerSupportMessage(ticket.id)}
+                    style={{
+                      backgroundColor:
+                        !supportReplyDrafts[ticket.id]?.trim() ||
+                        supportReplySending === ticket.id
+                          ? "#9AA8B5"
+                          : "#1769D2",
+                      padding: 12,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      marginTop: 8
+                    }}
+                  >
+                    <Text style={{
+                      color: "#FFFFFF",
+                      fontWeight: "800"
+                    }}>
+                      {supportReplySending === ticket.id
+                        ? "Sending..."
+                        : "Send Message"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              
+                                                                      )}
+            </View>
+                    );
+              }))}
+        
+        <Text style={styles.bottomNote}>
+          Safe rides. Simple journeys. Powered by ZYVORA.
+        </Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+     
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#F2F6FC"
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F2F6FC"
+  },
+
+  authHeader: {
+    backgroundColor: "#101D3A",
+    padding: 28,
+    paddingTop: 55,
+    alignItems: "center",
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28
+  },
+
+  customerLogoOuter: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    borderWidth: 3,
+    borderColor: "#38BDF8",
+    backgroundColor: "#173F68",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 15,
+    elevation: 12,
+    shadowColor: "#38BDF8",
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 }
+  },
+
+  customerLogoInner: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    borderWidth: 2,
+    borderColor: "#D9F3FF",
+    backgroundColor: "#0B2C50",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+
+  customerLogoZ: {
+    color: "#E7F7FF",
+    fontSize: 43,
+    fontWeight: "900",
+    textShadowColor: "#38BDF8",
+    textShadowRadius: 9
+  },
+
+  customerBrand: {
+    color: "#FFFFFF",
+    fontSize: 29,
+    fontWeight: "900",
+    letterSpacing: 5,
+    marginTop: 2
+  },
+
+  customerBrandTag: {
+    color: "#8EDCFF",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 2,
+    marginTop: 7
+  },
+
+  customerHeaderLogo: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: "#38BDF8",
+    backgroundColor: "#173F68",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 7,
+    shadowColor: "#38BDF8",
+    shadowOpacity: 0.3,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 }
+  },
+
+  customerHeaderLogoZ: {
+    color: "#E7F7FF",
+    fontSize: 28,
+    fontWeight: "900",
+    textShadowColor: "#38BDF8",
+    textShadowRadius: 5
+  },
+
+  header: {
+    backgroundColor: "#101D3A",
+    paddingHorizontal: 22,
+    paddingTop: 45,
+    paddingBottom: 22,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "#168BCE",
+    elevation: 8,
+    shadowColor: "#102D62",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 }
+  },
+
+  logo: {
+    color: "#FFFFFF",
+    fontSize: 25,
+    fontWeight: "900",
+    letterSpacing: 3
+  },
+
+  tagline: {
+    color: "#8EDCFF",
+    fontSize: 11,
+    marginTop: 4
+  },
+
+  logout: {
+    backgroundColor: "#173B70",
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#38BDF8"
+  },
+
+  logoutText: {
+    color: "#FFFFFF",
+    fontWeight: "800"
+  },
+
+  authContent: {
+    padding: 22,
+    paddingTop: 30
+  },
+
+  welcome: {
+    padding: 22,
+    paddingBottom: 15
+  },
+
+  heading: {
+    fontSize: 23,
+    fontWeight: "900",
+    color: "#102447"
+  },
+
+  muted: {
+    color: "#718096",
+    fontSize: 13,
+    marginTop: 6
+  },
+
+  label: {
+    color: "#385477",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.8,
+    marginTop: 15,
+    marginBottom: 6
+  },
+
+  input: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.5,
+    borderColor: "#C9D9EC",
+    borderRadius: 14,
+    padding: 15,
+    color: "#102D62",
+    fontSize: 14,
+    fontWeight: "600",
+    elevation: 1
+  },
+
+  gpsButton: {
+    backgroundColor: "#123D78",
+    paddingVertical: 15,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: "#38BDF8",
+    elevation: 4,
+    shadowColor: "#168BCE",
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 }
+  },
+
+  gpsButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "900"
+  },
+
+  locationCard: {
+    marginHorizontal: 16,
+    backgroundColor: "#FFFFFF",
+    padding: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#D5E4F5",
+    elevation: 5,
+    shadowColor: "#102D62",
+    shadowOpacity: 0.09,
+    shadowRadius: 9,
+    shadowOffset: { width: 0, height: 3 }
+  },
+
+  line: {
+    height: 1,
+    backgroundColor: "#E2EAF4",
+    marginTop: 15
+  },
+
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#102447",
+    marginHorizontal: 20,
+    marginTop: 25,
+    marginBottom: 12
+  },
+
+  rideCard: {
+    marginHorizontal: 16,
+    marginBottom: 11,
+    padding: 16,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.2,
+    borderColor: "#DCE7F4",
+    borderRadius: 17,
+    flexDirection: "row",
+    alignItems: "center",
+    elevation: 2,
+    shadowColor: "#183B65",
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 }
+  },
+
+  selectedRide: {
+    borderColor: "#078BD1",
+    borderWidth: 2,
+    backgroundColor: "#EAF8FF"
+  },
+
+  rideIcon: {
+    fontSize: 30,
+    marginRight: 15
+  },
+
+  rideName: {
+    color: "#102D62",
+    fontSize: 15,
+    fontWeight: "900"
+  },
+
+  primaryButton: {
+    marginHorizontal: 16,
+    marginTop: 18,
+    padding: 17,
+    backgroundColor: "#087FC1",
+    borderRadius: 15,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#39C5F4",
+    elevation: 5,
+    shadowColor: "#087FC1",
+    shadowOpacity: 0.25,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 }
+  },
+
+  disabled: {
+    opacity: 0.5
+  },
+
+  buttonText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 0.3
+  },
+
+  switchButton: {
+    padding: 18,
+    alignItems: "center"
+  },
+
+  switchText: {
+    color: "#087FC1",
+    fontWeight: "900"
+  },
+
+  historyHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginRight: 20
+  },
+
+  historyCard: {
+    backgroundColor: "#FFFFFF",
+    marginHorizontal: 16,
+    marginBottom: 11,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#DCE7F4",
+    elevation: 2,
+    shadowColor: "#102D62",
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 }
+  },
+
+  historyTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap"
+  },
+
+  historyText: {
+    color: "#53677F",
+    marginTop: 7,
+    fontSize: 12
+  },
+
+  status: {
+    fontWeight: "900",
+    marginTop: 5,
+    fontSize: 11,
+    color: "#087FC1"
+  },
+
+  fare: {
+    color: "#087D69",
+    fontWeight: "900",
+    marginTop: 8
+  },
+
+  historyDate: {
+    color: "#8999AC",
+    fontSize: 10,
+    marginTop: 9
+  },
+
+  empty: {
+    color: "#718096",
+    textAlign: "center",
+    padding: 18
+  },
+
+  bottomNote: {
+    color: "#8999AC",
+    textAlign: "center",
+    fontSize: 11,
+    marginTop: 23,
+    marginBottom: 30
+  }
+});
+ 
+    
