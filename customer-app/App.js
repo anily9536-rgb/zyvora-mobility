@@ -3360,7 +3360,11 @@ async function sendEmergencySOS(ride) {
                     </View>
                   </View>
 
-        
+                        ))
+              )}
+            </View>
+          )}
+        </View>
         
         <View style={styles.locationCard}>
           <Text style={styles.label}>PICKUP LOCATION</Text>
