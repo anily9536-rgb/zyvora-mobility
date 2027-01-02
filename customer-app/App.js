@@ -1810,58 +1810,79 @@ async function calculateFare() {
       }
     }
 
+
     const routeCoordinates = routePoints
       .map((point) => `${point.longitude},${point.latitude}`)
       .join(";");
 
-    const routeUrls = [
-      "https://router.project-osrm.org/route/v1/driving/" +
-      routeCoordinates + "?overview=false",
-
-      "https://routing.openstreetmap.de/routed-car/route/v1/driving/" +
-      routeCoordinates + "?overview=false"
+    const routeServers = [
+      "https://router.project-osrm.org/route/v1/driving/",
+      "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
     ];
 
-    let route = null;
-    let routeError = null;
+    async function requestRoadDistance(points) {
+      const coordinates = points
+        .map((point) => `${point.longitude},${point.latitude}`)
+        .join(";");
 
-    for (const routeUrl of routeUrls) {
-      if (!inputsAreUnchanged()) {
-        throw new Error("LOCATION_CHANGED");
-      }
+      let lastError = null;
 
-      try {
-        const result = await fetchJsonWithTimeout(routeUrl);
-
+      for (const server of routeServers) {
         if (!inputsAreUnchanged()) {
           throw new Error("LOCATION_CHANGED");
         }
 
-        if (
-          result.code === "Ok" &&
-          result.routes?.length &&
-          Number(result.routes[0].distance) > 0
-        ) {
-          route = result;
-          break;
-        }
+        try {
+          const result = await fetchJsonWithTimeout(
+            server + coordinates + "?overview=false",
+            20000
+          );
 
-        routeError = new Error("Road route nahi mila.");
-      } catch (error) {
-        if (error.message === "LOCATION_CHANGED") throw error;
-        routeError = error;
+          if (!inputsAreUnchanged()) {
+            throw new Error("LOCATION_CHANGED");
+          }
+
+          if (
+            result.code === "Ok" &&
+            result.routes?.length &&
+            Number(result.routes[0].distance) > 0
+          ) {
+            return Number(result.routes[0].distance);
+          }
+
+          lastError = new Error(result.code || "Road route nahi mila.");
+        } catch (error) {
+          if (error.message === "LOCATION_CHANGED") throw error;
+          lastError = error;
+        }
+      }
+
+      throw lastError || new Error("Road route nahi mila.");
+    }
+
+    let totalDistanceMeters = 0;
+
+    try {
+      totalDistanceMeters = await requestRoadDistance(routePoints);
+    } catch (fullRouteError) {
+      if (fullRouteError.message === "LOCATION_CHANGED") {
+        throw fullRouteError;
+      }
+
+      totalDistanceMeters = 0;
+
+      for (let i = 1; i < routePoints.length; i++) {
+        const legDistance = await requestRoadDistance([
+          routePoints[i - 1],
+          routePoints[i]
+        ]);
+
+        totalDistanceMeters += legDistance;
       }
     }
 
-    if (!route) {
-      throw new Error(
-        "Dono route services abhi connect nahi ho rahi hain. " +
-        "Thodi der baad dobara try karo. " +
-        (routeError?.message || "")
-      );
-    }
+    const km = Number(totalDistanceMeters) / 1000;
 
-    const km = Number(route.routes[0].distance) / 1000;
 
     if (!Number.isFinite(km) || km <= 0) {
       throw new Error("Road distance valid nahi mila.");
