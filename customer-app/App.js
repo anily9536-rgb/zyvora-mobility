@@ -109,32 +109,39 @@ const [sharingRideId, setSharingRideId] = useState(null);
 
     return () => clearInterval(timer);
   }, []);
+  
   const fareInputsRef = useRef({
-  pickup,
-  destination,
-  stops,
-  selectedRide,
-  pickupCoordinates,
-  destinationCoordinates
-});
-
-useEffect(() => {
-  fareInputsRef.current = {
     pickup,
     destination,
     stops,
     selectedRide,
+    bookingType,
     pickupCoordinates,
     destinationCoordinates
-  };
-}, [
-  pickup,
-  destination,
-  stops,
-  selectedRide,
-  pickupCoordinates,
-  destinationCoordinates
-]);
+  });
+
+  useEffect(() => {
+    fareInputsRef.current = {
+      pickup,
+      destination,
+      stops,
+      selectedRide,
+      bookingType,
+      pickupCoordinates,
+      destinationCoordinates
+    };
+  }, [
+    pickup,
+    destination,
+    stops,
+    selectedRide,
+    bookingType,
+    pickupCoordinates,
+    destinationCoordinates
+  ]);
+
+
+
   
     
     const [captainLocations, setCaptainLocations] = useState({});
