@@ -1242,8 +1242,9 @@ async function sendSupportTicket() {
       const latitude = position.coords.latitude;
       const longitude = position.coords.longitude;
 
-      let address = "";
+            let address = "";
 
+      // 1. Native reverse geocoder
       try {
         const results = await Location.reverseGeocodeAsync({
           latitude,
@@ -1268,13 +1269,70 @@ async function sendSupportTicket() {
             )
             .join(", ");
         }
-      } catch (geocodeError) {
-        console.log("Address lookup error:", geocodeError);
+      } catch (error) {
+        console.log("Native address lookup error:", error);
+      }
+
+      // 2. Photon reverse geocoder
+      if (!address) {
+        try {
+          const response = await fetchJsonWithTimeout(
+            "https://photon.komoot.io/reverse?lat=" +
+            encodeURIComponent(latitude) +
+            "&lon=" +
+            encodeURIComponent(longitude) +
+            "&limit=1",
+            12000
+          );
+
+          const place = response.features?.[0]?.properties || {};
+
+          address = [
+            place.name,
+            place.street,
+            place.district,
+            place.city,
+            place.state,
+            place.postcode,
+            place.country
+          ]
+            .filter(Boolean)
+            .filter((value, index, array) =>
+              array.indexOf(value) === index
+            )
+            .join(", ");
+        } catch (error) {
+          console.log("Photon reverse lookup error:", error);
+        }
+      }
+
+      // 3. OpenStreetMap backup
+      if (!address) {
+        try {
+          const response = await fetchJsonWithTimeout(
+            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+            encodeURIComponent(latitude) +
+            "&lon=" +
+            encodeURIComponent(longitude) +
+            "&addressdetails=1",
+            12000
+          );
+
+          address = String(response.display_name || "").trim();
+        } catch (error) {
+          console.log("Nominatim reverse lookup error:", error);
+        }
       }
 
       if (!address) {
-        address = `Latitude: ${latitude}, Longitude: ${longitude}`;
+        throw new Error(
+          "Current location ka naam/address nahi mil paya. GPS dobara try karo ya pickup manually search karo."
+        );
       }
+
+      setPickup(address);
+      setPickupCoordinates({ latitude, longitude });
+
 
       setPickup(address);
       setPickupCoordinates({ latitude, longitude });
