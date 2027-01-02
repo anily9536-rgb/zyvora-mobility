@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import {
   View,
+  Image,
   Text,
   TextInput,
   TouchableOpacity,
@@ -965,11 +966,14 @@ export default function App() {
 
       <View style={styles.header}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
-  <View style={styles.captainLogoOuter}>
-    <View style={styles.captainLogoInner}>
-      <Text style={styles.captainLogoZ}>Z</Text>
-    </View>
-  </View>
+<Image
+  source={require("./assets/captain.png")}
+  style={{
+    width: 58,
+    height: 58,
+    resizeMode: "contain"
+  }}
+/>
 
   <View style={{ marginLeft: 12 }}>
     <Text style={styles.logo}>ZYVORA</Text>
