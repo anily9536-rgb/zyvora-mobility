@@ -2267,7 +2267,7 @@ async function bookRide() {
       "PIN kisi aur ke saath share na karein."
     );
 
-    setPickup("");
+        setPickup("");
     setPickupCoordinates(null);
     setDestination("");
     setDestinationCoordinates(null);
@@ -2276,7 +2276,12 @@ async function bookRide() {
     setActiveStopIndex(null);
     setEstimatedFare(null);
     setRouteDistanceKm(null);
-setPromoCode("");
+    setPromoCode("");
+
+    if (paymentMethod === "wallet") {
+      await loadCustomerWallet();
+    }
+
     await loadRides(true);
   } catch (error) {
     showAppMessage(
