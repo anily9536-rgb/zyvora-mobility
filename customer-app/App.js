@@ -2594,7 +2594,15 @@ async function sendEmergencySOS(ride) {
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
       </View>
-
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={manualRefresh}
+          />
+        }
+      >
       <TouchableOpacity
         onPress={() => {
           setShowNotifications(!showNotifications);
@@ -2971,15 +2979,7 @@ async function sendEmergencySOS(ride) {
           )}
         </View>
       )}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={manualRefresh}
-          />
-        }
-      >
+      
         
         <View
           style={{
